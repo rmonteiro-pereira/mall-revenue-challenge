@@ -82,7 +82,7 @@ Separados, nunca empilhados.
 | fórmula | `log_vendas ~ C(loja) + C(mes_num)` | `log_vendas ~ C(loja) + log_fluxo` |
 | R² dentro da amostra | 0.9633 | 0.9675 |
 | MAE% leave-one-store-out | 4.48% | 4.23% |
-| vs. gradient boosting | empate (GBM +0.010 p.p. de MAE) | linear ganha por 0.142 p.p. de MAE |
+| vs. gradient boosting | empate (GBM +0,010 p.p. de MAE) | linear ganha por 0,142 p.p. de MAE |
 
 **Baseline sem sazonalidade** (média geométrica anual da própria loja): 12.11% de MAE. O modelo sazonal ganha 7.64 p.p. — é quanto o perfil mensal realmente vale.
 
