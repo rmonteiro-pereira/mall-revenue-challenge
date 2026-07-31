@@ -1,6 +1,9 @@
 # Model card — CH-2
 
-**Fonte dos dados:** `data/processed/fato_loja_mes.csv`  
+**Proveniência:** desconhecido — origem não declarada — data/processed/_fonte.json ainda não existe, então não é possível dizer se estes números vieram da base do empregador ou do substituto sintético  
+**Arquivo lido:** `data/processed/fato_loja_mes.csv` · **hash:** `sha256:a0f1ba670107…`  
+> **Atenção.** data/processed/_fonte.json não existe. A CH-1 ainda não gravou o rótulo da fonte, então esta execução não pode ser atribuída à base do empregador nem ao substituto sintético. Ver docs/PROVENIENCIA-PENDENTE.md.
+
 **Escopo:** 10 lojas × 12 meses = 120 linhas, um único ciclo sazonal, dados sintéticos e lisos. Tudo abaixo vale dentro desse escopo.
 
 Este documento é gerado por `src/ch2/model_card.py`. Cada número vem de um resultado ajustado, nenhum é digitado à mão. A versão de máquina é `reports/model_card.json`.
