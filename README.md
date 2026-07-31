@@ -33,6 +33,28 @@ make synthetic
 
 ---
 
+## O agente de IA roda sem chave de API
+
+O agente (requisito 4 do enunciado) usa um **modelo local** por padrão — `llama3.1` via
+Ollama, em `localhost`. Não é preciso chave, não custa nada e não depende de rede:
+
+```bash
+ollama serve && ollama pull llama3.1        # uma vez
+uv run --no-sync python -m src.agent.cli --roteiro   # as 5 perguntas da demo
+uv run --no-sync streamlit run src/agent/app.py      # a demo com painel de traço
+```
+
+Se o Ollama não estiver no ar, `--offline` responde só com as ferramentas
+determinísticas, sem LLM nenhum. Backends de API (OpenAI, Anthropic) seguem
+configuráveis, mas nenhum é necessário.
+
+Isso é deliberado: a demo funciona na máquina do avaliador sem credencial nenhuma, e um
+modelo pequeno torna visível o que sustenta a entrega — o verificador de proveniência
+numérica, que confere cada número da resposta contra a saída de ferramenta. Medição real
+em `docs/DEMO.md`; arquitetura em `docs/AGENTE.md`.
+
+---
+
 ## Confidencialidade — leia antes de publicar qualquer coisa
 
 `data/raw/base_shopping.csv` é **dado do empregador**. Está no `.gitignore` e fica lá. Três
