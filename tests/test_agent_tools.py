@@ -120,6 +120,30 @@ def test_projecao_intervalo_contem_o_ponto(repo):
     assert lo <= p["vendas_m2_projetada"] <= hi
 
 
+@pytest.mark.parametrize("mes,esperado,anos", [
+    (13, 1, 1),      # "janeiro do ano que vem" — o llama3.1 manda isto
+    (24, 12, 1),
+    (25, 1, 2),
+    (12, 12, 0),
+    ("13", 1, 1),
+])
+def test_projecao_aceita_mes_alem_de_dezembro(repo, mes, esperado, anos):
+    """Regressão: `mes=13` recusado matava a pergunta de projeção da demo."""
+    r = tools.executar(repo, "forecast_sales", {"mes": mes})
+    assert "erro" not in r, r.get("erro")
+    assert r["resultado"]["projecoes"][0]["mes_num"] == esperado
+    assert r["resultado"]["anos_a_frente"] == anos
+
+
+def test_projecao_alem_de_dezembro_avisa_que_e_o_mesmo_padrao(repo):
+    r = tools.executar(repo, "forecast_sales", {"mes": 13})
+    assert any("sem tendência de crescimento" in p for p in r["resultado"]["premissas"])
+
+
+def test_projecao_mes_absurdo_ainda_recusa(repo):
+    assert "erro" in tools.executar(repo, "forecast_sales", {"mes": 999})
+
+
 def test_projecao_de_horizonte_12_cobre_o_ano(repo):
     projs = tools.executar(repo, "forecast_sales", {"horizonte": 12})["resultado"]["projecoes"]
     assert [p["mes_num"] for p in projs] == list(range(1, 13))

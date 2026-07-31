@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 
 from .agent import Agente
 from .loader import ArtefatoAusente, Repositorio
@@ -85,23 +86,42 @@ def imprimir_guardrail(turno: Turno) -> None:
 
 
 def responder_e_imprimir(agente: Agente, pergunta: str, traco: bool,
-                         completo: bool, violacao: bool = False) -> Turno:
+                         completo: bool, violacao: bool = False,
+                         cronometrar: bool = False) -> Turno:
+    inicio = time.perf_counter()
     turno = agente.responder(pergunta, injetar_violacao=violacao)
+    decorrido = time.perf_counter() - inicio
     print()
     print(NEGRITO("agente ▸ ") + turno.resposta)
     print()
     if traco:
         imprimir_traco(turno, completo)
     imprimir_guardrail(turno)
+    if cronometrar:
+        print(CINZA(f"  ⏱ {decorrido:.2f}s"))
+    turno.segundos = decorrido
     return turno
 
 
 def rodar_roteiro(agente: Agente, traco: bool, completo: bool) -> None:
     print(NEGRITO("\n=== Roteiro da demo — 5 perguntas ===\n"))
+    tempos = []
     for i, (rotulo, pergunta) in enumerate(ROTEIRO, 1):
         print(NEGRITO(f"\n[{i}/5 · {rotulo}] ") + CIANO(pergunta))
-        responder_e_imprimir(agente, pergunta, traco, completo)
+        turno = responder_e_imprimir(agente, pergunta, traco, completo,
+                                     cronometrar=True)
+        tempos.append((rotulo, turno.segundos, turno.veredito))
         print(CINZA("─" * 78))
+
+    total = sum(t for _, t, _ in tempos)
+    aprovados = sum(1 for _, _, v in tempos if v is not None and v.ok)
+    print(NEGRITO("\n=== Resumo do ensaio ==="))
+    for rotulo, seg, v in tempos:
+        marca = VERDE("✓") if (v is not None and v.ok) else VERMELHO("✗")
+        print(f"  {marca} {rotulo:16s} {seg:6.2f}s")
+    print(NEGRITO(f"  total de resposta: {total:.2f}s  ·  "
+                  f"guardrail: {aprovados}/{len(tempos)}"))
+    print(CINZA("  (tempo de máquina; some a sua narração para o tempo de palco)"))
 
 
 def rodar_violacao(agente: Agente, traco: bool) -> int:

@@ -39,6 +39,10 @@ class Turno:
     recusa: str | None = None                 # categoria da recusa, se houve
     tentativas: int = 1                       # quantas vezes o guardrail mandou refazer
     erro: str | None = None
+    segundos: float | None = None             # tempo de resposta, para o ensaio
+    # Cada resposta que o guardrail reprovou antes da final. É a evidência de que a
+    # camada 3 trabalhou: sem ela, estes números teriam ido para a tela.
+    bloqueios: list[dict] = field(default_factory=list)
 
     @property
     def ferramentas_usadas(self) -> list[str]:

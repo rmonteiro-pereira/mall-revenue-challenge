@@ -18,13 +18,18 @@ from typing import Any
 
 import httpx
 
-TIMEOUT = float(os.getenv("LLM_TIMEOUT", "60"))
+TIMEOUT = float(os.getenv("LLM_TIMEOUT", "180"))
 
 PADROES = {
+    "ollama": {"base_url": "http://localhost:11434", "model": "llama3.1:latest"},
     "openai": {"base_url": "https://api.openai.com/v1", "model": "gpt-4o"},
     "anthropic": {"base_url": "https://api.anthropic.com", "model": "claude-sonnet-5"},
 }
 CHAVES_CONHECIDAS = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}
+
+# O Ollama não usa chave. É o padrão de fábrica: a demo roda na máquina do avaliador
+# sem credencial nenhuma, sem custo e sem depender de rede na hora da entrevista.
+SEM_CHAVE = {"ollama"}
 
 
 class SemCredencial(RuntimeError):
@@ -63,8 +68,24 @@ class Config:
         return f"{self.provedor}:{self.modelo}"
 
 
+def ollama_no_ar(base_url: str | None = None, timeout: float = 2.0) -> bool:
+    """O Ollama está atendendo? Barato o bastante para rodar na detecção de modo."""
+    url = (base_url or os.getenv("LLM_BASE_URL", "").strip()
+           or PADROES["ollama"]["base_url"]).rstrip("/")
+    try:
+        with httpx.Client(timeout=timeout) as c:
+            return c.get(f"{url}/api/tags").status_code == 200
+    except Exception:
+        return False
+
+
 def detectar_config() -> Config:
-    """Monta a configuração a partir do ambiente. Levanta SemCredencial se não houver chave."""
+    """Monta a configuração a partir do ambiente.
+
+    Ordem: LLM_PROVIDER explícito > chave de API presente > Ollama local.
+    O local é o último da fila mas é o que roda de fábrica, porque é o único que não
+    depende de credencial.
+    """
     provedor = (os.getenv("LLM_PROVIDER") or "auto").strip().lower()
     chave = (os.getenv("LLM_API_KEY") or "").strip()
 
@@ -74,22 +95,28 @@ def detectar_config() -> Config:
                 provedor, chave = cand, os.environ[env].strip()
                 break
         else:
-            provedor = "openai" if chave else provedor
-    if provedor == "auto" or provedor not in PADROES:
+            provedor = "openai" if chave else "ollama"
+
+    if provedor not in PADROES:
+        raise SemCredencial(
+            f"Provedor '{provedor}' desconhecido. Use um de: {', '.join(PADROES)}.")
+
+    if provedor in SEM_CHAVE:
+        if not ollama_no_ar():
+            raise SemCredencial(
+                "Ollama não respondeu em "
+                f"{os.getenv('LLM_BASE_URL') or PADROES['ollama']['base_url']}. "
+                "Suba com `ollama serve` (e `ollama pull llama3.1`), ou use o modo "
+                "offline (`--offline`), que chama as ferramentas direto sem LLM."
+            )
+        chave = "nao-usada"
+    else:
+        chave = chave or os.getenv(CHAVES_CONHECIDAS.get(provedor, ""), "").strip()
         if not chave:
             raise SemCredencial(
-                "Nenhuma chave encontrada. Defina LLM_API_KEY (com LLM_PROVIDER) ou "
-                "OPENAI_API_KEY / ANTHROPIC_API_KEY. Sem chave, use o modo offline "
-                "(`--offline`), que chama as ferramentas diretamente."
+                f"Provedor '{provedor}' selecionado mas sem chave. Defina LLM_API_KEY ou "
+                f"{CHAVES_CONHECIDAS.get(provedor, 'a variável do provedor')}."
             )
-        provedor = "openai"
-
-    chave = chave or os.getenv(CHAVES_CONHECIDAS.get(provedor, ""), "").strip()
-    if not chave:
-        raise SemCredencial(
-            f"Provedor '{provedor}' selecionado mas sem chave. Defina LLM_API_KEY ou "
-            f"{CHAVES_CONHECIDAS.get(provedor, 'a variável do provedor')}."
-        )
 
     return Config(
         provedor=provedor,
@@ -117,7 +144,60 @@ class ClienteLLM:
     def conversar(self, mensagens: list[dict], ferramentas: list[dict]) -> RespostaLLM:
         if self.config.provedor == "anthropic":
             return self._anthropic(mensagens, ferramentas)
+        if self.config.provedor == "ollama":
+            return self._ollama(mensagens, ferramentas)
         return self._openai(mensagens, ferramentas)
+
+    # ------------------------------------------------------------------ #
+    def _ollama(self, mensagens: list[dict], ferramentas: list[dict]) -> RespostaLLM:
+        """Dialeto nativo do Ollama (`/api/chat`).
+
+        Difere do OpenAI em três pontos que quebram silenciosamente se ignorados:
+          * `tool_calls` não têm `id` — o laço do agente precisa de um, então geramos;
+          * `arguments` vem como objeto já decodificado, não string JSON;
+          * a resposta de ferramenta é `{"role": "tool", "content": ...}` sem
+            `tool_call_id`, e o modelo casa pela ordem.
+        """
+        msgs: list[dict] = []
+        for m in mensagens:
+            if m["role"] == "assistant" and m.get("tool_calls"):
+                msgs.append({
+                    "role": "assistant",
+                    "content": m.get("content") or "",
+                    "tool_calls": [{"function": {"name": c.nome, "arguments": c.argumentos}}
+                                   for c in m["tool_calls"]],
+                })
+            elif m["role"] == "tool":
+                msgs.append({"role": "tool", "content": m["content"],
+                             "name": m.get("name", "")})
+            else:
+                msgs.append({"role": m["role"], "content": m.get("content", "")})
+
+        corpo = {
+            "model": self.config.modelo,
+            "messages": msgs,
+            "stream": False,
+            "options": {"temperature": self.config.temperatura,
+                        "num_predict": self.config.max_tokens},
+        }
+        if ferramentas:
+            corpo["tools"] = [{"type": "function", "function": f} for f in ferramentas]
+
+        dados = self._post(f"{self.config.base_url}/api/chat",
+                           {"Content-Type": "application/json"}, corpo)
+        msg = dados.get("message", {}) or {}
+        chamadas = []
+        for i, tc in enumerate(msg.get("tool_calls") or []):
+            fn = tc.get("function", {}) or {}
+            args = fn.get("arguments")
+            if isinstance(args, str):                       # algumas versões mandam string
+                try:
+                    args = json.loads(args or "{}")
+                except json.JSONDecodeError:
+                    args = {}
+            chamadas.append(ChamadaFerramenta(tc.get("id") or f"ollama_{i}",
+                                              fn.get("name", ""), args or {}))
+        return RespostaLLM(msg.get("content") or "", chamadas, dados)
 
     # ------------------------------------------------------------------ #
     def _post(self, url: str, headers: dict, corpo: dict) -> dict:
