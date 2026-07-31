@@ -17,11 +17,16 @@ help:
 	@echo "make pipeline-real - exige data/raw/; falha se nao houver"
 	@echo "make synthetic  - gera o dado sintetico e roda o pipeline em cima dele"
 	@echo "make verify     - re-deriva os 36 fatos de docs/CONTRATO.md"
+	@echo "make analysis   - PCA + modelos -> reports/*.json (o agente depende disto)"
 	@echo "make eda        - constroi e executa notebooks/eda.ipynb"
 	@echo "make check      - pipeline + verify, sem notebook (rapido)"
 	@echo "make clean-notebook - limpa as saidas do notebook (antes de commit publico)"
 
-all: pipeline verify eda
+# `analysis` entra antes de `eda` de proposito: reports/*.json e gitignored, entao
+# num clone limpo ele nao existe, e sem ele o agente cai nas fixtures e anuncia que
+# os numeros NAO sao medicoes do shopping. A demo rodava assim ate isto ser
+# encontrado clonando o repo do zero. Ver docs/CONTRATO-ISSUES.md.
+all: pipeline verify analysis eda
 
 setup:
 	uv sync --all-extras
@@ -44,6 +49,11 @@ synthetic:
 # Re-deriva cada numero de docs/CONTRATO.md. Falha visivel se algo divergir.
 verify:
 	$(UV) python -m src.eda.verify_contract_facts
+
+# PCA agrupado + within, os dois modelos, validacao e model card -> reports/*.json.
+# O agente le exatamente estes arquivos; sem eles ele usa fixtures.
+analysis:
+	$(UV) python -m src.ch2.run_all
 
 eda:
 	$(UV) python notebooks/build_eda.py

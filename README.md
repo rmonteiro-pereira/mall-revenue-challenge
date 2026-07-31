@@ -37,6 +37,7 @@ Sem `make` (PowerShell serve):
 uv sync --all-extras
 uv run --no-sync python -m src.pipeline                  # os 3 CSVs do contrato
 uv run --no-sync python -m src.eda.verify_contract_facts # re-deriva os fatos do contrato
+uv run --no-sync python -m src.ch2.run_all               # PCA + modelos -> reports/*.json
 uv run --no-sync python notebooks/build_eda.py
 uv run --no-sync jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 ```
