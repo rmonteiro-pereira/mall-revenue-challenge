@@ -8,12 +8,13 @@
 
 UV := uv run --no-sync
 
-.PHONY: all setup pipeline synthetic eda verify check clean-notebook help
+.PHONY: all setup pipeline pipeline-real synthetic eda verify check clean-notebook help
 
 help:
 	@echo "make setup      - cria o ambiente (uma vez)"
-	@echo "make all        - pipeline + verificacao + EDA executada"
-	@echo "make pipeline   - le data/raw/ e escreve os 3 CSVs do contrato"
+	@echo "make all        - pipeline + verificacao + EDA executada (roda em qualquer maquina)"
+	@echo "make pipeline   - dado real se data/raw/ existir, senao o sintetico"
+	@echo "make pipeline-real - exige data/raw/; falha se nao houver"
 	@echo "make synthetic  - gera o dado sintetico e roda o pipeline em cima dele"
 	@echo "make verify     - re-deriva os 36 fatos de docs/CONTRATO.md"
 	@echo "make eda        - constroi e executa notebooks/eda.ipynb"
@@ -25,9 +26,15 @@ all: pipeline verify eda
 setup:
 	uv sync --extra analysis
 
-# Dado do empregador -> os 3 CSVs do contrato.
+# Escolhe a fonte sozinho e diz em voz alta qual usou: dado do empregador se
+# data/raw/ existir, senao o substituto sintetico. É isso que faz `make all`
+# funcionar num clone limpo, onde data/raw/ nunca existe.
 pipeline:
-	$(UV) python -m src.pipeline
+	$(UV) python -m src.pipeline --source auto
+
+# Para quando rodar sobre o sintetico por engano seria pior que falhar.
+pipeline-real:
+	$(UV) python -m src.pipeline --source raw
 
 # Dado sintetico -> os mesmos 3 CSVs. É assim que o repo público roda.
 synthetic:

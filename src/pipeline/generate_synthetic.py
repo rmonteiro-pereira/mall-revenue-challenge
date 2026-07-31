@@ -20,6 +20,10 @@ WHAT IS PRESERVED (structure, deliberately)
    *easier* than reality and quietly invalidate the model card.
 7. Sales are generated FROM footfall with a fixed elasticity, so the
    sales~footfall relationship is real and not an artefact of shared seasonality.
+8. Store size and footfall level are only weakly related, so pooled
+   corr(sales, footfall) stays weak while the within-store correlation is very
+   strong. This is the Simpson's paradox the whole EDA turns on, and it is the
+   property most easily lost - see the note in `_store_levels`.
 
 WHAT IS NOT PRESERVED (on purpose)
 ----------------------------------
@@ -91,7 +95,22 @@ def _store_levels() -> pd.DataFrame:
     """
     n = len(STORES)
     sales_base = 1000.0 * np.power(1.11, np.arange(n))        # 1000 -> ~2558
-    flow_base = 5.0 * np.power(1.08, np.arange(n))            # 5.0 -> ~9.99
+
+    # Footfall levels are the same ramp, but PERMUTED so they do not track store
+    # size. This is the single most important structural property of the panel
+    # and the easiest to lose: in the real data a jeweller sells a lot per square
+    # metre with few visitors while a food court sells less per square metre with
+    # many, so sales/m2 and footfall are only weakly related ACROSS stores even
+    # though they move together tightly WITHIN one.
+    #
+    # That gap is what makes pooled corr(sales, footfall) weak while the
+    # within-store correlation is very strong - the Simpson's paradox that the
+    # EDA is built on. With flow_base ramping alongside sales_base the pooled
+    # correlation came out at 0.97 instead of ~0.5, and the paradox disappeared
+    # from the synthetic dataset entirely.
+    flow_ramp = 5.0 * np.power(1.08, np.arange(n))            # 5.0 -> ~9.99
+    flow_permutation = [5, 8, 1, 2, 4, 3, 0, 9, 7, 6]         # modest positive assoc., not monotonic
+    flow_base = flow_ramp[flow_permutation]
 
     # Descending: the biggest store pays the smallest share of its sales in
     # rent. That is the real pattern, and it also keeps the spread of rent
@@ -208,7 +227,13 @@ def describe(df: pd.DataFrame) -> str:
         "",
         f"  fluxo: corr minima entre lojas      {cc.min():.3f}",
         f"  fluxo: corr mediana entre lojas     {np.median(cc):.3f}   (sinal do shopping)",
-        f"  corr vendas~fluxo (within)          {dv.corr(df_):.3f}",
+        "",
+        f"  corr vendas~fluxo AGRUPADA          {df['vendas_m2'].corr(df['fluxo_mil']):.3f}   <- tem de ser FRACA",
+        f"  corr vendas~fluxo within            {dv.corr(df_):.3f}   <- tem de ser FORTE",
+        f"  corr entre lojas (vendas, fluxo)    {g['vendas_m2'].mean().corr(g['fluxo_mil'].mean()):+.3f}",
+        "     as duas linhas acima sao o paradoxo de Simpson do dataset.",
+        "     Se a agrupada subir para perto da within, o gerador perdeu",
+        "     a propriedade central e a EDA deixa de fazer sentido nele.",
         "",
         f"  pico de vendas                      {sales_idx.idxmax()} ({sales_idx.max():.3f})",
         f"  vale de vendas                      {sales_idx.idxmin()} ({sales_idx.min():.3f})",

@@ -13,23 +13,39 @@ rótulo de evento por mês.
 
 ## Reprodução em um comando
 
+Requisito único: [`uv`](https://docs.astral.sh/uv/). Ele busca o Python 3.12 sozinho.
+
 ```bash
 uv sync --extra analysis          # uma vez
-make all                          # pipeline + verificação dos 36 fatos + EDA executada
+make all                          # pipeline + verificação dos fatos + EDA executada
 ```
 
 Sem `make` (PowerShell serve):
 
 ```powershell
+uv sync --extra analysis
 uv run --no-sync python -m src.pipeline                  # os 3 CSVs do contrato
-uv run --no-sync python -m src.eda.verify_contract_facts # re-deriva os 36 fatos
+uv run --no-sync python -m src.eda.verify_contract_facts # re-deriva os fatos do contrato
+uv run --no-sync python notebooks/build_eda.py
+uv run --no-sync jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 ```
 
-**Sem o dado do empregador em mãos?** O repositório roda inteiro sobre dado sintético:
+**Isso funciona num clone limpo**, que é o caso do avaliador. `data/raw/` é dado do empregador e
+não está no repositório: o pipeline detecta a ausência, usa o substituto sintético versionado em
+`data/synthetic/` e **anuncia em voz alta** qual fonte escolheu. Nada de fallback silencioso — ler
+número sintético achando que é do empregador seria pior do que falhar.
 
-```bash
-make synthetic
-```
+Se você tem `data/raw/base_shopping.csv`, ele é usado automaticamente, sem flag nenhuma. Para exigir
+o dado real e falhar caso não exista — útil antes de gerar entregável —, use `make pipeline-real`.
+
+### O que esperar da verificação
+
+Sobre o **dado real**, `make verify` re-deriva **36 de 36** fatos de `docs/CONTRATO.md`.
+
+Sobre o **sintético**, as checagens estruturais passam e as de valor divergem. **Isso é o
+comportamento correto**, não um defeito: os "Fatos medidos" são medidas do dado do empregador, e o
+gerador reproduz a estrutura do problema, nunca os valores. O próprio comando explica isso na saída
+quando detecta que não há `data/raw/`.
 
 ---
 
@@ -132,7 +148,7 @@ Windows em pt-BR. Vírgula como separador e ponto decimal **não** resolvem sozi
 metade. Confirmado, não suposto:
 
 - O passo que corrompe é `Table.TransformColumnTypes` **sem argumento de cultura**: em pt-BR o `.`
-  é separador de milhar, então `1422.38` vira `142238`. Sem erro, sem aviso — a coluna inteira erra
+  é separador de milhar, então um `1234.56` vira `123456`. Sem erro, sem aviso — a coluna inteira erra
   por 100× e o gráfico continua com cara normal.
 - Independente disso, `Csv.Document` sem `Encoding` assume 1252: `Calçados Prime` vira
   `CalÃ§ados Prime`, **o relacionamento com `dim_loja` deixa de casar** e os visuais ficam vazios.
