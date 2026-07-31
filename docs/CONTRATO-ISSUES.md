@@ -619,3 +619,68 @@ Cobertura: `tests/ch2/test_proveniencia.py`, 12 testes. As verificações da CH-
 **72** — as 5 novas exigem que todo artefato carregue proveniência e que os seis venham da **mesma**
 execução (mesmo rótulo e mesmo hash), porque um relatório montado com metade dos números de uma
 execução e metade de outra é pior que um sem rótulo nenhum.
+
+---
+
+## #19 — O pipeline não registra de qual base os processados vieram (CH-4)
+
+**Lane:** CH-4 · **Severidade:** média · **Afeta:** CH-2, CH-3, CH-4
+
+**O que.** `src/pipeline/__main__.py` aceita `--source auto|raw|synthetic` e resolve `auto` como
+"raw se existir, senão synthetic". Mas **não grava em lugar nenhum qual das duas foi usada**. Depois
+que os CSVs estão em `data/processed/`, não há campo que diga se aquilo veio do dado do empregador
+ou do substituto sintético.
+
+**Por que importa.** É a pergunta mais constrangedora que um avaliador pode fazer: ele lê 0,93 no
+relatório, roda `make all` num clone limpo, obtém 0,91, e não acha explicação no documento que está
+lendo. Os dois números estão certos — os artefatos publicados saem da base real, o clone só tem o
+sintético — mas isso precisa estar escrito **no artefato**, não só no README.
+
+O `fonte_dos_dados` que a CH-2 grava nos sete JSONs diz `"data/processed/fato_loja_mes.csv"`: é a
+entrada imediata, e não distingue real de sintético. Resolve outra coisa.
+
+**O que a CH-4 fez, sem depender de ninguém.** Uma linha de procedência **gerada** entra agora no
+cabeçalho do relatório, no rodapé do slide, no rodapé do dashboard e no `VALORES-ESPERADOS.md`. A
+origem é **detectada**, não declarada: o sintético *é* versionado, então dá para comparar o que o
+pipeline produziu contra ele. Bate → a rodada foi sintética. Não bate → veio de uma base que não
+está no repositório, que é a do empregador, porque é a única outra. Nada disso depende de lembrar
+qual flag foi passada. Implementado em `src/ch4/sources.py::detectar_fonte`, e testado nos dois
+sentidos (com processados reais e com processados reconstruídos do sintético).
+
+**A correção durável, combinada em `docs/PROVENIENCIA-PENDENTE.md`.** A CH-1 grava
+`data/processed/_fonte.json` com o caminho de origem, o rótulo (`empregador` ou `sintetico`) e o
+hash; a CH-2 propaga o mesmo rótulo para `fonte_dos_dados` nos seus JSONs, no lugar do caminho
+intermediário — que é idêntico nas duas execuções e por isso não distinguia nada.
+
+**Fechado — as três partes entregues.** Os PRs #6 (CH-1) e #7 (CH-2) mergearam, e a CH-4 consome as
+três fontes nesta ordem de autoridade (`src/ch4/sources.py::detectar_fonte`):
+
+| ordem | fonte | estado |
+|---|---|---|
+| 1ª | `data/processed/_fonte.json` (CH-1) | **em uso** — é o que sai impresso hoje |
+| 2ª | `fonte_dos_dados` dos JSONs da CH-2 | em uso se o manifesto faltar |
+| 3ª | comparação contra o sintético versionado (CH-4) | fallback, se as duas faltarem |
+
+**A frase impressa é a `nota` da CH-1, verbatim.** O manifesto pede explicitamente *"propague
+'rotulo' e imprima 'nota'"*, e é o que a CH-4 faz: publica o texto dela em vez de reescrever o
+próprio. Duas lanes dizendo a mesma coisa com palavras diferentes é como a mensagem dessincroniza
+sem ninguém notar. A CH-4 só acrescenta o fecho — *"se você reproduziu e obteve outro número, é
+isto, e não um erro"* — e o rastro de qual arquivo deu o rótulo.
+
+**Duas tolerâncias que os leitores de rótulo têm, de propósito:**
+
+1. **A forma não importa, o valor sim.** O rótulo é aceito como string solta (`"empregador"`) ou
+   dentro de um objeto sob qualquer chave — que é como a CH-2 entregou, aninhado em
+   `fonte_dos_dados` junto com `arquivo_lido` e os hashes. O acordo fixou os **valores**
+   (`empregador`, `sintetico`, com ou sem acento), não o esquema em volta.
+2. **Manifesto ilegível não quebra nada.** JSON inválido ou truncado cai para a autoridade seguinte
+   em vez de derrubar o build.
+
+Testado: manifesto da CH-1; objeto aninhado da CH-2 com o manifesto removido; e comparação com os
+dois removidos. Mais os casos de chave alternativa, valor acentuado e JSON inválido.
+
+**Nota para quem for reproduzir:** `data/processed/_fonte.json` **não é versionado** — é gerado,
+como os CSVs ao lado. Num clone limpo ele aparece depois do `make all`, e até lá a procedência sai
+do fallback de comparação, com o mesmo rótulo.
+
+**Não mudei nada da CH-1 nem da CH-2** — o pipeline é dela, os JSONs são da outra.
