@@ -257,7 +257,13 @@ def renderizar_md(card: dict[str, Any]) -> str:
 
     a("# Model card — CH-2")
     a("")
-    a(f"**Fonte dos dados:** `{card['fonte_dos_dados']}`  ")
+    proc = card["fonte_dos_dados"]
+    a(f"**Proveniência:** {proc['rotulo']} — {proc['descricao']}  ")
+    a(f"**Arquivo lido:** `{proc['arquivo_lido']}` · **hash:** "
+      f"`{(proc.get('hash_tabela_analitica') or 'indisponível')[:19]}…`  ")
+    if "problema" in proc:
+        a(f"> **Atenção.** {proc['problema']}")
+        a("")
     a(f"**Escopo:** {card['escopo']}")
     a("")
     a("Este documento é gerado por `src/ch2/model_card.py`. Cada número vem de um "
