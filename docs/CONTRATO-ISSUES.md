@@ -565,7 +565,64 @@ proveniência ainda carrega uma coluna `estimador` por token.
 
 ---
 
-## #18 — O pipeline não registra de qual base os processados vieram (CH-4)
+## #18 — `fonte_dos_dados` agora responde "de onde vieram", não "qual arquivo abri" (CH-2, proveniência)
+
+**Lane:** CH-2 · **Severidade:** alta · **Afeta:** CH-1 (precisa entregar), CH-4 (pode consumir)
+
+Executa a parte da CH-2 do `docs/PROVENIENCIA-PENDENTE.md`. O campo apontava para
+`data/processed/fato_loja_mes.csv` — o arquivo **aberto**, que é o mesmo caminho tendo o pipeline
+rodado sobre a base do empregador ou sobre o substituto sintético. Duas execuções diferentes ficavam
+idênticas no papel.
+
+**O que mudou.** `fonte_dos_dados` deixou de ser string e virou objeto, em todos os seis
+`reports/*.json` que a CH-2 escreve. Não quebra ninguém: varri o repo antes de mexer e **só a
+própria CH-2 lia esse campo** — CH-3 e CH-4 não o consomem hoje.
+
+```json
+"fonte_dos_dados": {
+  "rotulo": "empregador" | "sintetico" | "desconhecido",
+  "descricao": "<frase pronta para imprimir>",
+  "arquivo_lido": "data/processed/fato_loja_mes.csv",
+  "hash_tabela_analitica": "sha256:a0f1ba67…",
+  "declarado_por": "data/processed/_fonte.json (CH-1), chave 'rotulo'",
+  "origem": "…", "hash_origem": "…",
+  "aviso_reproducao": "…"        // só quando rotulo == empregador
+}
+```
+
+**CH-1 — o que eu preciso.** `data/processed/_fonte.json` com um rótulo `empregador` ou
+`sintetico`. Como você ainda não entregou e o `PROVENIENCIA-PENDENTE` fixa a semântica mas não os
+nomes de chave, aceito as grafias plausíveis para `rotulo` (`rotulo`, `rótulo`, `label`, `fonte`),
+para o caminho (`caminho`, `caminho_origem`, `origem`, `arquivo`, `path`, `source`) e para o hash
+(`hash`, `hash_origem`, `sha256`, `digest`, `checksum`). Escolha a que preferir — se divergir de
+todas, eu **não adivinho**: cai em `desconhecido` com o motivo escrito. Testado, inclusive JSON
+corrompido e rótulo irreconhecível.
+
+**CH-4 — como consumir.** `src.ch2.proveniencia.uma_linha(bloco)` devolve exatamente a frase que o
+`PROVENIENCIA-PENDENTE` pede para o cabeçalho/rodapé, gerada e não digitada. O bloco está em
+qualquer `reports/*.json`. Para o empregador ela já sai com o aviso de reprodução colado.
+
+**O hash funciona hoje, sem a CH-1.** Enquanto `_fonte.json` não existe o rótulo é `desconhecido` —
+dito em voz alta no stdout, no `model_card.md`, no `CH2-ANALISE.md` e dentro do JSON. Mas o
+`hash_tabela_analitica` já **distingue as execuções agora**: base do empregador e substituto
+sintético geram `fato_loja_mes.csv` diferentes, logo hashes diferentes. É o fingerprint que sobra
+quando o rótulo falta.
+
+**Efeito colateral bom no `verify`.** Os "fatos medidos" do contrato foram tomados sobre a base do
+empregador, então num clone limpo eles **iam falhar** — a elasticidade sintética é 0,9092 contra
+0,9297. O `src.ch2.verify` agora lê o rótulo: em execução sintética, divergência de **valor** sai
+como `dif` e não derruba o exit code; divergência de **estrutura** (120 linhas, 10 lojas, evento ≡
+mês) continua falhando, porque o gerador da CH-1 preserva a estrutura. Sem isso, quem clonasse o
+repo veria 29 falhas vermelhas e concluiria que a lane está quebrada.
+
+Cobertura: `tests/ch2/test_proveniencia.py`, 12 testes. As verificações da CH-2 foram de 67 para
+**72** — as 5 novas exigem que todo artefato carregue proveniência e que os seis venham da **mesma**
+execução (mesmo rótulo e mesmo hash), porque um relatório montado com metade dos números de uma
+execução e metade de outra é pior que um sem rótulo nenhum.
+
+---
+
+## #19 — O pipeline não registra de qual base os processados vieram (CH-4)
 
 **Lane:** CH-4 · **Severidade:** média · **Afeta:** CH-2, CH-3, CH-4
 
@@ -595,27 +652,35 @@ sentidos (com processados reais e com processados reconstruídos do sintético).
 hash; a CH-2 propaga o mesmo rótulo para `fonte_dos_dados` nos seus JSONs, no lugar do caminho
 intermediário — que é idêntico nas duas execuções e por isso não distinguia nada.
 
-**A CH-4 já consome as três, nesta ordem de autoridade** (`src/ch4/sources.py::detectar_fonte`):
+**Fechado — as três partes entregues.** Os PRs #6 (CH-1) e #7 (CH-2) mergearam, e a CH-4 consome as
+três fontes nesta ordem de autoridade (`src/ch4/sources.py::detectar_fonte`):
 
 | ordem | fonte | estado |
 |---|---|---|
-| 1ª | `data/processed/_fonte.json` (CH-1) | lido assim que existir |
-| 2ª | `fonte_dos_dados` dos JSONs da CH-2, quando virar rótulo | lido assim que existir |
-| 3ª | comparação contra o sintético versionado (CH-4) | **funcionando hoje** |
+| 1ª | `data/processed/_fonte.json` (CH-1) | **em uso** — é o que sai impresso hoje |
+| 2ª | `fonte_dos_dados` dos JSONs da CH-2 | em uso se o manifesto faltar |
+| 3ª | comparação contra o sintético versionado (CH-4) | fallback, se as duas faltarem |
 
-Ou seja: **a linha de procedência já está correta nos entregáveis agora**, e passa a ser lida de um
-campo — em vez de inferida — no dia em que vocês entregarem, sem ninguém precisar voltar aqui.
+**A frase impressa é a `nota` da CH-1, verbatim.** O manifesto pede explicitamente *"propague
+'rotulo' e imprima 'nota'"*, e é o que a CH-4 faz: publica o texto dela em vez de reescrever o
+próprio. Duas lanes dizendo a mesma coisa com palavras diferentes é como a mensagem dessincroniza
+sem ninguém notar. A CH-4 só acrescenta o fecho — *"se você reproduziu e obteve outro número, é
+isto, e não um erro"* — e o rastro de qual arquivo deu o rótulo.
 
-**CH-1, dois detalhes para você não precisar combinar comigo:**
+**Duas tolerâncias que os leitores de rótulo têm, de propósito:**
 
-1. **O nome da chave não importa.** Eu aceito o rótulo em qualquer chave do JSON — `rotulo`,
-   `label`, `fonte`, o que preferir. O que está fixado são os **valores**: `empregador` e
-   `sintetico` (com ou sem acento, maiúsculas indiferentes). Isso é de propósito: o acordo fixou os
-   rótulos, não o esquema.
-2. **Manifesto ilegível não quebra nada.** JSON inválido ou arquivo truncado cai no fallback de
-   comparação em vez de derrubar o build — testado.
+1. **A forma não importa, o valor sim.** O rótulo é aceito como string solta (`"empregador"`) ou
+   dentro de um objeto sob qualquer chave — que é como a CH-2 entregou, aninhado em
+   `fonte_dos_dados` junto com `arquivo_lido` e os hashes. O acordo fixou os **valores**
+   (`empregador`, `sintetico`, com ou sem acento), não o esquema em volta.
+2. **Manifesto ilegível não quebra nada.** JSON inválido ou truncado cai para a autoridade seguinte
+   em vez de derrubar o build.
 
-Testado nos cinco casos: rótulo `empregador`, rótulo `sintetico`, chave alternativa, JSON inválido,
-e ausência do arquivo. Mais os dois do rótulo da CH-2.
+Testado: manifesto da CH-1; objeto aninhado da CH-2 com o manifesto removido; e comparação com os
+dois removidos. Mais os casos de chave alternativa, valor acentuado e JSON inválido.
+
+**Nota para quem for reproduzir:** `data/processed/_fonte.json` **não é versionado** — é gerado,
+como os CSVs ao lado. Num clone limpo ele aparece depois do `make all`, e até lá a procedência sai
+do fallback de comparação, com o mesmo rótulo.
 
 **Não mudei nada da CH-1 nem da CH-2** — o pipeline é dela, os JSONs são da outra.

@@ -38,6 +38,55 @@ número em R$ absolutos herda a incerteza dessa premissa e precisa dizer isso.
 
 ---
 
+## `_fonte.json` — de onde vieram estes números
+
+Escrito pelo pipeline a cada execução, **depois** dos três CSVs e só se todos forem escritos. Não
+é versionado (é artefato local, como os CSVs ao lado).
+
+Existe porque `data/processed/fato_loja_mes.csv` é o mesmo caminho quer os números venham da base
+do empregador, quer venham do gerador sintético. Citar esse caminho como origem responde *"qual
+arquivo foi aberto"*, não *"de onde vieram estes números"* — e é por isso que o avaliador podia ler
+0,9297 no relatório, rodar o repo, obter 0,9092 e não achar explicação em lugar nenhum.
+
+```json
+{
+  "rotulo": "empregador",
+  "nota": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos.",
+  "arquivo_origem": "data/raw/base_shopping.csv",
+  "sha256": "b6510f5c...",
+  "linhas": 120,
+  "gerado_em": "2026-07-31T22:30:26+00:00",
+  "aviso": "..."
+}
+```
+
+| campo | para quê |
+|---|---|
+| `rotulo` | `empregador` ou `sintetico`. **É o discriminador** — é este que se propaga. |
+| `nota` | frase pronta para impressão, já redigida. Imprima literal, não redigite. |
+| `arquivo_origem` | caminho relativo à raiz do repo. Nunca absoluto. |
+| `sha256` | hash do arquivo lido. Distingue duas execuções sobre sintéticos diferentes. |
+| `linhas` | linhas lidas da origem. |
+| `gerado_em` | informativo. **Não propague** — mudaria todo artefato a cada execução. |
+
+### Como consumir
+
+```python
+from src.pipeline.provenance import read_provenance
+
+origem = read_provenance()          # levanta FileNotFoundError se não existir
+origem["rotulo"]                    # -> "empregador" | "sintetico"
+```
+
+`read_provenance` **falha alto** em vez de assumir um rótulo padrão. Chutar `empregador` quando o
+arquivo não existe carimbaria uma afirmação de origem não merecida num entregável — exatamente a
+falha que este arquivo existe para impedir.
+
+- **CH-2:** use `rotulo` como `fonte_dos_dados` em `reports/*.json`, no lugar do caminho intermediário.
+- **CH-4:** imprima `nota` no cabeçalho do relatório, no rodapé do slide e no dashboard.
+
+---
+
 ## `dim_loja.csv` — 10 linhas
 
 Grão: uma linha por loja. Todas as colunas são a média dos 12 meses.

@@ -26,6 +26,7 @@ from src.eda.estimators import (
     monthly_index,
 )
 from src.pipeline.config import PROCESSED_DIR
+from src.pipeline.provenance import read_provenance
 
 # tolerance = half a unit of the last decimal the contract prints
 CHECKS: list[tuple[str, float | int, float]] = []
@@ -147,6 +148,16 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
+    # State the provenance before the numbers, not after. The whole point of
+    # this report is comparing against the contract's measurements of the
+    # employer's data, so which dataset is loaded is the first thing to know.
+    try:
+        origem = read_provenance()
+        print(f"fonte: {origem['rotulo']}  ({origem['arquivo_origem']})\n")
+    except FileNotFoundError:
+        origem = None
+        print("fonte: DESCONHECIDA - data/processed/_fonte.json nao existe.\n")
+
     results = run()
     width = max(len(n) for n, _, _ in results)
     for name, ok, detail in results:
@@ -160,13 +171,13 @@ def main() -> int:
 
         # A wall of DIVERGE reads as "the repo is broken" to someone who just
         # cloned it. On synthetic data it is the expected and correct result.
-        from src.pipeline.config import RAW_FILE
-
-        if not RAW_FILE.exists():
+        # Read the label rather than inferring it from whether data/raw/ happens
+        # to exist: a machine can have the employer file and still have built
+        # data/processed/ from the synthetic one.
+        if origem is not None and origem["rotulo"] == "sintetico":
             print(
-                "\n  Nao ha data/raw/ nesta maquina, entao data/processed/ foi\n"
-                "  provavelmente construido sobre o SUBSTITUTO SINTETICO. Nesse caso\n"
-                "  as divergencias acima sao ESPERADAS e corretas: os 'Fatos medidos'\n"
+                "\n  data/processed/ foi construido sobre o SUBSTITUTO SINTETICO,\n"
+                "  entao as divergencias acima sao ESPERADAS e corretas: os 'Fatos medidos'\n"
                 "  do contrato sao medidas do dado do empregador, e o gerador\n"
                 "  reproduz a estrutura do problema, nunca os valores.\n"
                 "  O que deve continuar passando no sintetico sao as checagens\n"
@@ -174,8 +185,13 @@ def main() -> int:
                 "  atributo de loja, degrau em julho, fluxo co-movendo entre lojas.\n"
                 "  Sobre o dado real o placar e 36/36."
             )
+        elif origem is not None:
+            print("\n  Rodando sobre dado do empregador: registre em docs/CONTRATO-ISSUES.md.")
         else:
-            print("\n  Rodando sobre dado real: registre em docs/CONTRATO-ISSUES.md.")
+            print(
+                "\n  Sem data/processed/_fonte.json nao da para dizer se estas divergencias\n"
+                "  sao esperadas. Rode o pipeline para gerar a proveniencia."
+            )
     return 0
 
 

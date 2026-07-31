@@ -18,6 +18,7 @@ from .io import com_logs, load_fato
 from .model_card import montar, renderizar_md
 from .models import modelo_elasticidade, modelo_sazonal
 from .pca import rodar_pcas
+from .proveniencia import resolver as resolver_proveniencia, uma_linha
 from .rent_diagnostics import diagnosticar_aluguel
 from .validation import validar
 
@@ -38,13 +39,20 @@ def _escrever_json(caminho, dados: dict) -> None:
 def main() -> int:
     df, fonte = load_fato()
     df = com_logs(df)
-    print(f"fonte: {fonte}")
+
+    # `fonte` says which file was opened; `proveniencia` says where the numbers
+    # came from. They are not the same question — docs/PROVENIENCIA-PENDENTE.md.
+    proveniencia = resolver_proveniencia(fonte)
+    print(f"arquivo lido: {proveniencia['arquivo_lido']}")
+    print(f"proveniência: {proveniencia['rotulo']} — {uma_linha(proveniencia)}")
+    if "problema" in proveniencia:
+        print(f"  ATENÇÃO: {proveniencia['problema']}")
     print(f"{len(df)} linhas, {df['loja'].nunique()} lojas, "
           f"{df['mes_num'].nunique()} meses")
 
     print("\nPCA (agrupado + within)")
     pca = rodar_pcas(df)
-    pca["fonte_dos_dados"] = fonte
+    pca["fonte_dos_dados"] = proveniencia
     _escrever_json(paths.PCA_JSON, pca)
 
     print("\nmodelos")
@@ -53,7 +61,7 @@ def main() -> int:
 
     print("\nvalidação (LOSO, janela expansiva, GBM)")
     validacao = validar(df)
-    validacao["fonte_dos_dados"] = fonte
+    validacao["fonte_dos_dados"] = proveniencia
     _escrever_json(paths.VALIDACAO_JSON, validacao)
 
     sazonal["validacao"] = {
@@ -67,7 +75,7 @@ def main() -> int:
         "detalhe": "reports/validacao.json",
     }
     sazonal["nao_validavel"] = NAO_VALIDAVEL_SAZONAL
-    sazonal["fonte_dos_dados"] = fonte
+    sazonal["fonte_dos_dados"] = proveniencia
     _escrever_json(paths.MODELO_SAZONAL_JSON, sazonal)
 
     elasticidade["validacao"] = {
@@ -79,22 +87,22 @@ def main() -> int:
         "comparacao_gbm": validacao["elasticidade"]["veredito"],
         "detalhe": "reports/validacao.json",
     }
-    elasticidade["fonte_dos_dados"] = fonte
+    elasticidade["fonte_dos_dados"] = proveniencia
     _escrever_json(paths.MODELO_ELASTICIDADE_JSON, elasticidade)
 
     print("\ndiagnóstico do aluguel")
     aluguel = diagnosticar_aluguel(df)
-    aluguel["fonte_dos_dados"] = fonte
+    aluguel["fonte_dos_dados"] = proveniencia
     _escrever_json(paths.DIAGNOSTICO_ALUGUEL_JSON, aluguel)
 
     print("\ninsights")
     insights = gerar_insights(df, elasticidade["elasticidade"])
-    insights["fonte_dos_dados"] = fonte
+    insights["fonte_dos_dados"] = proveniencia
     _escrever_json(paths.INSIGHTS_JSON, insights)
 
     print("\nmodel card")
     card = montar(
-        fonte=fonte,
+        fonte=proveniencia,
         sazonal=sazonal,
         elasticidade=elasticidade,
         pca=pca,
@@ -109,7 +117,7 @@ def main() -> int:
 
     paths.ANALISE_MD.write_text(
         renderizar_analise(
-            fonte=fonte,
+            fonte=proveniencia,
             pca=pca,
             sazonal=sazonal,
             elasticidade=elasticidade,

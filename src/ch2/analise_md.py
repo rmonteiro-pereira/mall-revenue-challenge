@@ -42,8 +42,14 @@ def renderizar(
 
     a("# CH-2 — Análise, PCA e modelos")
     a("")
-    a(f"**Fonte:** `{fonte}` · **Gerado por:** `src/ch2/analise_md.py` a partir de `reports/`.")
+    a(f"**Proveniência:** {fonte['rotulo']} — {fonte['descricao']}  ")
+    a(f"**Arquivo lido:** `{fonte['arquivo_lido']}` · **hash:** "
+      f"`{(fonte.get('hash_tabela_analitica') or 'indisponível')[:19]}…`  ")
+    a("**Gerado por:** `src/ch2/analise_md.py` a partir de `reports/`.")
     a("")
+    if "problema" in fonte:
+        a(f"> **Atenção.** {fonte['problema']}")
+        a("")
     a("Nenhum número deste documento foi digitado à mão. Todos vêm dos JSONs em `reports/`, "
       "regeneráveis com `python -m src.ch2.run_all` e conferíveis com `python -m src.ch2.verify`.")
     a("")
