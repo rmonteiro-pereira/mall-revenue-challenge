@@ -30,7 +30,7 @@ Este documento é gerado por `src/ch2/model_card.py`. Cada número vem de um res
   *base:* `diagnostico_aluguel.json` — os três são independentes; derrubar um não salva o argumento de que aluguel move vendas
 - **O perfil sazonal é comum às lojas: sob leave-one-store-out o modelo sazonal erra 4.48% em média numa loja que nunca viu, contra 12.11% do baseline sem sazonalidade.**  
   *base:* `validacao.json` — a loja retida não entra no ajuste; só o nível dela é calibrado, e isso está explícito no protocolo
-- **Manter o modelo linear é decisão, não limitação: contra um gradient boosting sob o mesmo LOSO, no modelo sazonal deu empate (GBM +0.010 p.p. de MAE); no condicional, linear ganha por 0.142 p.p. de MAE.**  
+- **Manter o modelo linear é decisão, não limitação: contra um gradient boosting sob o mesmo LOSO, no modelo sazonal deu empate (GBM +0,010 p.p. de MAE); no condicional, linear ganha por 0,142 p.p. de MAE.**  
   *base:* `validacao.json` — mesmo protocolo, mesmas dobras, mesma métrica
 
 ## O que este dado NÃO permite afirmar

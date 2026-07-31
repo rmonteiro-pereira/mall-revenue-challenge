@@ -226,12 +226,20 @@ def validar(df: pd.DataFrame) -> dict:
     expansiva = janela_expansiva(df)
 
     def veredito(lin: dict, gbm: dict) -> str:
+        # This string is PT-BR prose and CH-4 prints it verbatim in the report,
+        # so the number inside it uses a comma like every other number there.
+        # A lone "+0.010" in a document where everything else reads "0,93"
+        # looks like a typo to the one reader who matters.
+        def pt(valor: float, sinal: bool = False) -> str:
+            texto = f"{valor:+.3f}" if sinal else f"{valor:.3f}"
+            return texto.replace(".", ",")
+
         d = gbm["mae_pct"] - lin["mae_pct"]
         if abs(d) < 0.1:
-            return f"empate (GBM {d:+.3f} p.p. de MAE)"
+            return f"empate (GBM {pt(d, sinal=True)} p.p. de MAE)"
         if d > 0:
-            return f"linear ganha por {d:.3f} p.p. de MAE"
-        return f"GBM ganha por {abs(d):.3f} p.p. de MAE"
+            return f"linear ganha por {pt(d)} p.p. de MAE"
+        return f"GBM ganha por {pt(abs(d))} p.p. de MAE"
 
     return {
         "protocolo": {
