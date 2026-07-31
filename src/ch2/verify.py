@@ -25,30 +25,51 @@ import numpy as np
 
 from . import paths
 from .io import NUMERICAS, com_logs, demean_por_loja, load_fato
+from .proveniencia import e_sintetico, resolver as resolver_proveniencia
 
 TOL = 0.0006  # contract facts are quoted to 3-4 decimals
 
 
 class Checador:
+    """Rows are tagged 'num' or 'cond', and the difference matters.
+
+    The contract's measured facts were taken on the employer's base. A run over
+    CH-1's synthetic stand-in reproduces the *structure* — 120 rows, 10 stores,
+    event identical to month — but not the *values*: the numbers land close, not
+    equal. So on a synthetic run a numeric divergence is the expected outcome and
+    must not be reported as a failure, while a structural one still is.
+    """
+
     def __init__(self) -> None:
-        self.linhas: list[tuple[str, str, str, bool]] = []
+        self.linhas: list[tuple[str, str, str, bool, str]] = []
 
     def num(self, nome: str, obtido: float, esperado: float, tol: float = TOL) -> None:
         ok = abs(float(obtido) - float(esperado)) <= tol
-        self.linhas.append((nome, f"{obtido:.4f}", f"{esperado:.4f}", ok))
+        self.linhas.append((nome, f"{obtido:.4f}", f"{esperado:.4f}", ok, "num"))
 
     def cond(self, nome: str, ok: bool, obtido: str = "", esperado: str = "") -> None:
-        self.linhas.append((nome, obtido, esperado, bool(ok)))
+        self.linhas.append((nome, obtido, esperado, bool(ok), "cond"))
 
-    @property
-    def falhas(self) -> int:
-        return sum(1 for *_, ok in self.linhas if not ok)
+    def falhas(self, sintetico: bool = False) -> int:
+        return sum(
+            1
+            for *_, ok, tipo in self.linhas
+            if not ok and not (sintetico and tipo == "num")
+        )
 
-    def imprimir(self, titulo: str) -> None:
+    def divergencias_numericas(self) -> int:
+        return sum(1 for *_, ok, tipo in self.linhas if not ok and tipo == "num")
+
+    def imprimir(self, titulo: str, sintetico: bool = False) -> None:
         print(f"\n{titulo}")
         largura = max(len(n) for n, *_ in self.linhas)
-        for nome, obtido, esperado, ok in self.linhas:
-            marca = "ok  " if ok else "FALHA"
+        for nome, obtido, esperado, ok, tipo in self.linhas:
+            if ok:
+                marca = "ok   "
+            elif sintetico and tipo == "num":
+                marca = "dif  "  # expected on synthetic, not a failure
+            else:
+                marca = "FALHA"
             extra = f"  obtido {obtido}  esperado {esperado}" if obtido else ""
             print(f"  {marca} {nome.ljust(largura)}{extra}")
 
@@ -158,6 +179,28 @@ def checar_schema() -> Checador:
         if "within" in pca:
             c.num("pca within PC1 var", pca["within"]["var_explicada"][0], 0.77, 0.006)
 
+    # Every artifact must carry provenance, and all of them must agree — a
+    # report built from two different runs is worse than one with no label.
+    blocos = {}
+    for caminho in exigido:
+        if caminho.exists():
+            dados = json.loads(caminho.read_text(encoding="utf-8"))
+            proc = dados.get("fonte_dos_dados")
+            c.cond(f"{caminho.name}: proveniência presente", isinstance(proc, dict))
+            if isinstance(proc, dict):
+                blocos[caminho.name] = (
+                    proc.get("rotulo"),
+                    proc.get("hash_tabela_analitica"),
+                )
+    if blocos:
+        distintos = set(blocos.values())
+        c.cond(
+            "todos os artefatos vêm da mesma execução",
+            len(distintos) == 1,
+            f"{len(distintos)} combinação(ões) rótulo+hash",
+            "1",
+        )
+
     if paths.MODELO_SAZONAL_JSON.exists():
         m = json.loads(paths.MODELO_SAZONAL_JSON.read_text(encoding="utf-8"))
         c.num("R2 sazonal", m["r2_in_sample"], 0.963, 0.0006)
@@ -179,17 +222,36 @@ def checar_schema() -> Checador:
 
 def main() -> int:
     df, fonte = load_fato()
-    print(f"fonte: {fonte}")
+    proc = resolver_proveniencia(fonte)
+    sintetico = e_sintetico(proc)
+
+    print(f"arquivo lido:  {proc['arquivo_lido']}")
+    print(f"proveniência:  {proc['rotulo']} — {proc['descricao']}")
+    if "problema" in proc:
+        print(f"  ATENÇÃO: {proc['problema']}")
+    if sintetico:
+        print(
+            "  Os 'fatos medidos' do contrato foram tomados sobre a base do "
+            "empregador. Nesta execução sintética, divergência de VALOR é "
+            "esperada e aparece como 'dif'; só divergência de ESTRUTURA falha."
+        )
 
     fatos = checar_fatos(df)
-    fatos.imprimir("fatos medidos do contrato")
+    fatos.imprimir("fatos medidos do contrato", sintetico)
 
     schema = checar_schema()
-    schema.imprimir("schema e valores dos JSONs em reports/")
+    schema.imprimir("schema e valores dos JSONs em reports/", sintetico)
 
     total = len(fatos.linhas) + len(schema.linhas)
-    falhas = fatos.falhas + schema.falhas
-    print(f"\n{total - falhas}/{total} verificações passaram")
+    falhas = fatos.falhas(sintetico) + schema.falhas(sintetico)
+    difs = fatos.divergencias_numericas() + schema.divergencias_numericas()
+
+    print(f"\n{total - falhas - (difs if sintetico else 0)}/{total} verificações passaram")
+    if sintetico and difs:
+        print(
+            f"{difs} valor(es) diferem dos fatos do contrato — esperado sobre o "
+            "substituto sintético, ver docs/PROVENIENCIA-PENDENTE.md"
+        )
     if falhas:
         print(
             f"{falhas} FALHA(S). Divergência é achado, não erro de digitação — "
