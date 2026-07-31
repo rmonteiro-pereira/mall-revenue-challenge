@@ -1,0 +1,61 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "p1Receita",
+  "position": {
+    "x": 16,
+    "y": 532,
+    "width": 1248,
+    "height": 172,
+    "z": 0
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Receita, nas duas acepções. ",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "value": "A base traz R$/m² e não traz a área de cada loja; sem área não existe R$ total. Todos os números desta página são por m², que é o que foi medido.",
+                    "textStyle": {
+                      "fontSize": "11pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Sob a premissa de área de config/store_areas.json, o shopping arrecada em aluguel e as lojas faturam os valores das medidas marcadas «premissa» — trocar aquele arquivo muda os dois, proporcionalmente. Área (GLA) por loja encabeça a lista de dados que pediríamos.",
+                    "textStyle": {
+                      "fontSize": "11pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Evento e mês são a mesma variável: 12 eventos para 12 meses, um por mês. Um visual de vendas por evento descreve quando o ano vende, não o efeito de cada evento.",
+                    "textStyle": {
+                      "fontSize": "11pt"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

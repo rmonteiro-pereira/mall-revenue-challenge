@@ -1,0 +1,94 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "p2Correlacoes",
+  "position": {
+    "x": 648,
+    "y": 76,
+    "width": 616,
+    "height": 400,
+    "z": 0
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "correlacoes"
+                    }
+                  },
+                  "Property": "par"
+                }
+              },
+              "queryRef": "correlacoes.par",
+              "nativeQueryRef": "par"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "correlacoes"
+                    }
+                  },
+                  "Property": "estimador"
+                }
+              },
+              "queryRef": "correlacoes.estimador",
+              "nativeQueryRef": "estimador"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "correlacoes"
+                    }
+                  },
+                  "Property": "r"
+                }
+              },
+              "queryRef": "correlacoes.r",
+              "nativeQueryRef": "r"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'A mesma correlação, dois estimadores — as duas leituras trocam de lugar'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

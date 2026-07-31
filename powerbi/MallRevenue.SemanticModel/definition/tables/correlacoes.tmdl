@@ -1,0 +1,57 @@
+/// As quatro correlações da página 2, calculadas em Python (src/ch4/dashboard.py) e não em DAX.
+/// Uma segunda implementação da mesma correlação seria uma segunda chance de discordar do
+/// relatório — e o valor tem de ser o mesmo nos dois entregáveis.
+/// Fica SEM relacionamento: alimenta um visual só.
+table correlacoes
+
+	column par
+		dataType: string
+		summarizeBy: none
+		sourceColumn: par
+
+	/// "agrupado" (as 120 linhas juntas) vs "dentro da loja" (média das 10 correlações por loja).
+	/// O estimador nunca fica implícito: é ele que faz as duas leituras trocarem de lugar.
+	column estimador
+		dataType: string
+		summarizeBy: none
+		sourceColumn: estimador
+
+	column definicao
+		dataType: string
+		summarizeBy: none
+		sourceColumn: definicao
+
+	column r
+		dataType: double
+		summarizeBy: none
+		sourceColumn: r
+		formatString: #,##0.000
+
+	measure r = AVERAGE ( correlacoes[r] )
+		formatString: #,##0.00
+
+	/// Título dinâmico do par de barras, para o estimador nunca ficar implícito no visual.
+	measure 'Titulo correlacoes' =
+			"Vendas x aluguel: r = "
+				& FORMAT ( CALCULATE ( [r], correlacoes[par] = "vendas ~ aluguel", correlacoes[estimador] = "agrupado" ), "0.00" )
+				& " entre lojas, mas "
+				& FORMAT ( CALCULATE ( [r], correlacoes[par] = "vendas ~ aluguel", correlacoes[estimador] = "dentro da loja" ), "0.00" )
+				& " dentro de cada loja"
+
+	partition correlacoes = m
+		mode: import
+		source =
+			let
+				Caminho = PastaDados & "\powerbi\dados_apoio\correlacoes.csv",
+				Fonte = Csv.Document(
+					File.Contents(Caminho),
+					[Delimiter = ",", Columns = 4, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				Tipado = Table.TransformColumnTypes(
+					Cabecalho,
+					{{"par", type text}, {"estimador", type text}, {"definicao", type text}, {"r", type number}},
+					"en-US"
+				)
+			in
+				Tipado

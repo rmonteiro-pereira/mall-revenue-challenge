@@ -23,16 +23,25 @@ from .facts import Livro
 # Sem isso o azul significaria "vendas" num gráfico e "estimador agrupado" no outro, e a cor
 # deixaria de seguir a entidade. O cinza é fill de baixo contraste, então as quatro barras levam
 # rótulo direto — a regra de relevo, não cor sozinha.
-SERIE_1 = "#2a78d6"   # slot 1 — vendas
-SERIE_2 = "#eb6834"   # slot 2 — fluxo / leitura within
-CINZA = "#a8a69f"     # a leitura agrupada
-INK = "#0b0b0b"
-INK_2 = "#52514e"
-MUTED = "#898781"
-GRID = "#e1e0d9"
-EIXO = "#c3c2b7"
-SURF = "#fcfcfb"
-DESTAQUE = "#fdf0e9"  # wash behind March, orange ramp near the surface
+#
+# As cores saem como custom properties do CSS com valor de reserva. O SVG é embutido na página, e
+# assim herda o tema dela: o slide, que é impresso, fixa os valores claros; o dashboard troca os
+# mesmos nomes no modo escuro sem que este módulo saiba que modo escuro existe. Aberto sozinho,
+# fora de qualquer página, o SVG ainda desenha — o valor de reserva é o passo validado do modo claro.
+def _cor(nome: str, reserva: str) -> str:
+    return f"var(--viz-{nome}, {reserva})"
+
+
+SERIE_1 = _cor("serie-1", "#2a78d6")   # slot 1 — vendas
+SERIE_2 = _cor("serie-2", "#eb6834")   # slot 2 — fluxo / leitura within
+CINZA = _cor("cinza", "#a8a69f")       # a leitura agrupada
+INK = _cor("ink", "#0b0b0b")
+INK_2 = _cor("ink-2", "#52514e")
+MUTED = _cor("muted", "#898781")
+GRID = _cor("grid", "#e1e0d9")
+EIXO = _cor("eixo", "#c3c2b7")
+SURF = _cor("surf", "#fcfcfb")
+DESTAQUE = _cor("destaque", "#fdf0e9")  # faixa atrás de Março
 
 
 def _fmt(valor: float, casas: int = 2) -> str:

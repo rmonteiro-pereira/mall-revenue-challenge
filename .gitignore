@@ -14,3 +14,20 @@ __pycache__/
 data/processed/*.csv
 reports/*.json
 !reports/.gitkeep
+
+# --- CH-4: entregaveis renderizados sobre dado REAL ---
+# O relatorio, o slide e as tabelas de apoio sao gerados a partir de data/processed/, que ja esta
+# protegido acima. Renderizados sobre a base do empregador eles reproduzem os mesmos valores
+# (projecao.csv traz serie_mensal linha a linha; o SVG do slide codifica os 12 meses nas coordenadas),
+# entao commita-los anularia a protecao. Mesma logica do *-real.pbix.
+# Regenerar com: python -m src.ch4 build && python -m src.ch4 exportar
+powerbi/dados_apoio/*.csv
+reports/RELATORIO.md
+reports/RELATORIO.html
+reports/RELATORIO.pdf
+slides/slide.html
+slides/slide.pdf
+slides/slide.png
+powerbi/BUILD.md
+powerbi/VALORES-ESPERADOS.md
+dashboard/index.html
