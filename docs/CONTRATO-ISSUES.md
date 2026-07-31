@@ -167,7 +167,7 @@ mas confirme". Confirmei: **não resolve.** Resolve metade.
 O passo que corrompe não é a leitura do arquivo — é a conversão de tipo. O M gerado pelo assistente
 de importação termina em `Table.TransformColumnTypes(Source, {{"vendas_m2", type number}})` **sem
 argumento de cultura**, então ele usa a cultura da sessão. Em pt-BR o `.` é separador de milhar, e
-`1422.38` vira `142238`. Não dá erro, não fica em branco, não avisa: multiplica por 100 e segue. Uma
+um `1234.56` vira `123456`. Não dá erro, não fica em branco, não avisa: multiplica por 100 e segue. Uma
 coluna inteira de vendas erra por 100× e o gráfico continua com uma cara perfeitamente normal.
 
 Há um segundo problema, independente: `Csv.Document` sem argumento de encoding assume 1252 quando
