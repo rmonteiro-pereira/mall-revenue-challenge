@@ -103,12 +103,38 @@ def test_ler_o_csv_do_empregador_direto_dispensa_a_ch1(fonte_json):
 
 # ---------------------------------------------------------- o hash como fallback
 
-def test_hash_distingue_execucoes_mesmo_sem_rotulo(fonte_json):
-    """Even with no label, the fingerprint separates the runs."""
+def test_hash_distingue_execucoes_mesmo_sem_rotulo(fonte_json, tmp_path, monkeypatch):
+    """Even with no label, the fingerprint separates the runs.
+
+    Builds its own tables instead of reading data/processed/, which is
+    gitignored and therefore absent in a clean clone — the very situation this
+    provenance work is about. A test that needs the employer's data to pass
+    would fail for exactly the reader we are trying to serve.
+    """
+    tabela = tmp_path / "fato_loja_mes.csv"
+    monkeypatch.setattr(prov, "FATO_LOJA_MES", tabela)
+
+    tabela.write_text("loja,vendas_m2\nModa Viva,1000.00\n", encoding="utf-8")
+    empregador = prov.resolver(FONTE_PROCESSED)
+
+    tabela.write_text("loja,vendas_m2\nModa Viva,1001.00\n", encoding="utf-8")
+    sintetico = prov.resolver(FONTE_PROCESSED)
+
+    assert empregador["rotulo"] == "desconhecido"
+    assert empregador["hash_tabela_analitica"].startswith("sha256:")
+    assert (
+        empregador["hash_tabela_analitica"] != sintetico["hash_tabela_analitica"]
+    ), "fontes diferentes têm de gerar hashes diferentes — é o que sobra sem rótulo"
+
+
+def test_tabela_ausente_nao_derruba_nada(fonte_json, tmp_path, monkeypatch):
+    """A clean clone has no data/processed/ — degrade, do not crash."""
+    monkeypatch.setattr(prov, "FATO_LOJA_MES", tmp_path / "nao_existe.csv")
     bloco = prov.resolver(FONTE_PROCESSED)
+
+    assert bloco["hash_tabela_analitica"] is None
     assert bloco["rotulo"] == "desconhecido"
-    assert bloco["hash_tabela_analitica"], "o hash é o que sobra quando o rótulo falta"
-    assert bloco["hash_tabela_analitica"].startswith("sha256:")
+    assert prov.uma_linha(bloco)  # a frase ainda sai
 
 
 @pytest.mark.parametrize("chave", ["rotulo", "rótulo", "label", "fonte"])
