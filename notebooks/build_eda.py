@@ -84,7 +84,7 @@ serie = pd.read_csv(PROCESSED_DIR / "serie_mensal.csv")
 # Every number below inherits this label. Stated up front so no reader has to
 # guess which of the two datasets produced the figures they are looking at.
 origem = read_provenance()
-print(f"FONTE DOS NUMEROS: {origem['rotulo']}  ({origem['arquivo_origem']})")
+print(f"FONTE DOS NUMEROS: {origem['rotulo']}  ({origem['caminho']})")
 print(f"sha256 {origem['sha256'][:16]}...  |  {origem['linhas']} linhas")
 print(origem["nota"])
 print()
@@ -635,6 +635,13 @@ md(
 | Verba de campanha por mês | estimar ROI de tráfego em vez de descrevê-lo |
 """
 )
+
+# Deterministic cell ids. nbformat mints a random id per cell otherwise, so every
+# rebuild rewrote all 31 of them and produced a ~90-line diff with no content
+# change - which defeats the point of generating the notebook from source to keep
+# it reviewable.
+for i, cell in enumerate(cells):
+    cell["id"] = f"cell-{i:02d}"
 
 nb = nbf.v4.new_notebook(cells=cells)
 nb.metadata.update(

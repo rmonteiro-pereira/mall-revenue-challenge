@@ -153,7 +153,7 @@ def main() -> int:
     # employer's data, so which dataset is loaded is the first thing to know.
     try:
         origem = read_provenance()
-        print(f"fonte: {origem['rotulo']}  ({origem['arquivo_origem']})\n")
+        print(f"fonte: {origem['rotulo']}  ({origem['caminho']})\n")
     except FileNotFoundError:
         origem = None
         print("fonte: DESCONHECIDA - data/processed/_fonte.json nao existe.\n")
