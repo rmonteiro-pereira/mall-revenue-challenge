@@ -11,7 +11,12 @@ dependencies = [
 [project.optional-dependencies]
 analysis = [
     "scikit-learn==1.5.2",
-    "statsmodels==0.14.4",
+    # 0.14.4 importa o privado scipy._lib._util._lazywhere, removido no scipy 1.18.
+    # statsmodels declara scipy>=1.8 sem teto, entao o lock resolveu um par incompativel e TODA a
+    # regressao da CH-2 ficava fora do ar. 0.14.6 corrige o import; a CH-2 verificou num venv
+    # isolado que os numeros nao mudam (PC1 0.7101, R2 0.9633, elasticidade 0.9297,
+    # IC95 [0.8923, 0.9671]). Ver docs/CONTRATO-ISSUES.md.
+    "statsmodels==0.14.6",
     "matplotlib==3.9.2",
     "jupyter==1.1.1",
     "nbformat==5.10.4",

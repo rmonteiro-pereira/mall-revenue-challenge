@@ -192,10 +192,31 @@ def query_data(repo: Repositorio, metrica: str, agregacao: str = "media",
 # --------------------------------------------------------------------------- #
 # 2. forecast_sales
 # --------------------------------------------------------------------------- #
+def _mes_futuro(mes: int | str | None) -> tuple[int | str | None, int]:
+    """Aceita mês além de 12 e o traduz em (mês 1..12, anos à frente).
+
+    Um modelo pedindo 'janeiro do ano que vem' costuma mandar `mes=13`, que é uma
+    leitura legítima de horizonte. Recusar isso mata a pergunta de projeção — e foi
+    exatamente o que aconteceu ao gravar a demo com o llama3.1.
+    """
+    if mes is None or isinstance(mes, bool):
+        return mes, 0
+    texto = str(mes).strip()
+    if not texto.lstrip("+-").isdigit():
+        return mes, 0
+    n = int(texto)
+    if 1 <= n <= 12:
+        return n, 0
+    if 13 <= n <= 120:
+        return ((n - 1) % 12) + 1, (n - 1) // 12
+    return mes, 0
+
+
 def forecast_sales(repo: Repositorio, loja: str | None = None,
                    mes: int | str | None = None, horizonte: int = 1) -> dict:
     """Projeção pelo modelo sazonal congelado. Devolve ponto, intervalo e premissas."""
     args = {"loja": loja, "mes": mes, "horizonte": horizonte}
+    mes, anos_a_frente = _mes_futuro(mes)
     try:
         loja_r = repo.resolver_loja(loja)
         mes_r = repo.resolver_mes(mes)
@@ -257,11 +278,20 @@ def forecast_sales(repo: Repositorio, loja: str | None = None,
             f"sazonal entre lojas — não a previsão de um ano futuro."
         )
 
+    if anos_a_frente:
+        premissas.append(
+            f"O mês pedido caiu além de dezembro, então foi lido como o mesmo mês "
+            f"{anos_a_frente} ano(s) à frente. O modelo é puramente sazonal: ele repete o "
+            f"mesmo padrão anual, sem tendência de crescimento — projetar mais longe não "
+            f"muda o número, só aumenta o risco de o patamar ter mudado."
+        )
+
     resultado = {
         "projecoes": projecoes,
         "modelo": modelo.get("tipo"),
         "r2_in_sample": modelo.get("r2_in_sample"),
         "nivel_confianca_pct": NIVEL_CONFIANCA_PCT,
+        "anos_a_frente": anos_a_frente,
         "premissas": premissas,
     }
     ressalvas = [
