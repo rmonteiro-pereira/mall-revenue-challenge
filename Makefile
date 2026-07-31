@@ -24,7 +24,7 @@ help:
 all: pipeline verify eda
 
 setup:
-	uv sync --extra analysis
+	uv sync --all-extras
 
 # Escolhe a fonte sozinho e diz em voz alta qual usou: dado do empregador se
 # data/raw/ existir, senao o substituto sintetico. É isso que faz `make all`

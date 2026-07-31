@@ -16,14 +16,20 @@ rótulo de evento por mês.
 Requisito único: [`uv`](https://docs.astral.sh/uv/). Ele busca o Python 3.12 sozinho.
 
 ```bash
-uv sync --extra analysis          # uma vez
+uv sync --all-extras              # uma vez
 make all                          # pipeline + verificação dos fatos + EDA executada
 ```
+
+> **Use `--all-extras`, não `--extra analysis`.** As dependências estão em dois grupos opcionais,
+> `analysis` e `agent`, e **`uv sync` não é aditivo**: sincronizar só com `analysis` *remove* do
+> ambiente o que o agente precisa (`httpx`, `python-dotenv`, `streamlit`), e a demo passa a falhar
+> com `ModuleNotFoundError: No module named 'httpx'`. Isso foi encontrado rodando um clone limpo,
+> que é a única forma de ver o que o avaliador vê.
 
 Sem `make` (PowerShell serve):
 
 ```powershell
-uv sync --extra analysis
+uv sync --all-extras
 uv run --no-sync python -m src.pipeline                  # os 3 CSVs do contrato
 uv run --no-sync python -m src.eda.verify_contract_facts # re-deriva os fatos do contrato
 uv run --no-sync python notebooks/build_eda.py
