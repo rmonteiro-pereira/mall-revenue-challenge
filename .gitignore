@@ -12,6 +12,9 @@ __pycache__/
 .env.*
 !.env.example
 data/processed/*.csv
+# _fonte.json: proveniencia de cada build. Reescrito a cada execucao do pipeline
+# e carrega o hash do arquivo do empregador - artefato local, como os CSVs ao lado.
+data/processed/*.json
 reports/*.json
 !reports/.gitkeep
 

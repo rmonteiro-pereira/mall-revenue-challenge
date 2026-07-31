@@ -24,6 +24,7 @@ from src.pipeline.config import (
 from src.pipeline.features import build_dim_loja, build_serie_mensal
 from src.pipeline.ingest import IngestError, read_raw
 from src.pipeline.io import assert_no_field_separator_in_text, write_table
+from src.pipeline.provenance import read_provenance, write_provenance
 from src.pipeline.validate import SchemaError, validate_fato
 
 
@@ -53,6 +54,12 @@ def run(source: Path, out_dir: Path = PROCESSED_DIR) -> dict[str, pd.DataFrame]:
         assert_no_field_separator_in_text(df)
         path = write_table(df, out_dir / name, schema)
         print(f"      {path.name:22s} {len(df):>4d} rows x {len(df.columns)} cols")
+
+    # Written last, and only if every CSV above landed: a _fonte.json sitting
+    # next to a half-written build would vouch for numbers that do not exist.
+    fonte = write_provenance(source, len(fato), out_dir)
+    record = read_provenance(out_dir)
+    print(f"      {fonte.name:22s} rotulo={record['rotulo']}  sha256={record['sha256'][:12]}...")
 
     return {
         "fato_loja_mes": fato,
