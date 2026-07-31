@@ -183,8 +183,9 @@ def escrever_valores_esperados(livro: Livro) -> str:
         "# Valores esperados no dashboard\n\n"
         "**Gerado** por `python -m src.ch4 dashboard` a partir de `data/processed/`, `reports/` e\n"
         "`config/store_areas.json`. Não editar à mão e não commitar: os números saem da base real.\n\n"
-        "Confira cada linha contra o `.pbix` montado. Qualquer valor 100× maior é a armadilha de\n"
-        "cultura de `docs/POWERBI-IMPORT.md` §1; texto com `Ã` é a de encoding.\n"
+        "Confira cada linha contra o dashboard montado. Qualquer valor 100× maior é a armadilha de\n"
+        "cultura de `docs/POWERBI-IMPORT.md` §1; texto com `Ã` é a de encoding.\n\n"
+        f"**Procedência.** {livro.texto('proveniencia')}\n"
         "```\n" + valores_esperados(livro).strip() + "\n```\n",
         encoding="utf-8",
     )

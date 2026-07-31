@@ -505,3 +505,43 @@ A CH-3 **lê** `data/processed/*.csv` (CH-1) e `reports/*.json` (CH-2) e não es
 toco em `powerbi/`, `slides/`, `config/`, `src/ch2/`, `src/ch4/`, `src/pipeline/`, `src/eda/`.
 A única edição fora do meu escopo foi acrescentar o extra `agent` ao `pyproject.toml`, que o #3
 pediu explicitamente.
+
+---
+
+## #16 — O pipeline não registra de qual base os processados vieram (CH-4)
+
+**Lane:** CH-4 · **Severidade:** média · **Afeta:** CH-2, CH-3, CH-4
+
+**O que.** `src/pipeline/__main__.py` aceita `--source auto|raw|synthetic` e resolve `auto` como
+"raw se existir, senão synthetic". Mas **não grava em lugar nenhum qual das duas foi usada**. Depois
+que os CSVs estão em `data/processed/`, não há campo que diga se aquilo veio do dado do empregador
+ou do substituto sintético.
+
+**Por que importa.** É a pergunta mais constrangedora que um avaliador pode fazer: ele lê 0,93 no
+relatório, roda `make all` num clone limpo, obtém 0,91, e não acha explicação no documento que está
+lendo. Os dois números estão certos — os artefatos publicados saem da base real, o clone só tem o
+sintético — mas isso precisa estar escrito **no artefato**, não só no README.
+
+O `fonte_dos_dados` que a CH-2 grava nos sete JSONs diz `"data/processed/fato_loja_mes.csv"`: é a
+entrada imediata, e não distingue real de sintético. Resolve outra coisa.
+
+**O que a CH-4 fez, sem depender de ninguém.** Uma linha de procedência **gerada** entra agora no
+cabeçalho do relatório, no rodapé do slide, no rodapé do dashboard e no `VALORES-ESPERADOS.md`. A
+origem é **detectada**, não declarada: o sintético *é* versionado, então dá para comparar o que o
+pipeline produziu contra ele. Bate → a rodada foi sintética. Não bate → veio de uma base que não
+está no repositório, que é a do empregador, porque é a única outra. Nada disso depende de lembrar
+qual flag foi passada. Implementado em `src/ch4/sources.py::detectar_fonte`, e testado nos dois
+sentidos (com processados reais e com processados reconstruídos do sintético).
+
+**O que eu pediria à CH-1** — a correção durável, que não precisa de detecção: que o pipeline grave
+um manifesto ao lado dos CSVs, por exemplo `data/processed/_manifest.json`:
+
+```json
+{"fonte": "raw|synthetic", "arquivo": "data/raw/base_shopping.csv", "linhas": 120}
+```
+
+Com isso a procedência passa a ser lida de um campo em vez de inferida por comparação, e as quatro
+lanes podem citá-la sem cada uma reimplementar a detecção. A da CH-4 continua funcionando como
+fallback se o manifesto não existir.
+
+**Não mudei nada da CH-1** — o pipeline é dela, e o `pyproject.toml` também.

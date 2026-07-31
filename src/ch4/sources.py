@@ -83,6 +83,63 @@ def read_json(key: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+RAW = "data/raw/base_shopping.csv"
+SINTETICO = "data/synthetic/base_shopping_synthetic.csv"
+
+
+def _impressao_digital(caminho: Path, sep: str, coluna: int) -> list[float] | None:
+    """An order-independent fingerprint of one numeric column, for comparing two bases."""
+    if not caminho.exists():
+        return None
+    with caminho.open(encoding="utf-8-sig", newline="") as handle:
+        linhas = list(csv.reader(handle, delimiter=sep))
+    if len(linhas) < 2:
+        return None
+    return sorted(round(float(l[coluna]), 2) for l in linhas[1:] if l and l[coluna].strip())
+
+
+def detectar_fonte() -> tuple[str, str]:
+    """Which base the tidy files were built from — detected, not assumed.
+
+    The point is a question the evaluator will actually ask: they read 0,93 in the report, run
+    `make all` on a clean clone, get 0,91, and find no explanation *in the document they are
+    reading*. The published artifacts were computed on the employer's base; a public clone has only
+    the synthetic substitute, because `data/raw/` is not versioned.
+
+    Detection instead of a flag: the synthetic base **is** versioned, so it can be compared against
+    what the pipeline produced. If the processed numbers match it, the run was synthetic. If they do
+    not, they came from a base that is not in this repository — which is the employer's, since that
+    is the only other one. Nothing here depends on remembering which flag was passed.
+    """
+    processado = _impressao_digital(REPO_ROOT / SOURCES["fato"].path, ",", 4)
+    if processado is None:
+        return "ausente", "Os dados processados ainda não existem; rode o pipeline da CH-1."
+
+    if _impressao_digital(REPO_ROOT / SINTETICO, ";", 2) == processado:
+        return "sintetico", (
+            "Números apurados sobre o **substituto sintético versionado** "
+            f"(`{SINTETICO}`), que é o que uma reprodução pública roda. O gerador preserva a "
+            "estrutura qualitativa da base original — níveis distintos por loja, pico em "
+            "novembro/dezembro, fluxo como sinal do shopping —, então as conclusões são as mesmas, "
+            "mas **os valores não são idênticos** aos da entrega feita sobre a base do empregador."
+        )
+
+    if _impressao_digital(REPO_ROOT / RAW, ";", 2) == processado:
+        como = f"conferida contra `{RAW}`"
+    else:
+        # Sem o arquivo bruto em mãos, a conclusão ainda se sustenta por eliminação: o sintético é
+        # a única outra base do repositório, e os processados não batem com ele.
+        como = ("os valores não coincidem com o sintético, que é a única outra base do repositório")
+
+    return "real", (
+        f"Números apurados sobre a **base fornecida pelo empregador** ({como}), que **não é "
+        "versionada** por confidencialidade. Uma reprodução pública roda sobre o substituto "
+        f"sintético (`{SINTETICO}`) e produz **valores próximos, não idênticos** — mesma estrutura, "
+        "mesmas conclusões, outros dígitos. Se você reproduziu e obteve outro número, é isto, e não "
+        "um erro."
+    )
+
+
 def status() -> list[tuple[str, Source, bool]]:
     """Which upstream files exist right now — used by `python -m src.ch4 status`."""
     return [
