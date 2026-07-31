@@ -1,5 +1,0 @@
-par,estimador,definicao,r
-vendas ~ aluguel,agrupado,Todas as 120 observações juntas,0.8562328971393921
-vendas ~ aluguel,dentro da loja,Média das 10 correlações por loja,0.5331493894292154
-vendas ~ fluxo,agrupado,Todas as 120 observações juntas,0.5057184327886323
-vendas ~ fluxo,dentro da loja,Média das 10 correlações por loja,0.9454226198834614
