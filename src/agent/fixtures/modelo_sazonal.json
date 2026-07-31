@@ -1,0 +1,39 @@
+{
+  "_fixture": true,
+  "_aviso": "VALORES DE FIXTURE — ajustados sobre dado sintético, não sobre a base do shopping.",
+  "tipo": "log-linear FE loja + FE mes_evento",
+  "r2_in_sample": 0.9409,
+  "efeitos_loja": {
+    "Joias Elegance": 0.0,
+    "Tech Center": -0.169635,
+    "Moda Viva": -0.371848,
+    "Casa & Estilo": -0.435157,
+    "Beleza Pura": -0.559108,
+    "Calçados Prime": -0.624865,
+    "Esporte Total": -0.614809,
+    "Sabor Gourmet": -0.771693,
+    "Brinquedo Mania": -0.982034,
+    "Livraria Horizonte": -1.105733
+  },
+  "multiplicadores_mes": {
+    "1": 0.944,
+    "2": 0.8834,
+    "3": 0.8341,
+    "4": 0.9859,
+    "5": 1.0065,
+    "6": 1.0286,
+    "7": 0.9184,
+    "8": 0.8444,
+    "9": 0.9686,
+    "10": 0.8899,
+    "11": 1.279,
+    "12": 1.4171
+  },
+  "residuo_sigma": 0.098791,
+  "validacao": {
+    "metodo": "leave-one-store-out",
+    "mae_pct": 7.8059,
+    "o_que_e_testado": "apenas a transferência do padrão sazonal entre lojas: o nível da loja retida vem da própria loja, só a forma dos 12 meses é estimada nas outras 9"
+  },
+  "nao_validavel": "efeitos de mês vêm de 1 observação por mês; a projeção anual é extrapolação estruturada, não previsão validada"
+}

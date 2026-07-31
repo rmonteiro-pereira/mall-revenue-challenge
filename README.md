@@ -1,0 +1,170 @@
+# Receita de shopping center — pipeline, análise e agente
+
+Desafio técnico para **Lead Data Scientist / AI Engineer**. Enunciado em `docs/ENUNCIADO.txt`.
+
+Base: 10 lojas × 12 meses = 120 observações, com vendas/m², aluguel/m², fluxo de visitantes e um
+rótulo de evento por mês.
+
+> **Este README cobre a lane CH-1 (fundação).** O trabalho está dividido em quatro lanes paralelas —
+> CH-1 fundação, CH-2 análise e modelos, CH-3 agente de IA, CH-4 Power BI e relatório. A interface
+> entre elas está em `docs/CONTRATO.md`.
+
+---
+
+## Reprodução em um comando
+
+```bash
+uv sync --extra analysis          # uma vez
+make all                          # pipeline + verificação dos 36 fatos + EDA executada
+```
+
+Sem `make` (PowerShell serve):
+
+```powershell
+uv run --no-sync python -m src.pipeline                  # os 3 CSVs do contrato
+uv run --no-sync python -m src.eda.verify_contract_facts # re-deriva os 36 fatos
+```
+
+**Sem o dado do empregador em mãos?** O repositório roda inteiro sobre dado sintético:
+
+```bash
+make synthetic
+```
+
+---
+
+## Confidencialidade — leia antes de publicar qualquer coisa
+
+`data/raw/base_shopping.csv` é **dado do empregador**. Está no `.gitignore` e fica lá. Três
+consequências práticas:
+
+| artefato | por quê | onde vai |
+|---|---|---|
+| `data/raw/` | dado bruto do empregador | só na entrega privada |
+| `data/processed/*.csv` | derivado dele — as médias por loja são dado do empregador | só na entrega privada |
+| `powerbi/*-real.pbix` | **o `.pbix` embute uma cópia das linhas** no modo Import | só na entrega privada |
+| `notebooks/eda.ipynb` **executado** | as saídas mostram números por loja | rode `make clean-notebook` antes de publicar |
+
+A versão pública roda sobre `data/synthetic/`, gerado por `src/pipeline/generate_synthetic.py`.
+Esse arquivo **é** versionado — é o que permite a um leitor conferir cada afirmação em vez de
+acreditar nela.
+
+O gerador reproduz a **estrutura** do problema (10 níveis de loja distintos, pico em nov/dez, fluxo
+como sinal do shopping, aluguel constante por loja com degrau em julho, evento ≡ mês), **nunca os
+valores**. Se reproduzisse os valores seria uma transcrição do dado do empregador com outro nome.
+Rodar `make verify` sobre o sintético mostra as verificações estruturais passando e as de valor
+divergindo — é o comportamento correto, não um defeito.
+
+---
+
+## O que a CH-1 entrega
+
+**1. Os três CSVs do contrato** — `data/processed/`, consumidos pelas outras três lanes.
+
+| arquivo | grão | linhas |
+|---|---|---|
+| `fato_loja_mes.csv` | loja × mês | 120 |
+| `dim_loja.csv` | loja | 10 |
+| `serie_mensal.csv` | mês (shopping) | 12 |
+
+UTF-8 sem BOM, separador `,`, decimal `.`. `pd.read_csv(caminho)` puro funciona.
+Definição de cada coluna: **`docs/DICIONARIO-DADOS.md`**.
+
+**2. Pipeline reprodutível** — `src/pipeline/`: ingest → valida → limpa → features → escreve.
+A validação é explícita e **falha alto**: 120 linhas, 10 lojas, 12 meses, zero nulos, chave única,
+medidas positivas. Se qualquer uma quebrar, os CSVs não são escritos — um `fato_loja_mes.csv`
+silenciosamente errado se propaga para três entregáveis.
+
+**3. EDA** — `notebooks/eda.ipynb`, gerado por `notebooks/build_eda.py` (notebook em código: um
+`.ipynb` é JSON com saídas embutidas e revisa mal). Re-deriva do zero **36 de 36** fatos de
+`docs/CONTRATO.md`, incluindo o PCA calculado à mão por decomposição da matriz de correlação.
+
+**4. Gerador sintético** — `src/pipeline/generate_synthetic.py`. Determinístico: mesma seed, saída
+idêntica byte a byte.
+
+**5. Guia de importação do Power BI** — `docs/POWERBI-IMPORT.md`. Ver abaixo.
+
+---
+
+## O que a EDA encontrou
+
+**Sustentado pelo dado**
+
+1. **O fluxo é o preditor acionável** — mas só com efeito fixo de loja: correlação com vendas de
+   0,91–0,95 dentro da loja contra 0,51 agrupada. Agrupado, o tamanho da loja esconde a relação.
+2. **O fluxo é um sinal do shopping, não da loja** — correlação mínima de 0,88 entre duas lojas
+   quaisquer. Campanha de tráfego é bem comum da operação e deve ser avaliada no agregado.
+3. **Novembro e Dezembro crescem por volume, não por ticket.** Os dois maiores meses do ano têm
+   gasto por visitante *abaixo* da média (0,970 e 0,962). Setembro e Março são o oposto. As alavancas
+   são diferentes: Nov/Dez é problema de **capacidade**, Março/Setembro é problema de **atração**.
+4. **O aluguel é etiqueta de loja, não alavanca** — varia ~10× mais entre lojas do que dentro de uma,
+   e seu único movimento no ano é um reajuste contratual de **+3,4% em julho**.
+5. Como percentual das vendas, o aluguel vai de **7,25% a 10,10%** — indicador direto de saúde de
+   contrato e de candidatos a renegociação.
+
+**Não sustentado pelo dado — e este é o ponto**
+
+1. **Efeito isolado de qualquer evento.** `evento` é função determinística do mês: 12 eventos para
+   12 meses. Não existe combinação destes dados que separe "efeito do Natal" de "efeito de
+   dezembro". Não é limitação de modelo, é ausência de variação.
+   *Pode-se dizer* "Novembro teve vendas 22,5% acima da média anual".
+   *Não se pode dizer* "a Black Friday elevou as vendas em 22,5%".
+2. **Efeito causal do aluguel sobre vendas** — três motivos independentes: é *proxy* de porte da
+   loja; sendo aluguel percentual, a causalidade é invertida (a venda determina o aluguel); e o
+   degrau de julho é administrativo, não econômico.
+3. **Acurácia de previsão fora da amostra.** `log(vendas) ~ FE loja + FE mês` dá R² de 0,963, e
+   0,994 com fluxo. **Isso não é acurácia — é um alerta de que a base é sintética ou suavizada.**
+   Um ciclo sazonal, sem ano de *holdout*, um efeito de mês por observação. Projeção anual é
+   extrapolação estruturada, não previsão validada.
+4. **Receita em R$ absolutos.** Todas as medidas são por m² ou em milhares. Área (GLA) não está no
+   dado; qualquer conversão herda uma premissa externa e precisa dizer isso.
+
+**O que eu pediria antes da próxima rodada:** área (GLA) por loja · 2+ anos de histórico ·
+granularidade semanal · fluxo de entrada do shopping separado do fluxo de loja · verba de campanha
+por mês.
+
+---
+
+## A armadilha do Power BI — resolvida em `docs/POWERBI-IMPORT.md`
+
+O enunciado pede Power BI, e o caminho padrão de importação **corrompe estes dados em silêncio** num
+Windows em pt-BR. Vírgula como separador e ponto decimal **não** resolvem sozinhos — resolvem
+metade. Confirmado, não suposto:
+
+- O passo que corrompe é `Table.TransformColumnTypes` **sem argumento de cultura**: em pt-BR o `.`
+  é separador de milhar, então `1422.38` vira `142238`. Sem erro, sem aviso — a coluna inteira erra
+  por 100× e o gráfico continua com cara normal.
+- Independente disso, `Csv.Document` sem `Encoding` assume 1252: `Calçados Prime` vira
+  `CalÃ§ados Prime`, **o relacionamento com `dim_loja` deixa de casar** e os visuais ficam vazios.
+
+`docs/POWERBI-IMPORT.md` traz o M pronto com `65001` e `"en-US"` fixados, um teste de 30 segundos
+com valores-âncora, e a configuração de *Classificar por coluna* — sem ela o Power BI ordena os
+meses alfabeticamente e Abril vem antes de Janeiro.
+
+---
+
+## Estrutura
+
+```
+src/pipeline/     config, ingest, clean, validate, features, io, __main__, generate_synthetic
+src/eda/          estimators, verify_contract_facts
+notebooks/        build_eda.py (fonte)  ->  eda.ipynb (gerado e executado)
+data/raw/         dado do empregador (gitignored)
+data/synthetic/   substituto sintético (versionado)
+data/processed/   os 3 CSVs do contrato (gitignored - derivados do dado real)
+docs/             CONTRATO, CONTRATO-ISSUES, DICIONARIO-DADOS, POWERBI-IMPORT, STATUS-CH1
+```
+
+## Ambiente — protocolo entre as lanes
+
+As quatro lanes dividem **um** `.venv/` e **um** `pyproject.toml`. `uv sync` não é aditivo: ele
+remove do venv tudo que não está no lockfile, apagando as dependências das outras lanes sem aviso.
+Isso já quebrou uma vez nesta sessão (`docs/CONTRATO-ISSUES.md` #3).
+
+| em vez de | use |
+|---|---|
+| `uv pip install X` | `uv add X` |
+| `uv sync` | só na primeira vez |
+| `uv run ...` | `uv run --no-sync ...` |
+
+Python fixado em 3.12, dependências com versão pinada em `pyproject.toml`.

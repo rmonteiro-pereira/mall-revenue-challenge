@@ -1,0 +1,206 @@
+"""Testes das cinco ferramentas: contrato de saída, recusas e ressalvas embutidas.
+
+Rodam contra as fixtures da CH-3 (`forcar_fixture=True`) para não depender de a CH-1 e
+a CH-2 terem entregue, e para não tocar em dado do empregador.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from src.agent import tools
+from src.agent.loader import Repositorio
+
+
+@pytest.fixture(scope="module")
+def repo() -> Repositorio:
+    r = Repositorio(forcar_fixture=True)
+    r.fato
+    return r
+
+
+# --------------------------------------------------------------------------- #
+def test_envelope_padrao(repo):
+    for nome in tools.FERRAMENTAS:
+        args = {"metrica": "vendas_m2", "agregacao": "media"} if nome == "query_data" else {}
+        if nome == "scenario_impact":
+            args = {"variacao_fluxo_pct": 10}
+        if nome == "event_effect":
+            args = {"mes": 12}
+        saida = tools.executar(repo, nome, args)
+        assert saida["ferramenta"] == nome
+        assert "ressalvas" in saida and isinstance(saida["ressalvas"], list)
+        assert "fonte" in saida
+        assert ("resultado" in saida) ^ ("erro" in saida)
+
+
+def test_ferramenta_inexistente_nao_explode(repo):
+    assert "erro" in tools.executar(repo, "run_sql", {"q": "select 1"})
+
+
+def test_argumento_invalido_nao_explode(repo):
+    assert "erro" in tools.executar(repo, "query_data", {"metrica": "lucro",
+                                                        "agregacao": "media"})
+    assert "erro" in tools.executar(repo, "event_effect", {"mes": 13})
+
+
+# --------------------------------------------------------------------------- #
+# query_data
+# --------------------------------------------------------------------------- #
+def test_ranking_ordenado(repo):
+    r = tools.executar(repo, "query_data", {"metrica": "vendas_m2", "agregacao": "ranking"})
+    itens = r["resultado"]["ranking"]
+    assert len(itens) == 10
+    valores = [i["vendas_m2"] for i in itens]
+    assert valores == sorted(valores, reverse=True)
+    assert [i["posicao"] for i in itens] == list(range(1, 11))
+
+
+def test_maximo_informa_onde(repo):
+    r = tools.executar(repo, "query_data",
+                       {"metrica": "vendas_m2", "agregacao": "maximo", "mes": 12})
+    assert r["resultado"]["onde"]["mes_num"] == 12
+    assert r["resultado"]["onde"]["evento"]
+
+
+def test_recusa_somar_fluxo_entre_lojas(repo):
+    """A armadilha do 'fluxo total do shopping'."""
+    r = tools.executar(repo, "query_data", {"metrica": "fluxo_mil", "agregacao": "soma"})
+    assert "erro" in r
+    assert "mesma pessoa" in r["erro"]
+
+
+def test_recusa_somar_vendas_por_m2_entre_lojas(repo):
+    """Sem GLA, somar R$/m² de 10 lojas não vira receita."""
+    r = tools.executar(repo, "query_data", {"metrica": "vendas_m2", "agregacao": "soma"})
+    assert "erro" in r
+    assert "GLA" in r["erro"]
+
+
+def test_soma_dentro_de_uma_loja_e_permitida_com_ressalva(repo):
+    r = tools.executar(repo, "query_data",
+                       {"metrica": "vendas_m2", "agregacao": "soma", "loja": "Moda Viva"})
+    assert "resultado" in r
+    assert any("não receita" in x or "acumulado" in x for x in r["ressalvas"])
+
+
+def test_filtro_por_mes_traz_ressalva_de_confundimento(repo):
+    r = tools.executar(repo, "query_data",
+                       {"metrica": "vendas_m2", "agregacao": "media", "mes": 12})
+    assert any("inseparáveis" in x for x in r["ressalvas"])
+
+
+def test_loja_ambigua_ou_inexistente(repo):
+    assert "erro" in tools.executar(repo, "query_data",
+                                    {"metrica": "vendas_m2", "agregacao": "media",
+                                     "loja": "Loja Que Não Existe"})
+
+
+def test_nome_parcial_de_loja_resolve(repo):
+    r = tools.executar(repo, "query_data",
+                       {"metrica": "vendas_m2", "agregacao": "media", "loja": "moda viva"})
+    assert r["argumentos"]["loja"] == "Moda Viva"
+
+
+# --------------------------------------------------------------------------- #
+# forecast_sales
+# --------------------------------------------------------------------------- #
+def test_projecao_traz_premissas_nao_vazias(repo):
+    r = tools.executar(repo, "forecast_sales", {"mes": 1})
+    premissas = r["resultado"]["premissas"]
+    assert len(premissas) >= 5
+    texto = " ".join(premissas).lower()
+    assert "extrapolação" in texto
+    assert "holdout" in texto or "fora da amostra" in texto
+
+
+def test_projecao_intervalo_contem_o_ponto(repo):
+    p = tools.executar(repo, "forecast_sales", {"mes": 12})["resultado"]["projecoes"][0]
+    lo, hi = p["intervalo_95"]
+    assert lo <= p["vendas_m2_projetada"] <= hi
+
+
+def test_projecao_de_horizonte_12_cobre_o_ano(repo):
+    projs = tools.executar(repo, "forecast_sales", {"horizonte": 12})["resultado"]["projecoes"]
+    assert [p["mes_num"] for p in projs] == list(range(1, 13))
+
+
+def test_projecao_por_loja_reproduz_o_patamar_da_loja(repo):
+    """A média geométrica das 12 projeções tem que bater com a da loja observada."""
+    import numpy as np
+
+    projs = tools.executar(repo, "forecast_sales",
+                           {"loja": "Moda Viva", "horizonte": 12})["resultado"]["projecoes"]
+    proj = np.exp(np.mean(np.log([p["vendas_m2_projetada"] for p in projs])))
+    obs = repo.fato[repo.fato["loja"] == "Moda Viva"]["vendas_m2"]
+    assert proj == pytest.approx(np.exp(np.mean(np.log(obs))), rel=0.01)
+
+
+# --------------------------------------------------------------------------- #
+# scenario_impact
+# --------------------------------------------------------------------------- #
+def test_cenario_elasticidade_menor_que_um_amortece(repo):
+    r = tools.executar(repo, "scenario_impact", {"variacao_fluxo_pct": 15})["resultado"]
+    assert 0 < r["variacao_vendas_pct"] < 15   # elasticidade < 1
+    assert r["elasticidade_usada"] < 1.0
+
+
+def test_cenario_negativo(repo):
+    r = tools.executar(repo, "scenario_impact", {"variacao_fluxo_pct": -20})["resultado"]
+    assert r["variacao_vendas_pct"] < 0
+
+
+def test_cenario_recusa_queda_impossivel(repo):
+    assert "erro" in tools.executar(repo, "scenario_impact", {"variacao_fluxo_pct": -150})
+
+
+def test_cenario_avisa_extrapolacao(repo):
+    r = tools.executar(repo, "scenario_impact", {"variacao_fluxo_pct": 300})
+    assert any("EXTRAPOLAÇÃO" in x for x in r["ressalvas"])
+
+
+def test_cenario_diz_que_nao_e_causal(repo):
+    r = tools.executar(repo, "scenario_impact", {"variacao_fluxo_pct": 15})
+    assert any("não é o efeito causal" in x.lower() or "associação" in x.lower()
+               for x in r["ressalvas"])
+
+
+# --------------------------------------------------------------------------- #
+# event_effect
+# --------------------------------------------------------------------------- #
+def test_evento_sempre_traz_confundimento(repo):
+    """A ressalva de colinearidade mês/evento vem em TODOS os meses."""
+    for mes in range(1, 13):
+        r = tools.executar(repo, "event_effect", {"mes": mes})
+        junta = " ".join(r["ressalvas"]).lower()
+        assert "colineares" in junta
+        assert "12 eventos para 12 meses" in junta
+
+
+def test_evento_aceita_nome_do_mes(repo):
+    r = tools.executar(repo, "event_effect", {"mes": "dezembro"})
+    assert r["resultado"]["mes_num"] == 12
+
+
+def test_dezembro_e_pico_marco_e_vale(repo):
+    dez = tools.executar(repo, "event_effect", {"mes": 12})["resultado"]
+    mar = tools.executar(repo, "event_effect", {"mes": 3})["resultado"]
+    assert dez["multiplicador_mes"] > 1.0 > mar["multiplicador_mes"]
+    assert mar["evento"].lower().startswith("sem evento")
+
+
+# --------------------------------------------------------------------------- #
+# get_model_card
+# --------------------------------------------------------------------------- #
+def test_model_card_lista_o_que_nao_pode(repo):
+    r = tools.executar(repo, "get_model_card", {})["resultado"]
+    assert r["nao_pode_afirmar"]
+    claims = " ".join(x["claim"] for x in r["nao_pode_afirmar"]).lower()
+    assert "natal" in claims
+
+
+def test_model_card_expoe_a_forma_da_base(repo):
+    """As recusas citam '120 observações'; o número precisa ter proveniência."""
+    r = tools.executar(repo, "get_model_card", {})["resultado"]
+    assert r["n_observacoes"] == 120
+    assert r["n_lojas"] == 10 and r["n_meses"] == 12
