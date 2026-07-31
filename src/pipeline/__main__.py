@@ -61,20 +61,61 @@ def run(source: Path, out_dir: Path = PROCESSED_DIR) -> dict[str, pd.DataFrame]:
     }
 
 
+def resolve_source(choice: str) -> Path:
+    """Pick the input file, and always say out loud which one was chosen.
+
+    'auto' is the default because data/raw/ is gitignored: on a fresh clone it
+    does not exist, and a pipeline whose headline command only works on the
+    machine that wrote it is not reproducible. Falling back is fine; falling
+    back *quietly* is not - reading synthetic numbers as if they were the
+    employer's would be a silent, expensive mistake.
+    """
+    if choice == "raw":
+        return RAW_FILE
+    if choice == "synthetic":
+        return SYNTHETIC_FILE
+
+    if RAW_FILE.exists():
+        print(f"[fonte] dado do empregador: {RAW_FILE}")
+        return RAW_FILE
+    print(
+        "[fonte] data/raw/ nao encontrado -> usando o SUBSTITUTO SINTETICO\n"
+        f"        {SYNTHETIC_FILE}\n"
+        "        Os numeros abaixo NAO sao do empregador. Reproduzem a estrutura\n"
+        "        do problema, nunca os valores. Para rodar sobre o dado real,\n"
+        "        coloque base_shopping.csv em data/raw/ e rode de novo."
+    )
+    return SYNTHETIC_FILE
+
+
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
     parser = argparse.ArgumentParser(prog="src.pipeline", description=__doc__)
     parser.add_argument(
         "--source",
-        choices=("raw", "synthetic"),
-        default="raw",
-        help="raw = employer data (gitignored); synthetic = generated stand-in",
+        choices=("auto", "raw", "synthetic"),
+        default="auto",
+        help=(
+            "auto (padrao) = raw se existir, senao synthetic; "
+            "raw = dado do empregador (gitignored); synthetic = substituto gerado"
+        ),
     )
     parser.add_argument(
         "--out-dir", type=Path, default=PROCESSED_DIR, help="output directory"
     )
     args = parser.parse_args(argv)
 
-    source = RAW_FILE if args.source == "raw" else SYNTHETIC_FILE
+    source = resolve_source(args.source)
+    if source == SYNTHETIC_FILE and not source.exists():
+        print(
+            "\nPIPELINE FAILED\n"
+            f"substituto sintetico nao encontrado: {source}\n"
+            "gere com: uv run --no-sync python -m src.pipeline.generate_synthetic",
+            file=sys.stderr,
+        )
+        return 1
     try:
         run(source, args.out_dir)
     except (IngestError, SchemaError, ValueError) as exc:
