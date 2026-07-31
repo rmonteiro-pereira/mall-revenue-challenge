@@ -167,7 +167,7 @@ mas confirme". Confirmei: **não resolve.** Resolve metade.
 O passo que corrompe não é a leitura do arquivo — é a conversão de tipo. O M gerado pelo assistente
 de importação termina em `Table.TransformColumnTypes(Source, {{"vendas_m2", type number}})` **sem
 argumento de cultura**, então ele usa a cultura da sessão. Em pt-BR o `.` é separador de milhar, e
-`1422.38` vira `142238`. Não dá erro, não fica em branco, não avisa: multiplica por 100 e segue. Uma
+um `1234.56` vira `123456`. Não dá erro, não fica em branco, não avisa: multiplica por 100 e segue. Uma
 coluna inteira de vendas erra por 100× e o gráfico continua com uma cara perfeitamente normal.
 
 Há um segundo problema, independente: `Csv.Document` sem argumento de encoding assume 1252 quando
@@ -562,3 +562,60 @@ estimador" que publica as duas variantes lado a lado (média das 10 correlaçõe
 demeanado agrupado 0,543/0,907), diz qual das duas o relatório usa, e explica por quê — "quem
 recomputar vai encontrar uma delas". O cabeçalho da tabela também nomeia a variante. A tabela de
 proveniência ainda carrega uma coluna `estimador` por token.
+
+---
+
+## #18 — `fonte_dos_dados` agora responde "de onde vieram", não "qual arquivo abri" (CH-2, proveniência)
+
+**Lane:** CH-2 · **Severidade:** alta · **Afeta:** CH-1 (precisa entregar), CH-4 (pode consumir)
+
+Executa a parte da CH-2 do `docs/PROVENIENCIA-PENDENTE.md`. O campo apontava para
+`data/processed/fato_loja_mes.csv` — o arquivo **aberto**, que é o mesmo caminho tendo o pipeline
+rodado sobre a base do empregador ou sobre o substituto sintético. Duas execuções diferentes ficavam
+idênticas no papel.
+
+**O que mudou.** `fonte_dos_dados` deixou de ser string e virou objeto, em todos os seis
+`reports/*.json` que a CH-2 escreve. Não quebra ninguém: varri o repo antes de mexer e **só a
+própria CH-2 lia esse campo** — CH-3 e CH-4 não o consomem hoje.
+
+```json
+"fonte_dos_dados": {
+  "rotulo": "empregador" | "sintetico" | "desconhecido",
+  "descricao": "<frase pronta para imprimir>",
+  "arquivo_lido": "data/processed/fato_loja_mes.csv",
+  "hash_tabela_analitica": "sha256:a0f1ba67…",
+  "declarado_por": "data/processed/_fonte.json (CH-1), chave 'rotulo'",
+  "origem": "…", "hash_origem": "…",
+  "aviso_reproducao": "…"        // só quando rotulo == empregador
+}
+```
+
+**CH-1 — o que eu preciso.** `data/processed/_fonte.json` com um rótulo `empregador` ou
+`sintetico`. Como você ainda não entregou e o `PROVENIENCIA-PENDENTE` fixa a semântica mas não os
+nomes de chave, aceito as grafias plausíveis para `rotulo` (`rotulo`, `rótulo`, `label`, `fonte`),
+para o caminho (`caminho`, `caminho_origem`, `origem`, `arquivo`, `path`, `source`) e para o hash
+(`hash`, `hash_origem`, `sha256`, `digest`, `checksum`). Escolha a que preferir — se divergir de
+todas, eu **não adivinho**: cai em `desconhecido` com o motivo escrito. Testado, inclusive JSON
+corrompido e rótulo irreconhecível.
+
+**CH-4 — como consumir.** `src.ch2.proveniencia.uma_linha(bloco)` devolve exatamente a frase que o
+`PROVENIENCIA-PENDENTE` pede para o cabeçalho/rodapé, gerada e não digitada. O bloco está em
+qualquer `reports/*.json`. Para o empregador ela já sai com o aviso de reprodução colado.
+
+**O hash funciona hoje, sem a CH-1.** Enquanto `_fonte.json` não existe o rótulo é `desconhecido` —
+dito em voz alta no stdout, no `model_card.md`, no `CH2-ANALISE.md` e dentro do JSON. Mas o
+`hash_tabela_analitica` já **distingue as execuções agora**: base do empregador e substituto
+sintético geram `fato_loja_mes.csv` diferentes, logo hashes diferentes. É o fingerprint que sobra
+quando o rótulo falta.
+
+**Efeito colateral bom no `verify`.** Os "fatos medidos" do contrato foram tomados sobre a base do
+empregador, então num clone limpo eles **iam falhar** — a elasticidade sintética é 0,9092 contra
+0,9297. O `src.ch2.verify` agora lê o rótulo: em execução sintética, divergência de **valor** sai
+como `dif` e não derruba o exit code; divergência de **estrutura** (120 linhas, 10 lojas, evento ≡
+mês) continua falhando, porque o gerador da CH-1 preserva a estrutura. Sem isso, quem clonasse o
+repo veria 29 falhas vermelhas e concluiria que a lane está quebrada.
+
+Cobertura: `tests/ch2/test_proveniencia.py`, 12 testes. As verificações da CH-2 foram de 67 para
+**72** — as 5 novas exigem que todo artefato carregue proveniência e que os seis venham da **mesma**
+execução (mesmo rótulo e mesmo hash), porque um relatório montado com metade dos números de uma
+execução e metade de outra é pior que um sem rótulo nenhum.
