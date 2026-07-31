@@ -309,6 +309,31 @@ def _(l):
                 "média simples entre lojas")
 
 
+@fato("vendas_m2_media_mensal")
+def _(l):
+    v = mean(r["vendas_m2"] for r in l.fato_rows)
+    return Fato("vendas_m2_media_mensal", v, fmt.brl(v), f"{F1}, média de vendas_m2 nas 120 linhas")
+
+
+@fato("vendas_m2_total")
+def _(l):
+    v = sum(r["vendas_m2"] for r in l.fato_rows)
+    return Fato("vendas_m2_total", v, fmt.brl(v),
+                f"{F1}, soma de vendas_m2 nas 120 linhas — é a âncora do teste de importação")
+
+
+@fato("fluxo_total")
+def _(l):
+    v = sum(r["fluxo_mil"] for r in l.fato_rows)
+    return Fato("fluxo_total", v, fmt.num(v, 2) + " mil", f"{F1}, soma de fluxo_mil nas 120 linhas")
+
+
+@fato("joias_fluxo_mil")
+def _(l):
+    v = l.loja("Joias Elegance")["fluxo_mil_medio"]
+    return Fato("joias_fluxo_mil", v, fmt.num(v, 2) + " mil", f"{F2}, fluxo_mil_medio de Joias Elegance")
+
+
 @fato("joias_vendas_m2")
 def _(l):
     v = l.loja("Joias Elegance")["vendas_m2_media"]
@@ -422,6 +447,16 @@ def _(l):
 def _(l):
     low, high = l.elast["ic95"]
     return Fato("elasticidade_ic95", (low, high), fmt.interval(float(low), float(high)), f"{J_EL}, campo ic95")
+
+
+@fato("elasticidade_com_fe_mes")
+def _(l):
+    # The specification that must NOT be the headline: FE de mês together with
+    # log(fluxo). CH-2 publishes it precisely so the warning can be a measured
+    # number instead of a claim, so the report must not hardcode it either.
+    v = float(l.elast["elasticidade_com_fe_mes"])
+    return Fato("elasticidade_com_fe_mes", v, fmt.ratio(v, 2),
+                f"{J_EL}, campo elasticidade_com_fe_mes (especificação colinear, não é a manchete)")
 
 
 @fato("r2_condicional")
@@ -629,6 +664,30 @@ def _(l):
 
     return Fato("grafico_correlacoes", None, correlacoes(l),
                 f"{F1}, correlações agrupada e dentro da loja dos dois pares, escaladas para SVG")
+
+
+@fato("grafico_dispersao")
+def _(l):
+    from .charts_dash import dispersao_lojas
+
+    return Fato("grafico_dispersao", None, dispersao_lojas(l),
+                f"{F2}, aluguel_m2_medio × vendas_m2_media × fluxo_mil_medio das 10 lojas")
+
+
+@fato("grafico_projecao")
+def _(l):
+    from .charts_dash import projecao_mensal
+
+    return Fato("grafico_projecao", None, projecao_mensal(l),
+                f"{F3} observado contra {J_SZ} multiplicadores_mes, escalados para SVG")
+
+
+@fato("grafico_cenario")
+def _(l):
+    from .charts_dash import cenario_barras
+
+    return Fato("grafico_cenario", None, cenario_barras(l),
+                f"{J_IN}, cenario_marco.grade — ganho em R$/m² por nível de lift")
 
 
 # ---------------------------------------------------------------- conferências CH-4 × CH-2

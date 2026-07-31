@@ -1,0 +1,112 @@
+/// Tabela analítica base: 10 lojas × 12 meses = 120 linhas, produzida pela CH-1.
+table fato_loja_mes
+
+	column loja
+		dataType: string
+		summarizeBy: none
+		sourceColumn: loja
+
+	/// 1..12. Existe para ordenar: ordenar por mes_nome é alfabético e destrói a leitura sazonal.
+	column mes_num
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: mes_num
+
+	column mes_nome
+		dataType: string
+		summarizeBy: none
+		sourceColumn: mes_nome
+		sortByColumn: mes_num
+
+	/// Rótulo original do evento. Atenção: evento e mês são a MESMA variável — 12 eventos para
+	/// 12 meses, um por mês. Um visual "vendas por evento" descreve o mês, não o efeito do evento.
+	column evento
+		dataType: string
+		summarizeBy: none
+		sourceColumn: evento
+		sortByColumn: mes_num
+
+	column vendas_m2
+		dataType: double
+		summarizeBy: none
+		sourceColumn: vendas_m2
+		formatString: \R\$ #,##0.00
+
+	column aluguel_m2
+		dataType: double
+		summarizeBy: none
+		sourceColumn: aluguel_m2
+		formatString: \R\$ #,##0.00
+
+	column fluxo_mil
+		dataType: double
+		summarizeBy: none
+		sourceColumn: fluxo_mil
+		formatString: #,##0.00
+
+	/// Conferência de importação: tem de dar 120.
+	measure Linhas = COUNTROWS ( fato_loja_mes )
+		formatString: #,##0
+
+	/// Conferência de importação: tem de dar 10.
+	measure Lojas = DISTINCTCOUNT ( fato_loja_mes[loja] )
+		formatString: #,##0
+
+	measure 'Vendas por m2 media' = AVERAGE ( fato_loja_mes[vendas_m2] )
+		formatString: \R\$ #,##0.00
+
+	/// A âncora do teste de importação. Se este valor vier 100× maior, a cultura da sessão
+	/// leu o ponto decimal como separador de milhar — ver a nota de locale nas partições.
+	measure 'Vendas por m2 total' = SUM ( fato_loja_mes[vendas_m2] )
+		formatString: \R\$ #,##0.00
+
+	measure 'Aluguel por m2 medio' = AVERAGE ( fato_loja_mes[aluguel_m2] )
+		formatString: \R\$ #,##0.00
+
+	measure 'Fluxo mil' = SUM ( fato_loja_mes[fluxo_mil] )
+		formatString: #,##0.00
+
+	/// Premissa de área. Estas são as ÚNICAS medidas em R$ absoluto do modelo; todas as outras
+	/// estão em R$/m², que é o que foi medido. O nome carrega o aviso de propósito.
+	measure 'Receita do shopping RS premissa' = SUMX ( fato_loja_mes, fato_loja_mes[aluguel_m2] * RELATED ( dim_loja[area_m2] ) )
+		formatString: \R\$ #,##0
+		displayFolder: Premissa de área
+
+	measure 'Faturamento das lojas RS premissa' = SUMX ( fato_loja_mes, fato_loja_mes[vendas_m2] * RELATED ( dim_loja[area_m2] ) )
+		formatString: \R\$ #,##0
+		displayFolder: Premissa de área
+
+	measure 'Repasse do shopping pct premissa' = DIVIDE ( [Receita do shopping RS premissa], [Faturamento das lojas RS premissa] ) * 100
+		formatString: #,##0.00
+		displayFolder: Premissa de área
+
+	partition fato_loja_mes = m
+		mode: import
+		source =
+			let
+				Caminho = PastaDados & "\data\processed\fato_loja_mes.csv",
+				// Encoding = 65001 -> UTF-8. Sem isto, "Calçados Prime" vira "CalÃ§ados Prime" e o
+				// relacionamento por nome de loja deixa de casar: os visuais ficam VAZIOS.
+				Fonte = Csv.Document(
+					File.Contents(Caminho),
+					[Delimiter = ",", Columns = 7, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				// O "en-US" no fim é o argumento de cultura, e é o que impede a corrupção silenciosa.
+				// Sem ele, num Windows pt-BR, 1422.38 é lido como 142238 — 100× maior, sem erro,
+				// sem célula vazia e sem aviso. NÃO REMOVER.
+				Tipado = Table.TransformColumnTypes(
+					Cabecalho,
+					{
+						{"loja", type text},
+						{"mes_num", Int64.Type},
+						{"mes_nome", type text},
+						{"evento", type text},
+						{"vendas_m2", type number},
+						{"aluguel_m2", type number},
+						{"fluxo_mil", type number}
+					},
+					"en-US"
+				)
+			in
+				Tipado

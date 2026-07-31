@@ -61,47 +61,66 @@ só na entrega privada. O `.gitignore` cobre:
 
 ```
 powerbi/dados_apoio/*.csv
+powerbi/BUILD.md
+powerbi/VALORES-ESPERADOS.md
 reports/RELATORIO.{md,html,pdf}
 slides/slide.{html,pdf,png}
+dashboard/index.html
 ```
 
-O que **é** versionado é a fonte: templates, livro de fatos, gerador de gráficos, medidas DAX,
-consultas M e o guia de build. Quem clonar o repo público regenera tudo sobre o sintético da CH-1:
+O que **é** versionado é a fonte: templates, livro de fatos, geradores de gráfico, e o projeto
+Power BI em TMDL/PBIR — que é metadata e não carrega uma linha de dado. Quem clonar o repo público
+regenera tudo sobre o sintético da CH-1:
 
 ```bash
 uv run --no-sync python -m src.pipeline.generate_synthetic
 uv run --no-sync python -m src.pipeline --source synthetic
-uv run --no-sync python -m src.ch4 build && uv run --no-sync python -m src.ch4 exportar
+uv run --no-sync python -m src.ch4 dashboard && uv run --no-sync python -m src.ch4 build
+uv run --no-sync python -m src.ch4 exportar
 ```
 
 Nenhum template e nenhuma medida muda entre os dois modos — só os números.
 
-## Power BI
+## Power BI — PBIP/TMDL, não `.pbix`
 
-`powerbi/BUILD.md` monta o arquivo em cerca de 40 minutos: 6 consultas prontas em `consultas.m`,
-medidas em `medidas.dax`, 3 páginas especificadas visual a visual, e a lista de valores esperados
-para conferir. As duas armadilhas que corrompem a importação em silêncio estão resolvidas nas
-consultas (`Encoding = 65001` e cultura `"en-US"`); o diagnóstico completo é da CH-1, em
-`docs/POWERBI-IMPORT.md`.
+O entregável é um **projeto PBIP**: modelo semântico em **TMDL** e relatório em **PBIR**, tudo texto
+versionado. Abre com duplo clique em `powerbi/MallRevenue.pbip`; não há roteiro manual e não há
+binário. O argumento completo está em `docs/ENTREGA.md`; em uma linha: um `.pbix` aparece num PR
+como `Bin 0 -> 812345 bytes` e não se revisa, não se gera por código, e embute os dados.
 
-**O que falta e por quê.** O `.pbix` é binário e o Power BI Desktop só monta pela interface gráfica
-— não há como gerar o arquivo, o export em PDF nem os screenshots por linha de comando. Esses três
-passos precisam de uma sessão no Desktop, e é a única parte da entrega da CH-4 que não está
-automatizada. Todo o resto (dados, medidas, layout, valores de conferência) está pronto para
-transcrição direta.
+- as medidas DAX vivem no `.tmdl` da tabela a que pertencem;
+- as consultas M vivem nas **partições**, com `Encoding = 65001` e cultura `"en-US"` fixados — é o
+  que impede a corrupção silenciosa em ambiente pt-BR (diagnóstico da CH-1 em `docs/POWERBI-IMPORT.md`);
+- os antigos `consultas.m` e `medidas.dax` foram **removidos**, não mantidos em paralelo: duas cópias
+  da mesma medida são duas chances de divergir;
+- `src/ch4/pbip_report.py` emite os 20 JSON do PBIR e confere que **toda referência de campo do
+  relatório existe no TMDL** — renomear uma medida deixa de ser um visual em branco e passa a ser
+  erro de build.
 
-## Seção para o README (CH-1 cola quando o `.pbix` existir)
+`powerbi/BUILD.md` (gerado) documenta como abrir, onde cada coisa vive e como conferir.
+
+**O que não foi possível verificar:** se o Power BI Desktop abre o projeto sem reclamar — não há como
+executá-lo sem interface gráfica. A estrutura foi conferida contra a documentação e os esquemas JSON
+da Microsoft, e as 22 referências de campo resolvem contra o TMDL. Se algo falhar, o Desktop aponta
+arquivo e linha, e é texto.
+
+## Dashboard web — o entregável visual principal
+
+`dashboard/index.html`: auto-contido, sem CDN, sem fonte externa, sem rede. Abre com duplo clique e
+funciona offline. Claro e escuro, ambos selecionados — os SVGs saem com `var(--viz-*)` e herdam o
+tema da página, então trocar o modo troca os gráficos junto.
+
+Três seções, as mesmas três páginas do Power BI: visão executiva; o que o agrupado esconde, com
+Joias Elegance destacada na dispersão; e projeção com a premissa impressa no topo, não em rodapé.
+
+## Seção para o README (CH-1 pode colar)
 
 ```markdown
-## Dashboard (Power BI)
+## Visualização
 
-![Visão executiva](powerbi/screenshots/01-visao-executiva.png)
-![Entre lojas vs dentro da loja](powerbi/screenshots/02-entre-dentro.png)
-![Projeção e cenário](powerbi/screenshots/03-projecao.png)
+- **Dashboard web** — `dashboard/index.html`, auto-contido, abre offline com duplo clique.
+- **Projeto Power BI** — `powerbi/MallRevenue.pbip` (PBIP: modelo em TMDL, relatório em PBIR).
+  Como abrir e conferir: `powerbi/BUILD.md`. Por que não é um `.pbix`: `docs/ENTREGA.md`.
 
-Arquivo: `powerbi/dashboard.pbix` · export: `powerbi/dashboard.pdf`
-Montagem e conferência: `powerbi/BUILD.md`.
-A versão com dado do empregador é `dashboard-real.pbix` e não é versionada.
+Ambos são gerados sobre `data/processed/` e `reports/`; nenhum número é digitado à mão.
 ```
-
-Screenshots a 1600 px de largura; o contrato limita arquivo a 5 MB.
