@@ -51,8 +51,24 @@ AVISO_REPRODUCAO = (
 # than break on the first one that differs; record which key actually matched
 # so a mismatch is visible instead of silently falling through to "desconhecido".
 _CHAVES_ROTULO = ("rotulo", "rótulo", "label", "fonte", "origem_rotulo")
-_CHAVES_CAMINHO = ("caminho", "caminho_origem", "origem", "arquivo", "path", "source")
+_CHAVES_CAMINHO = (
+    "arquivo_origem",  # the one CH-1 actually shipped
+    "caminho",
+    "caminho_origem",
+    "origem",
+    "arquivo",
+    "path",
+    "source",
+)
 _CHAVES_HASH = ("hash", "hash_origem", "sha256", "digest", "checksum")
+_CHAVES_NOTA = ("nota", "descricao", "descrição", "note")
+_CHAVES_LINHAS = ("linhas", "n_linhas", "rows")
+
+# Deliberately NOT propagated. CH-1 flags `gerado_em` in the file itself: it
+# changes on every run, so copying it into reports/*.json would make six
+# artifacts churn on each execution and destroy byte-for-byte reproducibility.
+# The same reasoning already kept timestamps out of this lane's output.
+_NAO_PROPAGAR = ("gerado_em", "generated_at", "timestamp")
 
 
 def _sha256(caminho) -> str | None:
@@ -76,13 +92,18 @@ def _relativo(caminho) -> str:
         return str(caminho)
 
 
-def resolver(fonte_io: str) -> dict:
+def resolver(fonte_io: str, n_linhas: int | None = None) -> dict:
     """Build the provenance block that every reports/*.json carries.
 
     `fonte_io` is the string `ch2.io.load_fato` returned, i.e. which file this
     lane actually opened. It stays in the output as `arquivo_lido`, because it
     is still true and still useful — it just is not the answer to "where did
     these numbers come from".
+
+    `n_linhas`, when given, is the row count of the table this lane actually
+    read. CH-1 records the row count of the source it ingested, so the two must
+    agree: if they do not, the label is describing a different run than the
+    numbers, which is worse than having no label at all.
     """
     leu_raw = "data/raw" in fonte_io
     arquivo_lido = RAW_CSV if leu_raw else FATO_LOJA_MES
@@ -120,6 +141,25 @@ def resolver(fonte_io: str) -> dict:
                     bloco["origem"] = caminho
                 if hash_origem:
                     bloco["hash_origem"] = hash_origem
+
+                # CH-1 ships a ready sentence and asks for it to be printed.
+                # Theirs wins over this lane's generic text: they own the
+                # ingest and know which source was actually read.
+                nota, _ = _primeira(dados, _CHAVES_NOTA)
+                if nota:
+                    bloco["descricao"] = nota
+                    bloco["descricao_por"] = "CH-1, campo 'nota'"
+
+                declaradas, _ = _primeira(dados, _CHAVES_LINHAS)
+                if declaradas and n_linhas is not None:
+                    if int(declaradas) != int(n_linhas):
+                        bloco["problema"] = (
+                            f"a CH-1 declara {declaradas} linhas na fonte, mas esta "
+                            f"lane leu {n_linhas}. O rótulo descreve uma execução "
+                            "diferente dos números — não use os dois juntos."
+                        )
+                    else:
+                        bloco["linhas_conferidas"] = int(n_linhas)
             else:
                 bloco["problema"] = (
                     f"{_relativo(FONTE_JSON)} não traz um rótulo reconhecível "
@@ -150,7 +190,10 @@ def resolver(fonte_io: str) -> dict:
             "docs/PROVENIENCIA-PENDENTE.md."
         )
 
-    bloco["descricao"] = DESCRICOES[bloco["rotulo"]]
+    # Only fall back to this lane's wording when CH-1 did not supply its own.
+    if "descricao" not in bloco:
+        bloco["descricao"] = DESCRICOES[bloco["rotulo"]]
+        bloco["descricao_por"] = "CH-2 (a CH-1 não declarou uma nota)"
     if bloco["rotulo"] == "empregador":
         bloco["aviso_reproducao"] = AVISO_REPRODUCAO
     return bloco
@@ -158,9 +201,14 @@ def resolver(fonte_io: str) -> dict:
 
 def uma_linha(bloco: dict) -> str:
     """The sentence CH-4 can print in a header or footer, generated not typed."""
-    if bloco["rotulo"] == "empregador":
-        return f"{bloco['descricao']}; {AVISO_REPRODUCAO}"
-    return bloco["descricao"]
+    descricao = bloco["descricao"]
+    if bloco["rotulo"] != "empregador":
+        return descricao
+    # CH-1's nota already ends with the reproduction warning. Appending this
+    # lane's copy would say the same thing twice in the report header.
+    if "sintétic" in descricao.lower():
+        return descricao
+    return f"{descricao}; {AVISO_REPRODUCAO}"
 
 
 def e_sintetico(bloco: dict) -> bool:

@@ -42,7 +42,7 @@ def main() -> int:
 
     # `fonte` says which file was opened; `proveniencia` says where the numbers
     # came from. They are not the same question — docs/PROVENIENCIA-PENDENTE.md.
-    proveniencia = resolver_proveniencia(fonte)
+    proveniencia = resolver_proveniencia(fonte, n_linhas=len(df))
     print(f"arquivo lido: {proveniencia['arquivo_lido']}")
     print(f"proveniência: {proveniencia['rotulo']} — {uma_linha(proveniencia)}")
     if "problema" in proveniencia:
