@@ -8,7 +8,7 @@
 
 UV := uv run --no-sync
 
-.PHONY: all setup pipeline pipeline-real synthetic eda verify check clean-notebook help
+.PHONY: all setup pipeline pipeline-real synthetic eda verify analysis report check clean-notebook help
 
 help:
 	@echo "make setup      - cria o ambiente (uma vez)"
@@ -18,6 +18,7 @@ help:
 	@echo "make synthetic  - gera o dado sintetico e roda o pipeline em cima dele"
 	@echo "make verify     - re-deriva os 36 fatos de docs/CONTRATO.md"
 	@echo "make analysis   - PCA + modelos -> reports/*.json (o agente depende disto)"
+	@echo "make report     - relatorio, slide e dashboard web a partir dos templates"
 	@echo "make eda        - constroi e executa notebooks/eda.ipynb"
 	@echo "make check      - pipeline + verify, sem notebook (rapido)"
 	@echo "make clean-notebook - limpa as saidas do notebook (antes de commit publico)"
@@ -26,7 +27,7 @@ help:
 # num clone limpo ele nao existe, e sem ele o agente cai nas fixtures e anuncia que
 # os numeros NAO sao medicoes do shopping. A demo rodava assim ate isto ser
 # encontrado clonando o repo do zero. Ver docs/CONTRATO-ISSUES.md.
-all: pipeline verify analysis eda
+all: pipeline verify analysis eda report
 
 setup:
 	uv sync --all-extras
@@ -54,6 +55,13 @@ verify:
 # O agente le exatamente estes arquivos; sem eles ele usa fixtures.
 analysis:
 	$(UV) python -m src.ch2.run_all
+
+# Relatorio, slide, dashboard web e BUILD.md, renderizados dos templates a partir de
+# data/processed/ e reports/. Os renders NAO sao versionados: contem numeros do
+# empregador, e a CH-4 os destrackeou de proposito. Sao gerados, e o render RECUSA
+# qualquer numero sem arquivo de origem - a regra do contrato virou verificacao.
+report:
+	$(UV) python -m src.ch4 build
 
 eda:
 	$(UV) python notebooks/build_eda.py
