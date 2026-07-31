@@ -1,0 +1,16 @@
+/// Modelo semântico do desafio de receita de shopping center.
+/// Lê data/processed/ (CH-1) e powerbi/dados_apoio/ (CH-4). Nunca data/raw/.
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+
+	annotation PBI_QueryOrder = ["PastaDados","fato_loja_mes","premissa_area","dim_loja","serie_mensal","correlacoes","cenario_marco","projecao"]
+
+ref table fato_loja_mes
+ref table dim_loja
+ref table serie_mensal
+ref table correlacoes
+ref table cenario_marco
+ref table projecao
