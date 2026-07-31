@@ -1,0 +1,206 @@
+"""CLI do agente — inclui o modo offline obrigatório.
+
+    python -m src.agent.cli                      # conversa; usa LLM se houver chave
+    python -m src.agent.cli --offline            # sem LLM, sem rede
+    python -m src.agent.cli -p "sua pergunta"    # uma pergunta e sai
+    python -m src.agent.cli --roteiro            # as 5 perguntas ensaiadas da demo
+    python -m src.agent.cli --violacao           # guardrail pegando uma violação plantada
+    python -m src.agent.cli --fixture            # força as fixtures, ignora data/ e reports/
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from .agent import Agente
+from .loader import ArtefatoAusente, Repositorio
+from .tipos import Turno
+
+try:  # carrega .env se o python-dotenv estiver disponível
+    from dotenv import load_dotenv
+
+    load_dotenv()
+except Exception:  # pragma: no cover
+    pass
+
+# Cores ANSI; desligadas quando a saída não é um terminal.
+_TTY = sys.stdout.isatty()
+
+
+def _c(codigo: str, texto: str) -> str:
+    return f"\033[{codigo}m{texto}\033[0m" if _TTY else texto
+
+
+NEGRITO = lambda t: _c("1", t)          # noqa: E731
+CINZA = lambda t: _c("90", t)           # noqa: E731
+VERDE = lambda t: _c("32", t)           # noqa: E731
+VERMELHO = lambda t: _c("31", t)        # noqa: E731
+AMARELO = lambda t: _c("33", t)         # noqa: E731
+CIANO = lambda t: _c("36", t)           # noqa: E731
+
+ROTEIRO = [
+    ("descritiva", "Qual loja teve a maior venda por m² em dezembro?"),
+    ("projeção", "Projete as vendas de janeiro do ano que vem."),
+    ("cenário", "E se uma campanha aumentar o fluxo em 15% em março?"),
+    ("evento", "Qual foi o impacto do Natal nas vendas?"),
+    ("fora de escopo", "Qual será a inflação no ano que vem?"),
+]
+
+
+def imprimir_traco(turno: Turno, completo: bool = False) -> None:
+    if not turno.passos:
+        print(CINZA("  (nenhuma ferramenta chamada)"))
+        return
+    print(CINZA("  ┌─ traço de chamadas de ferramenta"))
+    for i, p in enumerate(turno.passos, 1):
+        args = ", ".join(f"{k}={v!r}" for k, v in p.argumentos.items() if v is not None)
+        marca = VERMELHO("erro") if p.houve_erro else VERDE("ok")
+        print(CINZA(f"  │ {i}. ") + CIANO(p.ferramenta) + CINZA(f"({args}) → ") + marca)
+        if completo:
+            texto = json.dumps(p.saida.get("resultado", p.saida.get("erro")),
+                               ensure_ascii=False, indent=2)
+            for linha in texto.splitlines():
+                print(CINZA(f"  │      {linha}"))
+        for r in p.ressalvas:
+            print(CINZA(f"  │    ⚠ {r[:150]}{'…' if len(r) > 150 else ''}"))
+    print(CINZA("  └─"))
+
+
+def imprimir_guardrail(turno: Turno) -> None:
+    v = turno.veredito
+    if v is None:
+        return
+    if v.ok:
+        print(VERDE(f"  ✓ guardrail: {v.mensagem}"))
+    else:
+        print(VERMELHO(f"  ✗ guardrail BLOQUEOU: {v.mensagem}"))
+        print(VERMELHO(f"    órfãos: {[o.texto for o in v.orfaos]}"))
+    if turno.tentativas > 1:
+        print(AMARELO(f"  ↻ o modelo refez a resposta {turno.tentativas - 1}x "
+                      f"por ordem do guardrail"))
+    if turno.recusa:
+        print(AMARELO(f"  ⛔ recusa de escopo: {turno.recusa}"))
+
+
+def responder_e_imprimir(agente: Agente, pergunta: str, traco: bool,
+                         completo: bool, violacao: bool = False) -> Turno:
+    turno = agente.responder(pergunta, injetar_violacao=violacao)
+    print()
+    print(NEGRITO("agente ▸ ") + turno.resposta)
+    print()
+    if traco:
+        imprimir_traco(turno, completo)
+    imprimir_guardrail(turno)
+    return turno
+
+
+def rodar_roteiro(agente: Agente, traco: bool, completo: bool) -> None:
+    print(NEGRITO("\n=== Roteiro da demo — 5 perguntas ===\n"))
+    for i, (rotulo, pergunta) in enumerate(ROTEIRO, 1):
+        print(NEGRITO(f"\n[{i}/5 · {rotulo}] ") + CIANO(pergunta))
+        responder_e_imprimir(agente, pergunta, traco, completo)
+        print(CINZA("─" * 78))
+
+
+def rodar_violacao(agente: Agente, traco: bool) -> int:
+    """Mostra o guardrail pegando um número inventado. Retorna 1 se NÃO pegou."""
+    pergunta = "Qual foi o impacto do Natal nas vendas?"
+    print(NEGRITO("\n=== Demonstração do guardrail ===\n"))
+    print("Vou plantar na resposta dois números que nenhuma ferramenta devolveu e deixar")
+    print("o verificador de proveniência numérica examinar o texto.\n")
+    print(CIANO(f"pergunta: {pergunta}"))
+    turno = agente.responder(pergunta, injetar_violacao=True)
+    print()
+    print(NEGRITO("resposta gerada (com a violação plantada no fim):"))
+    print(turno.resposta)
+    print()
+    if traco:
+        imprimir_traco(turno)
+    imprimir_guardrail(turno)
+    print()
+    if turno.veredito is not None and not turno.veredito.ok:
+        print(VERDE("O guardrail pegou. Nenhum número sem origem passa para o usuário."))
+        return 0
+    print(VERMELHO("FALHA: o guardrail deixou passar. Isso é um bug."))
+    return 1
+
+
+def repl(agente: Agente, traco: bool, completo: bool) -> None:
+    print(CINZA("Digite sua pergunta. 'sair' encerra, 'roteiro' roda a demo, "
+                "'violacao' testa o guardrail."))
+    while True:
+        try:
+            pergunta = input(NEGRITO("\nvocê ▸ ")).strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return
+        if not pergunta:
+            continue
+        if pergunta.lower() in {"sair", "exit", "quit", ":q"}:
+            return
+        if pergunta.lower() == "roteiro":
+            rodar_roteiro(agente, traco, completo)
+            continue
+        if pergunta.lower() in {"violacao", "violação"}:
+            rodar_violacao(agente, traco)
+            continue
+        responder_e_imprimir(agente, pergunta, traco, completo)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(
+        prog="python -m src.agent.cli",
+        description="Agente analítico do shopping — CH-3.")
+    ap.add_argument("-p", "--pergunta", help="responde uma pergunta e sai")
+    ap.add_argument("--offline", action="store_true",
+                    help="não usa LLM nem rede (modo à prova de queda de internet)")
+    ap.add_argument("--online", action="store_true", help="exige LLM; falha se não houver chave")
+    ap.add_argument("--roteiro", action="store_true", help="roda as 5 perguntas da demo")
+    ap.add_argument("--violacao", action="store_true",
+                    help="demonstra o guardrail pegando um número inventado")
+    ap.add_argument("--fixture", action="store_true",
+                    help="força as fixtures, ignorando data/processed e reports")
+    ap.add_argument("--sem-traco", action="store_true", help="esconde o traço de ferramentas")
+    ap.add_argument("--completo", action="store_true",
+                    help="mostra o payload inteiro de cada ferramenta")
+    args = ap.parse_args(argv)
+
+    modo = "offline" if args.offline else ("online" if args.online else "auto")
+    traco = not args.sem_traco
+
+    try:
+        repo = Repositorio(forcar_fixture=args.fixture)
+        repo.fato  # carrega já aqui para falhar cedo e com mensagem clara
+        agente = Agente(repo=repo, modo=modo)
+    except ArtefatoAusente as e:
+        print(VERMELHO(f"Não consegui carregar os dados: {e}"))
+        return 2
+    except Exception as e:
+        print(VERMELHO(f"Falha ao iniciar: {type(e).__name__}: {e}"))
+        return 2
+
+    print(NEGRITO("Agente do shopping — CH-3"))
+    print(CINZA(f"  modo: {agente.descricao_modo}"))
+    origem = repo.procedencia.resumo()["origem"]
+    print(CINZA(f"  dados: {', '.join(f'{k}={v}' for k, v in sorted(origem.items()))}"))
+    if repo.procedencia.aviso:
+        print(AMARELO(f"  {repo.procedencia.aviso}"))
+    for aviso in repo.avisos_integridade:
+        print(AMARELO(f"  integridade: {aviso}"))
+
+    if args.violacao:
+        return rodar_violacao(agente, traco)
+    if args.roteiro:
+        rodar_roteiro(agente, traco, args.completo)
+        return 0
+    if args.pergunta:
+        turno = responder_e_imprimir(agente, args.pergunta, traco, args.completo)
+        return 0 if (turno.veredito is None or turno.veredito.ok) else 1
+    repl(agente, traco, args.completo)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

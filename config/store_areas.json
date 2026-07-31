@@ -1,0 +1,38 @@
+{
+  "_leia_isto": "Este arquivo NAO e dado. E uma premissa explicita, isolada aqui para poder ser trocada em um lugar so. A base do desafio traz vendas e aluguel em R$/m2 e nenhuma coluna de area, entao nao existe receita em R$ sem assumir area. Trocar os valores abaixo muda todo numero em R$ do relatorio, do slide, do dashboard e das respostas do agente. Numeros em R$/m2 nao dependem deste arquivo e continuam sendo medida, nao premissa.",
+
+  "versao": 1,
+  "unidade": "m2",
+  "conceito": "ABL (Area Bruta Locavel) por loja",
+
+  "definicao_de_receita": {
+    "receita_do_shopping": "aluguel_m2 * area_m2, somado nas lojas. E o que o shopping arrecada. O enunciado pede 'receita de um shopping center', e esta e a leitura literal.",
+    "receita_das_lojas": "vendas_m2 * area_m2, somado nas lojas. E o faturamento dos lojistas, nao do shopping. E a variavel que responde a sazonalidade e ao fluxo, e por isso e o alvo analitico do desafio.",
+    "por_que_as_duas_aparecem": "As duas sao reportadas lado a lado no relatorio. A receita do shopping e quase mecanica nestes dados (aluguel/m2 e praticamente um atributo fixo de loja, com um unico degrau contratual em julho), enquanto a receita das lojas e a que carrega o sinal sazonal. Modelar 'receita' sem dizer qual das duas e a fonte silenciosa de confusao neste desafio."
+  },
+
+  "premissa_de_origem": "Nenhum valor abaixo foi medido. Sao ordens de grandeza tipicas de ABL por segmento em shopping center brasileiro (loja satelite de 40 a 250 m2, ancora de livraria maior), atribuidas por segmento da loja. Servem para tornar a conta em R$ possivel e auditavel, nao para serem exatas.",
+
+  "lojas": {
+    "Joias Elegance":     {"area_m2": 40,  "segmento": "joalheria",              "nota": "alto ticket, area pequena"},
+    "Beleza Pura":        {"area_m2": 60,  "segmento": "cosmeticos"},
+    "Sabor Gourmet":      {"area_m2": 90,  "segmento": "alimentacao"},
+    "Calçados Prime":     {"area_m2": 110, "segmento": "calçados"},
+    "Moda Viva":          {"area_m2": 150, "segmento": "vestuario"},
+    "Tech Center":        {"area_m2": 180, "segmento": "eletronicos"},
+    "Brinquedo Mania":    {"area_m2": 180, "segmento": "brinquedos"},
+    "Esporte Total":      {"area_m2": 220, "segmento": "artigos esportivos"},
+    "Casa & Estilo":      {"area_m2": 250, "segmento": "casa e decoracao"},
+    "Livraria Horizonte": {"area_m2": 400, "segmento": "livraria",               "nota": "ancora, maior area e menor venda por m2"}
+  },
+
+  "coerencia_verificavel": "A atribuicao acima nao e arbitraria em relacao aos dados: Joias Elegance tem a maior venda por m2 e o menor aluguel como percentual das vendas, coerente com loja pequena de alto ticket; Livraria Horizonte tem o maior aluguel como percentual das vendas, coerente com ancora de area grande e giro baixo. Isso e consistencia, nao validacao — a area continua sendo suposta.",
+
+  "o_que_isso_nao_resolve": [
+    "A area suposta entra multiplicando: qualquer erro nela passa direto e proporcional para toda receita em R$.",
+    "O ranking de lojas por venda por m2 nao depende deste arquivo; o ranking por receita em R$ depende inteiramente dele.",
+    "Nao ha como checar a premissa contra os dados. A area real por loja e o primeiro item da lista de dados que pediriamos."
+  ],
+
+  "area_total_m2": 1680
+}

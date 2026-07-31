@@ -1,0 +1,94 @@
+"""Template rendering with no escape hatch.
+
+A deliverable is written as a template containing `{{token}}` placeholders. Rendering resolves each
+token against the fact book. There is deliberately no "leave it blank" and no default value:
+
+* an unknown token is an error — someone invented a number and gave it a name;
+* a token whose source file does not exist yet is an error naming the lane that owes the file.
+
+So a rendered report is, by construction, a report in which every number came from a file.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from .facts import Fato, Livro
+from .sources import REPO_ROOT, FonteAusente
+
+TOKEN = re.compile(r"\{\{\s*([a-z0-9_]+)\s*\}\}")
+
+
+class TokenDesconhecido(Exception):
+    pass
+
+
+class RenderIncompleto(Exception):
+    """One or more tokens could not be resolved; the message lists every one of them."""
+
+
+def render_text(template: str, livro: Livro) -> tuple[str, list[Fato]]:
+    usados: dict[str, Fato] = {}
+    faltantes: list[str] = []
+    desconhecidos: list[str] = []
+
+    def substitute(match: re.Match) -> str:
+        nome = match.group(1)
+        try:
+            f = livro.get(nome)
+        except KeyError:
+            desconhecidos.append(nome)
+            return match.group(0)
+        except FonteAusente as exc:
+            faltantes.append(f"{nome}: {exc}")
+            return match.group(0)
+        usados[nome] = f
+        return f.texto
+
+    saida = TOKEN.sub(substitute, template)
+
+    if desconhecidos or faltantes:
+        partes = []
+        if desconhecidos:
+            partes.append(
+                "tokens sem fato correspondente (número sem fonte — ou se cria o fato em "
+                "src/ch4/facts.py apontando para um arquivo, ou o número não pode ser escrito):\n  - "
+                + "\n  - ".join(sorted(set(desconhecidos)))
+            )
+        if faltantes:
+            partes.append("tokens cuja fonte ainda não existe:\n  - " + "\n  - ".join(sorted(set(faltantes))))
+        raise RenderIncompleto("\n\n".join(partes))
+
+    return saida, [usados[k] for k in sorted(usados)]
+
+
+def tabela_proveniencia(fatos: list[Fato]) -> str:
+    linhas = [
+        "| token | valor | estimador | fonte |",
+        "|---|---|---|---|",
+    ]
+    for f in fatos:
+        estimador = f.estimador or "—"
+        linhas.append(f"| `{f.nome}` | {f.texto} | {estimador} | {f.fonte} |")
+    return "\n".join(linhas)
+
+
+MARCADOR_PROVENIENCIA = "<!--PROVENIENCIA-->"
+
+
+def render_file(template_path: Path, out_path: Path, livro: Livro) -> list[Fato]:
+    """Render one template. If it carries the provenance marker, the audit table is spliced in."""
+    texto, fatos = render_text(template_path.read_text(encoding="utf-8"), livro)
+    if MARCADOR_PROVENIENCIA in texto:
+        texto = texto.replace(MARCADOR_PROVENIENCIA, tabela_proveniencia(fatos))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(texto, encoding="utf-8")
+    return fatos
+
+
+def relative(path: Path) -> str:
+    try:
+        return str(path.relative_to(REPO_ROOT)).replace("\\", "/")
+    except ValueError:
+        return str(path)

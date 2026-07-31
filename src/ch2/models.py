@@ -1,0 +1,156 @@
+"""The two models. Separate, never stacked.
+
+**Incondicional** — `log(vendas) ~ FE loja + FE mes_evento`. Answers "what does a
+typical year look like", so it is the projection model. Because the 12 events sit
+in 12 distinct months, `evento` and `mes` are the same regressor wearing two
+names; the fixed effect is labelled `mes_evento` to keep that visible.
+
+**Condicional** — `log(vendas) ~ FE loja + log(fluxo)`. Answers "what if flow
+moves by X%", so it is the scenario model, and it is the actual answer to
+requisito 3.
+
+They are never combined. Flow is a mall-level seasonal signal (minimum
+between-store correlation 0.876), so month fixed effects and log(flow) are
+collinear; putting both in inflates the elasticity to ~1.36. That number is
+computed here so it can be reported as a documented limitation rather than a
+headline.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import statsmodels.formula.api as smf
+
+from .io import MESES
+
+FORMULA_SAZONAL = "log_vendas ~ C(loja) + C(mes_num)"
+FORMULA_ELASTICIDADE = "log_vendas ~ C(loja) + log_fluxo"
+FORMULA_SATURADA = "log_vendas ~ C(loja) + C(mes_num) + log_fluxo"
+
+
+def _grade_completa(df: pd.DataFrame) -> pd.DataFrame:
+    lojas = sorted(df["loja"].unique())
+    meses = sorted(df["mes_num"].unique())
+    return pd.DataFrame(
+        [{"loja": l, "mes_num": m} for l in lojas for m in meses]
+    )
+
+
+def modelo_sazonal(df: pd.DataFrame) -> tuple[dict, object]:
+    """Unconditional model: store level + a common monthly shape."""
+    fit = smf.ols(FORMULA_SAZONAL, data=df).fit()
+
+    # The design is balanced and additive in logs, so store and month effects
+    # are read off a prediction grid rather than off dummy coefficients. That
+    # makes them baseline-free: each is a deviation from the grand mean, and no
+    # arbitrary reference store leaks into the JSON that CH-3 and CH-4 read.
+    grade = _grade_completa(df)
+    grade["pred"] = fit.predict(grade)
+    media_geral = grade["pred"].mean()
+
+    efeitos_loja = (
+        grade.groupby("loja")["pred"].mean() - media_geral
+    ).round(4).to_dict()
+    efeito_mes = grade.groupby("mes_num")["pred"].mean() - media_geral
+    multiplicadores_mes = {
+        str(int(m)): round(float(np.exp(v)), 4) for m, v in efeito_mes.items()
+    }
+
+    mes_evento = (
+        df[["mes_num", "mes_nome", "evento"]]
+        .drop_duplicates()
+        .sort_values("mes_num")
+    )
+
+    resumo = {
+        "tipo": "log-linear FE loja + FE mes_evento",
+        "formula": FORMULA_SAZONAL,
+        "unidade": "log(vendas_m2); multiplicadores_mes já estão em escala multiplicativa",
+        "r2_in_sample": round(float(fit.rsquared), 4),
+        "r2_ajustado": round(float(fit.rsquared_adj), 4),
+        "n_obs": int(fit.nobs),
+        "n_parametros": int(fit.df_model + 1),
+        "efeitos_loja": {k: float(v) for k, v in efeitos_loja.items()},
+        "efeitos_loja_unidade": "desvio em log da média geral; exp(x) = multiplicador da loja",
+        "multiplicadores_mes": multiplicadores_mes,
+        "multiplicadores_mes_unidade": "1.0 = mês médio do ano; 1.35 = 35% acima do mês médio",
+        "mes_para_evento": {
+            str(int(r.mes_num)): {"mes_nome": r.mes_nome, "evento": r.evento}
+            for r in mes_evento.itertuples()
+        },
+        "residuo_sigma": round(float(np.sqrt(fit.mse_resid)), 4),
+        "residuo_sigma_unidade": "desvio padrão do resíduo em log; ~= erro proporcional",
+    }
+    return resumo, fit
+
+
+def modelo_elasticidade(df: pd.DataFrame) -> tuple[dict, object]:
+    """Conditional model: the elasticity of sales to visitor flow."""
+    fit = smf.ols(FORMULA_ELASTICIDADE, data=df).fit()
+    # Observations repeat within a store across 12 months, so the residuals are
+    # serially correlated within store. The headline interval is clustered on
+    # loja; the classical interval is reported next to it because with only 10
+    # clusters the cluster-robust variance is itself downward biased.
+    fit_cluster = smf.ols(FORMULA_ELASTICIDADE, data=df).fit(
+        cov_type="cluster", cov_kwds={"groups": df["loja"]}
+    )
+
+    elasticidade = float(fit.params["log_fluxo"])
+    ic_cluster = fit_cluster.conf_int().loc["log_fluxo"].to_numpy(dtype=float)
+    ic_classico = fit.conf_int().loc["log_fluxo"].to_numpy(dtype=float)
+
+    corr_por_loja = (
+        df.groupby("loja")
+        .apply(lambda d: d["vendas_m2"].corr(d["fluxo_mil"]), include_groups=False)
+        .round(4)
+        .to_dict()
+    )
+
+    # The specification that must NOT be the headline, computed so the warning
+    # in the model card is a measured number and not a claim.
+    fit_saturado = smf.ols(FORMULA_SATURADA, data=df).fit()
+    elasticidade_saturada = float(fit_saturado.params["log_fluxo"])
+
+    resumo = {
+        "tipo": "log(vendas) ~ FE loja + log(fluxo)",
+        "formula": FORMULA_ELASTICIDADE,
+        "elasticidade": round(elasticidade, 4),
+        "interpretacao": (
+            f"+1% de fluxo está associado a +{elasticidade:.2f}% de vendas/m² na mesma "
+            "loja. Praticamente unitária: o fluxo entra e gasta o de sempre."
+        ),
+        "ic95": [round(float(ic_cluster[0]), 4), round(float(ic_cluster[1]), 4)],
+        "ic95_metodo": "erro-padrão agrupado por loja (10 clusters)",
+        "ic95_classico": [round(float(ic_classico[0]), 4), round(float(ic_classico[1]), 4)],
+        "ic95_ressalva": (
+            "10 clusters é pouco; a variância agrupada é ela mesma viesada para baixo. "
+            "Os dois intervalos estão aqui de propósito — a conclusão (elasticidade "
+            "próxima de 1) não muda entre eles."
+        ),
+        "r2": round(float(fit.rsquared), 4),
+        "n_obs": int(fit.nobs),
+        "corr_por_loja": {k: float(v) for k, v in corr_por_loja.items()},
+        "corr_por_loja_faixa": [
+            round(float(min(corr_por_loja.values())), 4),
+            round(float(max(corr_por_loja.values())), 4),
+        ],
+        "corr_por_loja_nota": (
+            "correlação de Pearson entre vendas_m2 e fluxo_mil dentro de cada loja, "
+            "12 pontos por loja. As 10 lojas ficam na mesma faixa estreita, então a "
+            "elasticidade não vem de uma ou duas lojas puxando o ajuste."
+        ),
+        "aviso": (
+            "não incluir FE de mês junto com log(fluxo): são colineares e a "
+            f"elasticidade infla para ~{elasticidade_saturada:.2f}"
+        ),
+        "elasticidade_com_fe_mes": round(elasticidade_saturada, 4),
+        "elasticidade_com_fe_mes_r2": round(float(fit_saturado.rsquared), 4),
+        "por_que_nao_empilhar": (
+            "O fluxo é sinal sazonal do shopping — correlação mínima entre lojas 0.876. "
+            "FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o "
+            "coeficiente do fluxo passa a absorver desvio idiossincrático e sobe acima "
+            "de 1. O modelo saturado ajusta melhor e informa pior."
+        ),
+    }
+    return resumo, fit

@@ -1,0 +1,125 @@
+// Medidas DAX — mall-revenue-challenge, CH-4
+//
+// Cole uma de cada vez: selecione a tabela indicada no comentário -> Nova medida.
+//
+// Três regras que valem para tudo aqui, todas vindas de docs/POWERBI-IMPORT.md §6:
+//
+//  1. `aluguel_pct_vendas` JÁ ESTÁ em pontos percentuais (8.17 = 8,17%). Nenhuma medida sobre ela
+//     leva formato de percentual, senão mostra "817%". Formato = número, 2 casas, e o "%" no título.
+//  2. `vendas_por_visitante` é a MÉDIA DAS RAZÕES POR LOJA, não a razão das médias. Não recrie com
+//     DIVIDE(SUM(vendas_m2), SUM(fluxo_mil)) — dá outro número, e o certo é o da coluna.
+//  3. Sem time intelligence. `serie_mensal` tem 12 linhas e nenhuma data real: o dado é de um único
+//     ciclo, não existe período anterior. SAMEPERIODLASTYEAR e afins devolvem vazio ou mentira.
+//
+// Toda medida com "premissa" no nome depende de `config/store_areas.json`, que é suposição e não
+// medida. O nome carrega o aviso de propósito: no painel de campos, quem arrasta lê o rótulo.
+
+
+// ═══════════════════════════════════════════════ tabela: fato_loja_mes — base
+
+Linhas = COUNTROWS ( fato_loja_mes )                    // conferência: 120
+
+Lojas = DISTINCTCOUNT ( fato_loja_mes[loja] )           // conferência: 10
+
+Vendas por m2 media = AVERAGE ( fato_loja_mes[vendas_m2] )        // R$ 1.804,73
+
+Vendas por m2 total = SUM ( fato_loja_mes[vendas_m2] )            // R$ 216.567,03
+
+Aluguel por m2 medio = AVERAGE ( fato_loja_mes[aluguel_m2] )
+
+Fluxo mil = SUM ( fato_loja_mes[fluxo_mil] )                      // 935,60
+
+// Média entre lojas, não agregada: é o estimador que o relatório cita.
+// Ver docs/CONTRATO-ISSUES.md #8(b) — o "≈8,5%" dos mandatos não reproduz por este caminho.
+Aluguel pct das vendas =
+AVERAGEX ( VALUES ( dim_loja[loja] ), CALCULATE ( MAX ( dim_loja[aluguel_pct_vendas] ) ) )   // 8,34
+
+
+// ═══════════════════════════════════════════════ premissa de área — R$/m² vira R$
+// Estas quatro são as ÚNICAS medidas em R$ absoluto. Todas as outras são R$/m², que é medida.
+
+ABL total m2 premissa = SUM ( dim_loja[area_m2] )                 // 1.680
+
+Receita do shopping RS premissa =
+SUMX ( fato_loja_mes, fato_loja_mes[aluguel_m2] * RELATED ( dim_loja[area_m2] ) )
+
+Faturamento das lojas RS premissa =
+SUMX ( fato_loja_mes, fato_loja_mes[vendas_m2] * RELATED ( dim_loja[area_m2] ) )
+
+// O que o shopping fica, como fração do que passa pelas lojas. Sai igual ao aluguel percentual
+// agregado — e é uma boa forma de mostrar que as duas "receitas" não são a mesma coisa.
+Repasse do shopping pct premissa =
+DIVIDE ( [Receita do shopping RS premissa], [Faturamento das lojas RS premissa] ) * 100
+
+
+// ═══════════════════════════════════════════════ tabela: serie_mensal — sazonalidade
+
+Indice de vendas = AVERAGE ( serie_mensal[indice_vendas] )
+
+Indice de fluxo = AVERAGE ( serie_mensal[indice_fluxo] )
+
+// O que vai no rótulo do gráfico: "Março −17,1%", "Dezembro +34,9%".
+Vendas vs media anual pct = ( [Indice de vendas] - 1 ) * 100
+
+Fluxo vs media anual pct = ( [Indice de fluxo] - 1 ) * 100
+
+// Vendas por visitante indexada pela média anual. REMOVEFILTERS devolve a base dos 12 meses mesmo
+// dentro de um visual filtrado por mês — sem ele, cada mês se divide por si e o índice vira 1,000.
+Vendas por visitante indice =
+DIVIDE (
+    AVERAGE ( serie_mensal[vendas_por_visitante] ),
+    CALCULATE ( AVERAGE ( serie_mensal[vendas_por_visitante] ), REMOVEFILTERS ( serie_mensal ) )
+)                                                       // Nov 0,970  Dez 0,962  Set 1,063
+
+// Para o texto dinâmico da página 1.
+Pior mes =
+VAR t = TOPN ( 1, ALL ( serie_mensal ), serie_mensal[indice_vendas], ASC )
+RETURN CONCATENATEX ( t, serie_mensal[mes_nome] )        // Março
+
+Melhor mes =
+VAR t = TOPN ( 1, ALL ( serie_mensal ), serie_mensal[indice_vendas], DESC )
+RETURN CONCATENATEX ( t, serie_mensal[mes_nome] )        // Dezembro
+
+
+// ═══════════════════════════════════════════════ tabela: correlacoes — página 2
+
+r = AVERAGE ( correlacoes[r] )
+
+// Título dinâmico do par de barras, para o estimador nunca ficar implícito.
+Titulo correlacoes =
+"Vendas x aluguel: r = "
+    & FORMAT ( CALCULATE ( [r], correlacoes[par] = "vendas ~ aluguel", correlacoes[estimador] = "agrupado" ), "0.00" )
+    & " entre lojas, mas "
+    & FORMAT ( CALCULATE ( [r], correlacoes[par] = "vendas ~ aluguel", correlacoes[estimador] = "dentro da loja" ), "0.00" )
+    & " dentro de cada loja"
+
+
+// ═══════════════════════════════════════════════ tabela: projecao — página 3
+
+Vendas observado = SUM ( projecao[vendas_m2_observado] )
+
+Vendas projetado = SUM ( projecao[vendas_m2_projetado] )
+
+Erro do ajuste pct =
+DIVIDE ( ABS ( [Vendas observado] - [Vendas projetado] ), [Vendas observado] ) * 100
+
+
+// ═══════════════════════════════════════════════ tabela: cenario_marco — página 3
+// A grade vem pronta de reports/insights.json (CH-2). Nenhum coeficiente é digitado em DAX:
+// a elasticidade mora num arquivo, e copiá-la para cá criaria uma segunda fonte que envelhece.
+
+Ganho de vendas pct = AVERAGE ( cenario_marco[ganho_vendas_pct] )
+
+Ganho RS por m2 = AVERAGE ( cenario_marco[ganho_rs_por_m2] )
+
+Vendas projetada no cenario = AVERAGE ( cenario_marco[vendas_m2_projetada] )
+
+// Frase que a página 3 imprime inteira, para a recomendação sair com número e com ressalva.
+Recomendacao marco =
+VAR lift  = SELECTEDVALUE ( cenario_marco[lift_fluxo_pct] )
+VAR ganho = [Ganho de vendas pct]
+VAR reais = [Ganho RS por m2]
+RETURN
+    "Campanha de baixa temporada em março: +" & FORMAT ( lift, "0" ) & "% de fluxo "
+        & "≈ +" & FORMAT ( ganho, "0.0" ) & "% de vendas, ou +R$ " & FORMAT ( reais, "0.00" )
+        & " por m² no mês. Leitura do modelo condicional, não ROI medido — não há verba de campanha nos dados."

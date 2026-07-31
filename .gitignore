@@ -1,0 +1,16 @@
+# Dado do empregador — NUNCA comitar. Entregue em repo privado, nao no publico.
+data/raw/
+# O .pbix EMBUTE os dados. Versao com dado real vai so na entrega privada.
+powerbi/*-real.pbix
+*.pbix.bak
+
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+.env.*
+!.env.example
+data/processed/*.csv
+reports/*.json
+!reports/.gitkeep

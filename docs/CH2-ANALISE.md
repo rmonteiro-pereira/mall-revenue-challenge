@@ -1,0 +1,165 @@
+# CH-2 — Análise, PCA e modelos
+
+**Fonte:** `data/processed/fato_loja_mes.csv` · **Gerado por:** `src/ch2/analise_md.py` a partir de `reports/`.
+
+Nenhum número deste documento foi digitado à mão. Todos vêm dos JSONs em `reports/`, regeneráveis com `python -m src.ch2.run_all` e conferíveis com `python -m src.ch2.verify`.
+
+## Resumo em cinco linhas
+
+1. O PCA pedido pelo requisito 3 responde à pergunta errada — e a leitura ingênua dele diz "suba o aluguel para vender mais". O PC1 agrupado (71% da variância) é **eixo de qualidade de loja**, não alavanca de vendas.
+2. Refazendo o mesmo PCA **dentro de cada loja**, o eixo vira vendas+fluxo: é a própria ferramenta exigida expondo a armadilha.
+3. Quem responde de fato é a regressão: **elasticidade vendas–fluxo de 0.93** (IC95% 0.89–0.97), praticamente unitária.
+4. O aluguel morre como alavanca por **três motivos independentes**.
+5. O achado que vira slide: **eventos trazem gente, não ticket** — novembro (0.970) e dezembro (0.962) têm vendas por visitante *abaixo* da média anual.
+
+## 1. O PCA que foi pedido, e por que ele não responde a pergunta
+
+O requisito 3 pede PCA "para determinar quais colunas mais aumentam as vendas". O problema é de altitude, não de execução: **PCA é decomposição de variância não supervisionada**. Ele ordena eixos por variância, não por efeito sobre as vendas. A pergunta é supervisionada e quase causal.
+
+Rodei os dois, e os dois juntos são o argumento.
+
+### PCA A — agrupado, exatamente o pedido
+
+| | PC1 | PC2 | PC3 |
+|---|---|---|---|
+| variância explicada | 71.0% | 25.4% | 3.6% |
+
+Cargas no PC1: **vendas_m2** 0.66, **aluguel_m2** 0.61, **fluxo_mil** 0.44.
+
+As três variáveis carregam no mesmo sentido. Interpretação correta: **eixo de qualidade de loja** — lojas caras vendem mais e recebem mais gente. Isso descreve **o que distingue uma loja da outra**, não o que aumentaria as vendas de uma loja. Lido como alavanca, dá a resposta invertida.
+
+### PCA B — within, sobre dados centrados por loja
+
+Mesmo algoritmo, agora depois de comparar cada loja com ela mesma.
+
+| escala | var. PC1 | vendas_m2 | aluguel_m2 | fluxo_mil |
+|---|---|---|---|---|
+| agrupada (PCA A) | 71.0% | 0.66 | 0.61 | 0.44 |
+| within, colunas reescaladas | 77.3% | 0.62 | 0.49 | 0.61 |
+| within, escala agrupada preservada | 94.5% | 0.64 | 0.07 | 0.77 |
+
+O fluxo sobe de 0.44 para 0.61 e empata com vendas: **eixo de co-movimento sazonal**. O aluguel cai de 0.61 para 0.49 — e preservando a escala agrupada desaba para 0.07.
+
+Essa sensibilidade à escala **é o achado**, não um detalhe técnico: o aluguel só permanece no eixo quando sua variação dentro da loja (σ 2.67) é artificialmente esticada até o tamanho da variação entre lojas (σ 26.57). Publicar só uma das escalas seria escolher a conclusão. As duas estão em `reports/pca.json`.
+
+## 2. A regressão que responde de fato
+
+`log_vendas ~ C(loja) + log_fluxo`
+
+- **elasticidade 0.9297** — IC95% [0.8923, 0.9671] (erro-padrão agrupado por loja (10 clusters)); clássico [0.8631, 0.9963]
+- R² dentro da amostra 0.9675, n = 120
+- correlação vendas~fluxo por loja nas 10: 0.92–0.97
+
+Elasticidade praticamente unitária: **+1% de fluxo, +0,93% de vendas/m² na mesma loja**. O efeito fixo de loja é o que torna isso legível numa frase — *compare cada loja com ela mesma*. As 10 correlações caem numa faixa estreita, então não é uma ou duas lojas puxando o ajuste.
+
+**Por que não usei modelo misto.** Com 10 grupos, dummies de efeito fixo não perdem nada para efeitos aleatórios, e a retração dos EA atrapalharia a leitura. FE é a altitude certa: transparente e explicável.
+
+**Por que FE de mês não entra junto com log(fluxo).** O fluxo é sinal sazonal do shopping — correlação mínima entre lojas 0.876. FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o coeficiente do fluxo passa a absorver desvio idiossincrático e sobe acima de 1. O modelo saturado ajusta melhor e informa pior. Medido: a elasticidade infla de 0.93 para **1.36** e o R² sobe para 0.994. **O modelo saturado ajusta melhor e informa pior** — vai para o model card como limitação, não para a manchete.
+
+## 3. Três motivos para matar o aluguel como alavanca
+
+**a) Proxy de qualidade de loja.** σ entre lojas 26.57 contra σ dentro da loja 2.67 — **9.9× mais variação entre lojas**, e 98.9% da variância total é entre lojas. É atributo de loja: identifica qual loja é, não o que ela poderia fazer diferente.
+
+**b) Causalidade inversa (aluguel percentual).** O aluguel roda entre 7.25% e 10.10% das vendas (média simples entre lojas 8.34%; agregado Σaluguel/Σvendas 8.16%). É **aluguel percentual**: o aluguel segue as vendas por contrato. Regredir vendas em aluguel aqui é regredir vendas numa fração das próprias vendas.
+
+**c) Artefato de calendário (reajuste contratual em julho).** O aluguel dá **um degrau único de +3.43% em julho** (H1 0.9831 → H2 1.0169) e fica plano dos dois lados. Como o segundo semestre também é o mais forte em vendas, o degrau **produz correlação sozinho** — e contamina até a correlação *dentro* da loja:
+
+| estimador | corr. vendas~aluguel |
+|---|---|
+| within (demeanado por loja) | 0.5427 |
+| within, removendo também a média do semestre | **0.0535** |
+
+Tirando o degrau, **o que restava da correlação era o calendário**.
+
+Os três são independentes: derrubar um não salva o argumento.
+
+## 4. Os dois modelos, e o que a validação sustenta
+
+Separados, nunca empilhados.
+
+| | incondicional (projeção) | condicional (cenário) |
+|---|---|---|
+| fórmula | `log_vendas ~ C(loja) + C(mes_num)` | `log_vendas ~ C(loja) + log_fluxo` |
+| R² dentro da amostra | 0.9633 | 0.9675 |
+| MAE% leave-one-store-out | 4.48% | 4.23% |
+| vs. gradient boosting | empate (GBM +0.010 p.p. de MAE) | linear ganha por 0.142 p.p. de MAE |
+
+**Baseline sem sazonalidade** (média geométrica anual da própria loja): 12.11% de MAE. O modelo sazonal ganha 7.64 p.p. — é quanto o perfil mensal realmente vale.
+
+**O nível é calibrado, não previsto.** A loja retida não tem efeito fixo estimado; o nível vem da média geométrica anual da própria loja. O LOSO mede a forma (perfil mensal ou resposta ao fluxo), nunca o nível.
+
+**Gradient boosting não ganha.** Com 120 linhas, um ciclo sazonal e relação praticamente log-linear, não há não-linearidade nem interação para o boosting encontrar. Manter o linear não é limitação, é a escolha que os dados sustentam — e o FE ainda explica numa frase: compare cada loja com ela mesma. Rodou sob o mesmo protocolo, mesmas dobras, mesma métrica — e cada estimador recebeu a codificação que lhe favorece, para a comparação não ser ganha no encoding.
+
+### O que NÃO é validável, e precisa estar escrito
+
+- **janela expansiva para o sazonal** — indefinida por construção. O efeito de novembro vem da única observação de novembro; treinando em janeiro–setembro não existe coeficiente de novembro para aplicar. Não é um resultado ruim, é um modelo que não pode ser escrito.
+- **fora do ano** — não há ano de holdout. Todo ajuste é dentro da amostra sobre um único ciclo sazonal.
+- **tendencia** — um ano não identifica tendência. Nenhum termo de tendência foi incluído, e a projeção anual repete o ano observado com o nível da loja.
+
+> efeitos de mês vêm de 1 observação por mês; a projeção anual é extrapolação estruturada, não previsão validada
+
+**Quanta informação um ano realmente tem.** A janela expansiva mostra a elasticidade saindo de 0.14 com 3 meses de treino e só se aproximando do valor de ano cheio a partir do mês 7. Quase toda a variação de fluxo que identifica o coeficiente está em novembro e dezembro — 120 linhas, muito menos informação independente do que parece.
+
+## 5. O achado que vira slide
+
+### Eventos trazem gente, não ticket
+
+| mês | evento | índice vendas | índice fluxo | **vendas/visitante** |
+|---|---|---|---|---|
+| Janeiro | Férias de verão | 0.829 | 0.928 | **0.892** |
+| Março | Sem evento especial | 0.829 | 0.793 | **1.043** |
+| Setembro | Setembro de compras | 1.093 | 1.029 | **1.063** |
+| Novembro | Black Friday | 1.226 | 1.258 | **0.970** |
+| Dezembro | Natal | 1.349 | 1.404 | **0.962** |
+
+Novembro e dezembro são os dois maiores meses do ano em vendas (+22.55% e +34.86%) e mesmo assim têm **vendas por visitante abaixo da média anual**. O pico vem do fluxo, não do ticket.
+
+**Por que este achado é sólido e "impacto do Natal" não é.** É razão de duas colunas observadas, sem suposição de identificação. Já 'impacto do Natal' não é identificável: os 12 eventos ocupam 12 meses distintos, então o efeito do Natal e o efeito de dezembro são o mesmo número e nenhum método os separa.
+
+*Estimador:* índice pela média das razões vendas/visitante por loja (cada loja pesa igual); a razão das médias está em perfil_mensal e muda só a 3ª casa.
+
+### Março, o mês endereçável
+
+Único mês sem evento no calendário e o mais fraco do ano junto com janeiro: vendas -17.1% e fluxo -20.7% contra a média anual. É o buraco que a operação pode atacar sem competir com um evento já existente.
+
+| lift de fluxo | ganho em vendas | vendas/m² projetada | ganho R$/m² |
+|---|---|---|---|
+| +5% | +4.64% | R$ 1565.37 | **+R$ 69.42** |
+| +10% | +9.27% | R$ 1634.56 | **+R$ 138.61** |
+| +15% | +13.88% | R$ 1703.52 | **+R$ 207.57** |
+| +20% | +18.47% | R$ 1772.28 | **+R$ 276.33** |
+
+> +10% de fluxo em março ≈ +9.3% de vendas, ou +R$ 138.61 por m² no mês, contra uma base de R$ 1495.95/m².
+
+**Ressalvas, que vão junto com o número:**
+
+- é uma leitura do modelo condicional, não um efeito de campanha medido — não há verba de campanha nos dados, então nada aqui estima ROI
+- converter R$/m² em R$ totais exige a área (GLA) de cada loja, que não está na base; por isso GLA encabeça a lista de dados que eu pediria
+- a elasticidade vem de variação sazonal do fluxo; supor que fluxo induzido por campanha gasta como fluxo sazonal é uma extrapolação, e o achado 'eventos trazem gente, não ticket' sugere que o ticket induzido tende a ser igual ou menor
+
+### O fluxo é sinal do shopping, não da loja
+
+Correlação de fluxo entre lojas: mínima 0.876, mediana 0.933, sobre 45 pares. As 10 lojas sobem e descem juntas no fluxo — correlação mínima 0.876 entre qualquer par. O fluxo é um sinal do shopping, não de cada loja. Consequência operacional: a alavanca de tráfego é do shopping, e é ela que sustenta o cenário de março. Consequência estatística: fluxo e mês são quase a mesma variável, e é por isso que os dois modelos ficam separados.
+
+## 6. Cuidado com o ajuste bom demais
+
+Os dados são sintéticos e quase determinísticos: `log_vendas ~ C(loja) + C(mes_num)` dá R² 0.963, e com fluxo no modelo saturado 0.994. **Nada disso é acurácia.** Todo ajuste é dentro da amostra, sobre um único ciclo sazonal liso. Não minerei resíduos — não há nada lá, σ do resíduo em log é 0.0629.
+
+O que é defensável são os erros fora da loja retida (4.48% e 4.23%), com o nível calibrado, e ainda assim dentro do mesmo ano.
+
+## Arquivos desta lane
+
+| arquivo | conteúdo |
+|---|---|
+| `reports/pca.json` | os dois PCAs + a escala preservada |
+| `reports/modelo_sazonal.json` | modelo incondicional, projeção |
+| `reports/modelo_elasticidade.json` | modelo condicional, cenário |
+| `reports/validacao.json` | LOSO, janela expansiva, comparação com GBM |
+| `reports/diagnostico_aluguel.json` | os três motivos |
+| `reports/insights.json` | perfil mensal, vendas/visitante, cenário de março |
+| `reports/model_card.json` · `docs/model_card.md` | o que pode e o que não pode ser afirmado |
+
+```
+python -m src.ch2.run_all    # regenera tudo
+python -m src.ch2.verify     # confere contra docs/CONTRATO.md
+```
