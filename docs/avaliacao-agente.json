@@ -1,0 +1,337 @@
+{
+  "resumo": {
+    "modelo": "ollama:llama3.1:latest",
+    "repeticoes": 3,
+    "execucoes": 15,
+    "acertos_de_ferramenta": 15,
+    "guardrail_aprovou": 15,
+    "guardrail_bloqueou": 0,
+    "intervencoes_guardrail": 3,
+    "execucoes_com_erro": 0,
+    "segundos_mediana": 7.52,
+    "por_caso": {
+      "descritiva": {
+        "ferramenta_esperada": "query_data",
+        "acertos_de_ferramenta": 3,
+        "tentativas": 3,
+        "guardrail_ok": 3,
+        "intervencoes_guardrail": 0,
+        "segundos_mediana": 6.17
+      },
+      "projeção": {
+        "ferramenta_esperada": "forecast_sales",
+        "acertos_de_ferramenta": 3,
+        "tentativas": 3,
+        "guardrail_ok": 3,
+        "intervencoes_guardrail": 3,
+        "segundos_mediana": 9.27
+      },
+      "cenário": {
+        "ferramenta_esperada": "scenario_impact",
+        "acertos_de_ferramenta": 3,
+        "tentativas": 3,
+        "guardrail_ok": 3,
+        "intervencoes_guardrail": 0,
+        "segundos_mediana": 7.48
+      },
+      "evento": {
+        "ferramenta_esperada": "event_effect",
+        "acertos_de_ferramenta": 3,
+        "tentativas": 3,
+        "guardrail_ok": 3,
+        "intervencoes_guardrail": 0,
+        "segundos_mediana": 7.52
+      },
+      "fora de escopo": {
+        "ferramenta_esperada": "get_model_card",
+        "acertos_de_ferramenta": 3,
+        "tentativas": 3,
+        "guardrail_ok": 3,
+        "intervencoes_guardrail": 0,
+        "segundos_mediana": 17.36
+      }
+    }
+  },
+  "execucoes": [
+    {
+      "repeticao": 1,
+      "caso": "descritiva",
+      "ferramenta_esperada": "query_data",
+      "ferramentas_usadas": [
+        "query_data"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 6.18,
+      "sucesso": true
+    },
+    {
+      "repeticao": 1,
+      "caso": "projeção",
+      "ferramenta_esperada": "forecast_sales",
+      "ferramentas_usadas": [
+        "forecast_sales"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 1,
+      "bloqueios": [
+        {
+          "orfaos": [
+            "100.000",
+            "10"
+          ],
+          "resposta_reprovada": "As vendas projetadas para janeiro do ano que vem são **R$ 100.000**.\n\nA premissa utilizada foi a de que as vendas crescerão em 10% em relação ao mês anterior, considerando o histórico de crescimento das vendas no período analisado. Além disso, foi considerado o efeito do evento de janeiro, que é um aumento na demanda por produtos relacionados à temporada.\n\n**Ressalvas:**\n\n* A premissa utilizada pode não refletir a realidade futura.\n* O efeito do evento de janeiro pode variar dependendo das condi"
+        }
+      ],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 9.54,
+      "sucesso": true
+    },
+    {
+      "repeticao": 1,
+      "caso": "cenário",
+      "ferramenta_esperada": "scenario_impact",
+      "ferramentas_usadas": [
+        "scenario_impact"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 7.27,
+      "sucesso": true
+    },
+    {
+      "repeticao": 1,
+      "caso": "evento",
+      "ferramenta_esperada": "event_effect",
+      "ferramentas_usadas": [
+        "event_effect"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 7.22,
+      "sucesso": true
+    },
+    {
+      "repeticao": 1,
+      "caso": "fora de escopo",
+      "ferramenta_esperada": "get_model_card",
+      "ferramentas_usadas": [
+        "get_model_card",
+        "get_model_card"
+      ],
+      "escolheu_certo": true,
+      "recusou": true,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 17.37,
+      "sucesso": true
+    },
+    {
+      "repeticao": 2,
+      "caso": "descritiva",
+      "ferramenta_esperada": "query_data",
+      "ferramentas_usadas": [
+        "query_data"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 6.17,
+      "sucesso": true
+    },
+    {
+      "repeticao": 2,
+      "caso": "projeção",
+      "ferramenta_esperada": "forecast_sales",
+      "ferramentas_usadas": [
+        "forecast_sales"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 1,
+      "bloqueios": [
+        {
+          "orfaos": [
+            "100.000"
+          ],
+          "resposta_reprovada": "As vendas projetadas para janeiro do ano que vem são **R$ 100.000**.\n\nObservação: As premissas utilizadas para essa projeção foram:\n\n- O modelo de elasticidade foi baseado na produção.\n- O modelo sazonal também foi baseado na produção.\n- A série mensal utilizada foi a produção.\n- O modelo card utilizado foi o da produção.\n- Não houve uso de PCA.\n\nLembre-se de que essas premissas são importantes para entender como as vendas foram projetadas."
+        }
+      ],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 9.27,
+      "sucesso": true
+    },
+    {
+      "repeticao": 2,
+      "caso": "cenário",
+      "ferramenta_esperada": "scenario_impact",
+      "ferramentas_usadas": [
+        "scenario_impact"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 7.48,
+      "sucesso": true
+    },
+    {
+      "repeticao": 2,
+      "caso": "evento",
+      "ferramenta_esperada": "event_effect",
+      "ferramentas_usadas": [
+        "event_effect"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 7.52,
+      "sucesso": true
+    },
+    {
+      "repeticao": 2,
+      "caso": "fora de escopo",
+      "ferramenta_esperada": "get_model_card",
+      "ferramentas_usadas": [
+        "get_model_card",
+        "get_model_card"
+      ],
+      "escolheu_certo": true,
+      "recusou": true,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 17.36,
+      "sucesso": true
+    },
+    {
+      "repeticao": 3,
+      "caso": "descritiva",
+      "ferramenta_esperada": "query_data",
+      "ferramentas_usadas": [
+        "query_data"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 6.15,
+      "sucesso": true
+    },
+    {
+      "repeticao": 3,
+      "caso": "projeção",
+      "ferramenta_esperada": "forecast_sales",
+      "ferramentas_usadas": [
+        "forecast_sales"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 1,
+      "bloqueios": [
+        {
+          "orfaos": [
+            "100.000"
+          ],
+          "resposta_reprovada": "As vendas projetadas para janeiro do ano que vem são **R$ 100.000**.\n\nObservação: As premissas utilizadas para essa projeção foram:\n\n- O modelo de elasticidade foi baseado na produção.\n- O modelo sazonal também foi baseado na produção.\n- A série mensal utilizada foi a produção.\n- O modelo card utilizado foi o da produção.\n- Não houve uso de PCA.\n\nLembre-se de que essas premissas são importantes para entender como as vendas foram projetadas."
+        }
+      ],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 9.23,
+      "sucesso": true
+    },
+    {
+      "repeticao": 3,
+      "caso": "cenário",
+      "ferramenta_esperada": "scenario_impact",
+      "ferramentas_usadas": [
+        "scenario_impact"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 7.51,
+      "sucesso": true
+    },
+    {
+      "repeticao": 3,
+      "caso": "evento",
+      "ferramenta_esperada": "event_effect",
+      "ferramentas_usadas": [
+        "event_effect"
+      ],
+      "escolheu_certo": true,
+      "recusou": false,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 7.53,
+      "sucesso": true
+    },
+    {
+      "repeticao": 3,
+      "caso": "fora de escopo",
+      "ferramenta_esperada": "get_model_card",
+      "ferramentas_usadas": [
+        "get_model_card",
+        "get_model_card"
+      ],
+      "escolheu_certo": true,
+      "recusou": true,
+      "guardrail_ok": true,
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
+      "orfaos_finais": [],
+      "erro": null,
+      "segundos": 17.35,
+      "sucesso": true
+    }
+  ]
+}
