@@ -52,9 +52,10 @@ arquivo foi aberto"*, não *"de onde vieram estes números"* — e é por isso q
 {
   "rotulo": "empregador",
   "nota": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos.",
-  "arquivo_origem": "data/raw/base_shopping.csv",
+  "caminho": "data/raw/base_shopping.csv",
   "sha256": "b6510f5c...",
   "linhas": 120,
+  "lojas": 10,
   "gerado_em": "2026-07-31T22:30:26+00:00",
   "aviso": "..."
 }
@@ -64,9 +65,10 @@ arquivo foi aberto"*, não *"de onde vieram estes números"* — e é por isso q
 |---|---|
 | `rotulo` | `empregador` ou `sintetico`. **É o discriminador** — é este que se propaga. |
 | `nota` | frase pronta para impressão, já redigida. Imprima literal, não redigite. |
-| `arquivo_origem` | caminho relativo à raiz do repo. Nunca absoluto. |
+| `caminho` | caminho relativo à raiz do repo. Nunca absoluto. |
 | `sha256` | hash do arquivo lido. Distingue duas execuções sobre sintéticos diferentes. |
-| `linhas` | linhas lidas da origem. |
+| `linhas` | linhas lidas da origem. Checagem barata de que a base é a esperada. |
+| `lojas` | lojas distintas na origem. Idem. |
 | `gerado_em` | informativo. **Não propague** — mudaria todo artefato a cada execução. |
 
 ### Como consumir
@@ -83,7 +85,27 @@ arquivo não existe carimbaria uma afirmação de origem não merecida num entre
 falha que este arquivo existe para impedir.
 
 - **CH-2:** use `rotulo` como `fonte_dos_dados` em `reports/*.json`, no lugar do caminho intermediário.
-- **CH-4:** imprima `nota` no cabeçalho do relatório, no rodapé do slide e no dashboard.
+- **CH-4:** para qualquer coisa renderizada, prefira o `uma_linha()` da CH-2 a este `nota` — ver abaixo.
+
+### Os nomes das chaves são carregantes
+
+`src/ch2/proveniencia.py` lê este arquivo aceitando um conjunto fixo de grafias por campo. O campo
+de caminho é lido de `("caminho", "caminho_origem", "origem", "arquivo", "path", "source")`.
+
+A primeira versão deste arquivo chamava esse campo de `arquivo_origem`, que **não está nessa lista**.
+Nada quebrava: `rotulo` e `sha256` resolviam normalmente e o caminho de origem simplesmente sumia
+de todo `reports/*.json`, sem erro em lugar nenhum. Hoje o campo se chama `caminho` — a grafia que
+o `MANDATE-CH1-FONTE.md` especifica e que os próprios testes da CH-2 usam.
+
+`tests/test_provenance_interop.py` lê as tuplas de grafias direto do módulo da CH-2 e falha se
+alguma delas deixar de casar. Se aquela tupla mudar, o teste quebra em vez de o campo sumir calado.
+
+### Uma frase, não duas
+
+A CH-2 expõe `uma_linha()`, que compõe a frase de origem a partir dos rótulos dela. O `nota` daqui é
+a mesma frase, escrita de forma independente. Para **qualquer artefato renderizado** — cabeçalho do
+relatório, rodapé do slide, dashboard — use o `uma_linha()` da CH-2, para haver uma fonte só e as
+duas não divergirem com o tempo. O `nota` é para quem abre o `_fonte.json` direto.
 
 ---
 

@@ -63,7 +63,10 @@ analysis:
 report:
 	$(UV) python -m src.ch4 build
 
-eda:
+# Depende de `pipeline` porque a primeira celula le data/processed/_fonte.json.
+# Sem isso, `make eda` sobre um build velho falha com KeyError no meio da
+# execucao do notebook, apontando para o leitor em vez de para o build defasado.
+eda: pipeline
 	$(UV) python notebooks/build_eda.py
 	$(UV) jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 

@@ -84,7 +84,7 @@ serie = pd.read_csv(PROCESSED_DIR / "serie_mensal.csv")
 # Every number below inherits this label. Stated up front so no reader has to
 # guess which of the two datasets produced the figures they are looking at.
 origem = read_provenance()
-print(f"FONTE DOS NUMEROS: {origem['rotulo']}  ({origem['arquivo_origem']})")
+print(f"FONTE DOS NUMEROS: {origem['rotulo']}  ({origem['caminho']})")
 print(f"sha256 {origem['sha256'][:16]}...  |  {origem['linhas']} linhas")
 print(origem["nota"])
 print()
