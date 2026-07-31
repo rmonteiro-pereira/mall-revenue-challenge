@@ -19,7 +19,7 @@ Table.TransformColumnTypes(Fonte, {{"vendas_m2", type number}})   // <- sem cult
 ```
 
 Sem o terceiro argumento, o Power Query usa a cultura da sessão. Em pt-BR o `.` é **separador de
-milhar**, então `1422.38` é lido como `142238`.
+milhar**, então um valor como `1234.56` é lido como `123456`.
 
 Não dá erro. Não fica em branco. Não aparece triângulo amarelo. A coluna inteira erra por **100×** e
 o gráfico continua com uma aparência perfeitamente plausível — só que "vendas por m²" passa a estar

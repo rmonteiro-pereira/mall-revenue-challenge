@@ -8,26 +8,39 @@
 
 UV := uv run --no-sync
 
-.PHONY: all setup pipeline synthetic eda verify check clean-notebook help
+.PHONY: all setup pipeline pipeline-real synthetic eda verify analysis report check clean-notebook help
 
 help:
 	@echo "make setup      - cria o ambiente (uma vez)"
-	@echo "make all        - pipeline + verificacao + EDA executada"
-	@echo "make pipeline   - le data/raw/ e escreve os 3 CSVs do contrato"
+	@echo "make all        - pipeline + verificacao + EDA executada (roda em qualquer maquina)"
+	@echo "make pipeline   - dado real se data/raw/ existir, senao o sintetico"
+	@echo "make pipeline-real - exige data/raw/; falha se nao houver"
 	@echo "make synthetic  - gera o dado sintetico e roda o pipeline em cima dele"
 	@echo "make verify     - re-deriva os 36 fatos de docs/CONTRATO.md"
+	@echo "make analysis   - PCA + modelos -> reports/*.json (o agente depende disto)"
+	@echo "make report     - relatorio, slide e dashboard web a partir dos templates"
 	@echo "make eda        - constroi e executa notebooks/eda.ipynb"
 	@echo "make check      - pipeline + verify, sem notebook (rapido)"
 	@echo "make clean-notebook - limpa as saidas do notebook (antes de commit publico)"
 
-all: pipeline verify eda
+# `analysis` entra antes de `eda` de proposito: reports/*.json e gitignored, entao
+# num clone limpo ele nao existe, e sem ele o agente cai nas fixtures e anuncia que
+# os numeros NAO sao medicoes do shopping. A demo rodava assim ate isto ser
+# encontrado clonando o repo do zero. Ver docs/CONTRATO-ISSUES.md.
+all: pipeline verify analysis eda report
 
 setup:
-	uv sync --extra analysis
+	uv sync --all-extras
 
-# Dado do empregador -> os 3 CSVs do contrato.
+# Escolhe a fonte sozinho e diz em voz alta qual usou: dado do empregador se
+# data/raw/ existir, senao o substituto sintetico. É isso que faz `make all`
+# funcionar num clone limpo, onde data/raw/ nunca existe.
 pipeline:
-	$(UV) python -m src.pipeline
+	$(UV) python -m src.pipeline --source auto
+
+# Para quando rodar sobre o sintetico por engano seria pior que falhar.
+pipeline-real:
+	$(UV) python -m src.pipeline --source raw
 
 # Dado sintetico -> os mesmos 3 CSVs. É assim que o repo público roda.
 synthetic:
@@ -37,6 +50,18 @@ synthetic:
 # Re-deriva cada numero de docs/CONTRATO.md. Falha visivel se algo divergir.
 verify:
 	$(UV) python -m src.eda.verify_contract_facts
+
+# PCA agrupado + within, os dois modelos, validacao e model card -> reports/*.json.
+# O agente le exatamente estes arquivos; sem eles ele usa fixtures.
+analysis:
+	$(UV) python -m src.ch2.run_all
+
+# Relatorio, slide, dashboard web e BUILD.md, renderizados dos templates a partir de
+# data/processed/ e reports/. Os renders NAO sao versionados: contem numeros do
+# empregador, e a CH-4 os destrackeou de proposito. Sao gerados, e o render RECUSA
+# qualquer numero sem arquivo de origem - a regra do contrato virou verificacao.
+report:
+	$(UV) python -m src.ch4 build
 
 eda:
 	$(UV) python notebooks/build_eda.py

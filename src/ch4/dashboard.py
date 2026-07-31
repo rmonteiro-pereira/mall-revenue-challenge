@@ -169,6 +169,28 @@ def valores_esperados(livro: Livro) -> str:
     return "\n".join(partes)
 
 
+def escrever_valores_esperados(livro: Livro) -> str:
+    """Write the check-list as a file instead of leaving the numbers typed inside BUILD.md.
+
+    Two reasons, and both bit us. A number copied into a guide drifts the moment CH-1 regenerates
+    the CSVs, and nothing catches it. And BUILD.md is committed, so real figures pasted there leak
+    exactly what `data/processed/*.csv` is gitignored to protect — the same mistake as committing
+    the rendered report. Generated here, gitignored, rebuilt by the command the guide already tells
+    you to run.
+    """
+    destino = REPO_ROOT / "powerbi" / "VALORES-ESPERADOS.md"
+    destino.write_text(
+        "# Valores esperados no dashboard\n\n"
+        "**Gerado** por `python -m src.ch4 dashboard` a partir de `data/processed/`, `reports/` e\n"
+        "`config/store_areas.json`. Não editar à mão e não commitar: os números saem da base real.\n\n"
+        "Confira cada linha contra o `.pbix` montado. Qualquer valor 100× maior é a armadilha de\n"
+        "cultura de `docs/POWERBI-IMPORT.md` §1; texto com `Ã` é a de encoding.\n"
+        "```\n" + valores_esperados(livro).strip() + "\n```\n",
+        encoding="utf-8",
+    )
+    return "powerbi/VALORES-ESPERADOS.md"
+
+
 def main(livro: Livro | None = None) -> int:
     livro = livro or Livro()
     print("Tabelas de apoio geradas:")
@@ -177,6 +199,8 @@ def main(livro: Livro | None = None) -> int:
             print(f"  [ok] {gerador(livro)}")
         except FonteAusente as exc:
             print(f"  [--] {gerador.__name__}: {exc}")
+
+    print(f"  [ok] {escrever_valores_esperados(livro)}")
 
     print("\nValores esperados no dashboard — confira cada um contra o arquivo montado.")
     print("Se algum não bater, a causa provável está em docs/POWERBI-IMPORT.md §1.")

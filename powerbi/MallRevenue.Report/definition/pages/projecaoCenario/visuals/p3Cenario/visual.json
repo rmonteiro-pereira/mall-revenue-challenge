@@ -1,0 +1,76 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "p3Cenario",
+  "position": {
+    "x": 648,
+    "y": 154,
+    "width": 400,
+    "height": 330,
+    "z": 0
+  },
+  "visual": {
+    "visualType": "columnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "cenario_marco"
+                    }
+                  },
+                  "Property": "lift_fluxo_pct"
+                }
+              },
+              "queryRef": "cenario_marco.lift_fluxo_pct",
+              "nativeQueryRef": "lift_fluxo_pct"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "cenario_marco"
+                    }
+                  },
+                  "Property": "Ganho RS por m2"
+                }
+              },
+              "queryRef": "cenario_marco.Ganho RS por m2",
+              "nativeQueryRef": "Ganho RS por m2"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Campanha em março: ganho em R$/m² por aumento de fluxo'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
