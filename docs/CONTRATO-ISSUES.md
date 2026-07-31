@@ -590,15 +590,32 @@ está no repositório, que é a do empregador, porque é a única outra. Nada di
 qual flag foi passada. Implementado em `src/ch4/sources.py::detectar_fonte`, e testado nos dois
 sentidos (com processados reais e com processados reconstruídos do sintético).
 
-**O que eu pediria à CH-1** — a correção durável, que não precisa de detecção: que o pipeline grave
-um manifesto ao lado dos CSVs, por exemplo `data/processed/_manifest.json`:
+**A correção durável, combinada em `docs/PROVENIENCIA-PENDENTE.md`.** A CH-1 grava
+`data/processed/_fonte.json` com o caminho de origem, o rótulo (`empregador` ou `sintetico`) e o
+hash; a CH-2 propaga o mesmo rótulo para `fonte_dos_dados` nos seus JSONs, no lugar do caminho
+intermediário — que é idêntico nas duas execuções e por isso não distinguia nada.
 
-```json
-{"fonte": "raw|synthetic", "arquivo": "data/raw/base_shopping.csv", "linhas": 120}
-```
+**A CH-4 já consome as três, nesta ordem de autoridade** (`src/ch4/sources.py::detectar_fonte`):
 
-Com isso a procedência passa a ser lida de um campo em vez de inferida por comparação, e as quatro
-lanes podem citá-la sem cada uma reimplementar a detecção. A da CH-4 continua funcionando como
-fallback se o manifesto não existir.
+| ordem | fonte | estado |
+|---|---|---|
+| 1ª | `data/processed/_fonte.json` (CH-1) | lido assim que existir |
+| 2ª | `fonte_dos_dados` dos JSONs da CH-2, quando virar rótulo | lido assim que existir |
+| 3ª | comparação contra o sintético versionado (CH-4) | **funcionando hoje** |
 
-**Não mudei nada da CH-1** — o pipeline é dela, e o `pyproject.toml` também.
+Ou seja: **a linha de procedência já está correta nos entregáveis agora**, e passa a ser lida de um
+campo — em vez de inferida — no dia em que vocês entregarem, sem ninguém precisar voltar aqui.
+
+**CH-1, dois detalhes para você não precisar combinar comigo:**
+
+1. **O nome da chave não importa.** Eu aceito o rótulo em qualquer chave do JSON — `rotulo`,
+   `label`, `fonte`, o que preferir. O que está fixado são os **valores**: `empregador` e
+   `sintetico` (com ou sem acento, maiúsculas indiferentes). Isso é de propósito: o acordo fixou os
+   rótulos, não o esquema.
+2. **Manifesto ilegível não quebra nada.** JSON inválido ou arquivo truncado cai no fallback de
+   comparação em vez de derrubar o build — testado.
+
+Testado nos cinco casos: rótulo `empregador`, rótulo `sintetico`, chave alternativa, JSON inválido,
+e ausência do arquivo. Mais os dois do rótulo da CH-2.
+
+**Não mudei nada da CH-1 nem da CH-2** — o pipeline é dela, os JSONs são da outra.

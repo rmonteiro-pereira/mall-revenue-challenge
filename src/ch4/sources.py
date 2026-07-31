@@ -85,6 +85,33 @@ def read_json(key: str) -> dict:
 
 RAW = "data/raw/base_shopping.csv"
 SINTETICO = "data/synthetic/base_shopping_synthetic.csv"
+MANIFESTO = "data/processed/_fonte.json"
+
+# Rótulos combinados em docs/PROVENIENCIA-PENDENTE.md: a CH-1 grava um destes no manifesto e a
+# CH-2 propaga o mesmo valor para `fonte_dos_dados` nos seus JSONs.
+ROTULOS = {"empregador": "real", "sintetico": "sintetico", "sintético": "sintetico"}
+
+
+def _rotulo_do_manifesto() -> tuple[str, str] | None:
+    """Read CH-1's provenance manifest, if it exists.
+
+    The field names are not frozen yet — the agreement fixes the *labels* (`empregador`,
+    `sintetico`), not the key that carries them. So any string value in the file that is one of the
+    agreed labels counts. Being tolerant here means CH-4 keeps working whether CH-1 calls the key
+    `rotulo`, `label` or `fonte`, and the day the manifest lands nobody has to come back and edit
+    this lane.
+    """
+    caminho = REPO_ROOT / MANIFESTO
+    if not caminho.exists():
+        return None
+    try:
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+    for chave, valor in (dados.items() if isinstance(dados, dict) else []):
+        if isinstance(valor, str) and valor.strip().lower() in ROTULOS:
+            return ROTULOS[valor.strip().lower()], f"`{MANIFESTO}` (campo `{chave}`, escrito pela CH-1)"
+    return None
 
 
 def _impressao_digital(caminho: Path, sep: str, coluna: int) -> list[float] | None:
@@ -106,14 +133,58 @@ def detectar_fonte() -> tuple[str, str]:
     reading*. The published artifacts were computed on the employer's base; a public clone has only
     the synthetic substitute, because `data/raw/` is not versioned.
 
-    Detection instead of a flag: the synthetic base **is** versioned, so it can be compared against
-    what the pipeline produced. If the processed numbers match it, the run was synthetic. If they do
-    not, they came from a base that is not in this repository — which is the employer's, since that
-    is the only other one. Nothing here depends on remembering which flag was passed.
+    Three sources of truth, in order of authority:
+
+    1. **CH-1's manifest** (`data/processed/_fonte.json`). The pipeline already picks the source and
+       says so out loud; the manifest is that choice written down. Authoritative when present.
+    2. **CH-2's label**, once `fonte_dos_dados` carries `empregador`/`sintetico` instead of the
+       intermediate path — the path is the same either way, which is exactly why it did not work.
+    3. **Comparison**, which needs nobody: the synthetic base *is* versioned, so it can be compared
+       against what the pipeline produced. Matches it, the run was synthetic; does not, the numbers
+       came from a base absent from this repository, which is the employer's since that is the only
+       other one.
+
+    Written so the label upgrades on its own the day CH-1 and CH-2 land their parts — nothing here
+    needs a second pass, and the artifact is correct in the meantime.
     """
+    manifesto = _rotulo_do_manifesto()
+    origem_do_rotulo = manifesto[1] if manifesto else None
+
+    if origem_do_rotulo is None:
+        # A CH-2 propaga o mesmo rótulo para os seus JSONs; se já veio, vale como segunda autoridade.
+        for chave in ("insights", "elasticidade", "sazonal"):
+            caminho = REPO_ROOT / SOURCES[chave].path
+            if not caminho.exists():
+                continue
+            try:
+                valor = json.loads(caminho.read_text(encoding="utf-8")).get("fonte_dos_dados")
+            except (json.JSONDecodeError, OSError):
+                continue
+            if isinstance(valor, str) and valor.strip().lower() in ROTULOS:
+                manifesto = (ROTULOS[valor.strip().lower()], f"`{SOURCES[chave].path}` (rótulo da CH-2)")
+                origem_do_rotulo = manifesto[1]
+                break
+
     processado = _impressao_digital(REPO_ROOT / SOURCES["fato"].path, ",", 4)
-    if processado is None:
+    if processado is None and manifesto is None:
         return "ausente", "Os dados processados ainda não existem; rode o pipeline da CH-1."
+
+    if manifesto is not None:
+        chave = manifesto[0]
+        if chave == "sintetico":
+            return chave, (
+                "Números apurados sobre o **substituto sintético versionado** "
+                f"(`{SINTETICO}`), conforme {origem_do_rotulo}. É o que uma reprodução pública roda: "
+                "as conclusões são as mesmas, mas **os valores não são idênticos** aos da entrega "
+                "feita sobre a base do empregador."
+            )
+        return chave, (
+            "Números apurados sobre a **base fornecida pelo empregador**, conforme "
+            f"{origem_do_rotulo}. Ela **não é versionada** por confidencialidade; uma reprodução "
+            f"pública roda sobre o substituto sintético (`{SINTETICO}`) e produz **valores próximos, "
+            "não idênticos** — mesma estrutura, mesmas conclusões, outros dígitos. Se você "
+            "reproduziu e obteve outro número, é isto, e não um erro."
+        )
 
     if _impressao_digital(REPO_ROOT / SINTETICO, ";", 2) == processado:
         return "sintetico", (
