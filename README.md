@@ -132,7 +132,7 @@ Windows em pt-BR. Vírgula como separador e ponto decimal **não** resolvem sozi
 metade. Confirmado, não suposto:
 
 - O passo que corrompe é `Table.TransformColumnTypes` **sem argumento de cultura**: em pt-BR o `.`
-  é separador de milhar, então `1422.38` vira `142238`. Sem erro, sem aviso — a coluna inteira erra
+  é separador de milhar, então um `1234.56` vira `123456`. Sem erro, sem aviso — a coluna inteira erra
   por 100× e o gráfico continua com cara normal.
 - Independente disso, `Csv.Document` sem `Encoding` assume 1252: `Calçados Prime` vira
   `CalÃ§ados Prime`, **o relacionamento com `dim_loja` deixa de casar** e os visuais ficam vazios.
