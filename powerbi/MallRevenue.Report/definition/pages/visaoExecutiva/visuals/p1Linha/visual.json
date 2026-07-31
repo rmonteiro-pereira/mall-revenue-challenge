@@ -1,0 +1,90 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "p1Linha",
+  "position": {
+    "x": 16,
+    "y": 220,
+    "width": 1248,
+    "height": 300,
+    "z": 0
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "serie_mensal"
+                    }
+                  },
+                  "Property": "mes_nome"
+                }
+              },
+              "queryRef": "serie_mensal.mes_nome",
+              "nativeQueryRef": "mes_nome"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "serie_mensal"
+                    }
+                  },
+                  "Property": "Indice de vendas"
+                }
+              },
+              "queryRef": "serie_mensal.Indice de vendas",
+              "nativeQueryRef": "Indice de vendas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "serie_mensal"
+                    }
+                  },
+                  "Property": "Indice de fluxo"
+                }
+              },
+              "queryRef": "serie_mensal.Indice de fluxo",
+              "nativeQueryRef": "Indice de fluxo"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Índice mensal — 1,0 é a média do ano. Março é o vale, e é o único mês sem evento.'"
+                }
+              }
+            },
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

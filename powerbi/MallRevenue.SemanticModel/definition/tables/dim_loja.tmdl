@@ -1,0 +1,90 @@
+/// Atributos por loja (CH-1), com a área suposta (CH-4) juntada na própria consulta.
+/// A junção acontece aqui, e não como segunda tabela ligada a fato_loja_mes, porque dois
+/// relacionamentos 1-* na mesma coluna forçam um deles a ficar inativo e RELATED() passaria a
+/// devolver o caminho errado em silêncio. Com a junção há um caminho só.
+table dim_loja
+
+	column loja
+		dataType: string
+		summarizeBy: none
+		sourceColumn: loja
+
+	column aluguel_m2_medio
+		dataType: double
+		summarizeBy: none
+		sourceColumn: aluguel_m2_medio
+		formatString: \R\$ #,##0.00
+
+	column vendas_m2_media
+		dataType: double
+		summarizeBy: none
+		sourceColumn: vendas_m2_media
+		formatString: \R\$ #,##0.00
+
+	column fluxo_mil_medio
+		dataType: double
+		summarizeBy: none
+		sourceColumn: fluxo_mil_medio
+		formatString: #,##0.00
+
+	/// JÁ ESTÁ em pontos percentuais: 8.17 significa 8,17%. NÃO aplicar formato de percentual,
+	/// ou o visual mostra "817%". Ver docs/CONTRATO-ISSUES.md #6.
+	column aluguel_pct_vendas
+		dataType: double
+		summarizeBy: none
+		sourceColumn: aluguel_pct_vendas
+		formatString: #,##0.00
+
+	/// Premissa, não medida. Vem de config/store_areas.json.
+	column area_m2
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: area_m2
+		formatString: #,##0
+
+	column segmento
+		dataType: string
+		summarizeBy: none
+		sourceColumn: segmento
+
+	/// Média entre lojas — cada loja pesa igual. É o estimador que o relatório cita.
+	/// O "≈8,5%" dos mandatos só aparece ponderando pela área suposta; ver CONTRATO-ISSUES #8(b).
+	measure 'Aluguel pct das vendas' = AVERAGEX ( VALUES ( dim_loja[loja] ), CALCULATE ( MAX ( dim_loja[aluguel_pct_vendas] ) ) )
+		formatString: #,##0.00
+
+	measure 'ABL total m2 premissa' = SUM ( dim_loja[area_m2] )
+		formatString: #,##0
+		displayFolder: Premissa de área
+
+	partition dim_loja = m
+		mode: import
+		source =
+			let
+				Caminho = PastaDados & "\data\processed\dim_loja.csv",
+				Fonte = Csv.Document(
+					File.Contents(Caminho),
+					[Delimiter = ",", Columns = 5, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				// "en-US" fixa a cultura da conversão. Sem isso, num Windows pt-BR o ponto decimal
+				// vira separador de milhar e a coluna inteira erra por 100×, sem aviso.
+				Tipado = Table.TransformColumnTypes(
+					Cabecalho,
+					{
+						{"loja", type text},
+						{"aluguel_m2_medio", type number},
+						{"vendas_m2_media", type number},
+						{"fluxo_mil_medio", type number},
+						{"aluguel_pct_vendas", type number}
+					},
+					"en-US"
+				),
+				ComArea = Table.NestedJoin(Tipado, {"loja"}, premissa_area, {"loja"}, "area", JoinKind.LeftOuter),
+				Expandido = Table.ExpandTableColumn(ComArea, "area", {"area_m2", "segmento"}, {"area_m2", "segmento"}),
+				// Se a premissa de área não cobrir alguma loja, a junção devolve nulo e a receita em
+				// R$ some sem avisar. Melhor falhar aqui do que publicar um total menor do que deveria.
+				Conferido = if List.AnyTrue(List.Transform(Expandido[area_m2], each _ = null))
+					then error "config/store_areas.json nao cobre todas as lojas de dim_loja.csv"
+					else Expandido
+			in
+				Conferido

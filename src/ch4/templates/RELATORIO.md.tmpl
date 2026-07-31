@@ -200,7 +200,7 @@ correta (seção 2.1).
 
 **Por que os dois não entram juntos.** Fluxo e mês são parcialmente confundidos: o fluxo é um sinal
 do shopping inteiro, não de cada loja. Colocar FE de mês junto com log(fluxo) infla a elasticidade
-para cerca de 1,36, porque o coeficiente deixa de ler o nível do fluxo e passa a ler desvio
+para cerca de {{elasticidade_com_fe_mes}}, porque o coeficiente deixa de ler o nível do fluxo e passa a ler desvio
 idiossincrático. Isso é limitação documentada, não manchete.
 
 **O que foi validado, e o que não foi.** Sob *{{loso_metodo}}* — o modelo ajusta sem ver uma loja e
@@ -232,7 +232,7 @@ A tabela mais importante do relatório.
 | **Efeito causal do aluguel** | Os três motivos da seção 2.2: proxy de qualidade, causalidade inversa por aluguel percentual, e degrau contratual de julho. | Variação de aluguel exógena ao desempenho |
 | **Acurácia de previsão fora da amostra** | Um único ciclo sazonal, sem ano de holdout. Todo R² é dentro da amostra. | Um segundo ano inteiro como holdout |
 | **Previsão validada para nov/dez treinando no começo do ano** | Os efeitos de mês vêm de uma observação. Treinando em jan–set não existe coeficiente de novembro para aplicar. | 2+ anos, ou granularidade semanal |
-| **Efeito do fluxo separado do efeito de mês** | Parcialmente confundidos. Empilhados, a elasticidade infla de {{elasticidade}} para ~1,36. | Fluxo de entrada do shopping separado do fluxo de loja |
+| **Efeito do fluxo separado do efeito de mês** | Parcialmente confundidos. Empilhados, a elasticidade infla de {{elasticidade}} para ~{{elasticidade_com_fe_mes}}. | Fluxo de entrada do shopping separado do fluxo de loja |
 | **Tendência de crescimento** | Um ano não identifica tendência. | 2+ anos |
 | **ROI de campanha** | Não há verba de campanha na base. O cenário de março diz *se o fluxo subir X, as vendas sobem Y* — não quanto custa fazer o fluxo subir. | Verba de campanha por mês e canal |
 | **Receita total em R$ como medida** | A base traz R$/m², não a área. Os R$ da seção 4 são a premissa de `config/store_areas.json` multiplicada pelos dados. | Área (GLA) por loja |

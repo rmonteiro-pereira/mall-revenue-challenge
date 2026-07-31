@@ -20,6 +20,11 @@ from .sources import REPO_ROOT, FonteAusente, status
 ALVOS = [
     ("templates/RELATORIO.md.tmpl", "reports/RELATORIO.md"),
     ("templates/slide.html.tmpl", "slides/slide.html"),
+    # O guia do Power BI também é renderizado: ele cita números que vão para dentro de caixas de
+    # texto do dashboard, e um guia com número digitado à mão envelhece calado no dia em que a CH-1
+    # regerar os CSVs.
+    ("templates/BUILD.md.tmpl", "powerbi/BUILD.md"),
+    ("templates/dashboard.html.tmpl", "dashboard/index.html"),
 ]
 TEMPLATES = REPO_ROOT / "src" / "ch4"
 
