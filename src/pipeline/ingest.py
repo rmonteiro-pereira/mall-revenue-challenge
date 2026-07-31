@@ -28,10 +28,10 @@ def read_raw(path: Path) -> pd.DataFrame:
         raise IngestError(
             f"source file not found: {path}\n"
             "data/raw/ is employer data and is gitignored on purpose - it is not "
-            "in the repo. Either place base_shopping.csv there, or run the "
-            "pipeline over synthetic data:\n"
-            "    uv run python -m src.pipeline.generate_synthetic\n"
-            "    uv run python -m src.pipeline --source synthetic"
+            "in the repo. Either place base_shopping.csv there, or run over the "
+            "synthetic stand-in:\n"
+            "    uv run --no-sync python -m src.pipeline --source synthetic\n"
+            "(--source auto, the default, already falls back to synthetic by itself)"
         )
 
     df = pd.read_csv(

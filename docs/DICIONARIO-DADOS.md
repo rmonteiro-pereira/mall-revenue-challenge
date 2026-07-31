@@ -23,9 +23,13 @@ transcrição fiel de `data/raw/base_shopping.csv` — nenhum arredondamento, ne
 | `mes_num` | inteiro | 1–12 | Número do mês. **É a chave de ordenação.** |
 | `mes_nome` | texto | — | Nome do mês em português. Apresentação apenas. |
 | `evento` | texto | — | Rótulo de evento/feriado do mês. **Função determinística de `mes_num`** — ver a nota de confundimento. |
-| `vendas_m2` | decimal | R$ / m² / mês | Vendas por metro quadrado. Faixa: 926,61 a 3.796,05. |
-| `aluguel_m2` | decimal | R$ / m² / mês | Aluguel por metro quadrado. Faixa: 104,35 a 197,57. |
-| `fluxo_mil` | decimal | milhares de visitantes / mês | Fluxo de visitantes da loja. Faixa: 4,32 a 14,23. |
+| `vendas_m2` | decimal | R$ / m² / mês | Vendas por metro quadrado. Ordem de grandeza: ~0,9 mil a ~3,8 mil. |
+| `aluguel_m2` | decimal | R$ / m² / mês | Aluguel por metro quadrado. Ordem de grandeza: ~100 a ~200. |
+| `fluxo_mil` | decimal | milhares de visitantes / mês | Fluxo de visitantes da loja. Ordem de grandeza: ~4 a ~14. |
+
+As faixas acima estão arredondadas de propósito: mínimo e máximo são **observações individuais** do
+dado do empregador, e o contrato proíbe commitar valor bruto. Para os limites exatos, rode
+`uv run --no-sync python -m src.pipeline` e olhe o relatório de validação.
 
 Zero nulos, zero duplicatas, todas as medidas > 0. As três medidas são **por metro quadrado ou em
 milhares** — nenhuma é um valor absoluto em reais. Converter para receita exige área (GLA) por loja,

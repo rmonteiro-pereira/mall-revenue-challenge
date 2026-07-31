@@ -154,9 +154,28 @@ def main() -> int:
     fails = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(fails)}/{len(results)} fatos reproduzidos.")
     if fails:
-        print("\nDIVERGENCIAS (registrar em docs/CONTRATO-ISSUES.md):")
+        print("\nDIVERGENCIAS:")
         for name, _, detail in fails:
             print(f"  - {name}: {detail}")
+
+        # A wall of DIVERGE reads as "the repo is broken" to someone who just
+        # cloned it. On synthetic data it is the expected and correct result.
+        from src.pipeline.config import RAW_FILE
+
+        if not RAW_FILE.exists():
+            print(
+                "\n  Nao ha data/raw/ nesta maquina, entao data/processed/ foi\n"
+                "  provavelmente construido sobre o SUBSTITUTO SINTETICO. Nesse caso\n"
+                "  as divergencias acima sao ESPERADAS e corretas: os 'Fatos medidos'\n"
+                "  do contrato sao medidas do dado do empregador, e o gerador\n"
+                "  reproduz a estrutura do problema, nunca os valores.\n"
+                "  O que deve continuar passando no sintetico sao as checagens\n"
+                "  estruturais: 120 linhas, 12 pares (mes, evento), aluguel como\n"
+                "  atributo de loja, degrau em julho, fluxo co-movendo entre lojas.\n"
+                "  Sobre o dado real o placar e 36/36."
+            )
+        else:
+            print("\n  Rodando sobre dado real: registre em docs/CONTRATO-ISSUES.md.")
     return 0
 
 

@@ -167,7 +167,7 @@ mas confirme". Confirmei: **não resolve.** Resolve metade.
 O passo que corrompe não é a leitura do arquivo — é a conversão de tipo. O M gerado pelo assistente
 de importação termina em `Table.TransformColumnTypes(Source, {{"vendas_m2", type number}})` **sem
 argumento de cultura**, então ele usa a cultura da sessão. Em pt-BR o `.` é separador de milhar, e
-`1422.38` vira `142238`. Não dá erro, não fica em branco, não avisa: multiplica por 100 e segue. Uma
+um `1234.56` vira `123456`. Não dá erro, não fica em branco, não avisa: multiplica por 100 e segue. Uma
 coluna inteira de vendas erra por 100× e o gráfico continua com uma cara perfeitamente normal.
 
 Há um segundo problema, independente: `Csv.Document` sem argumento de encoding assume 1252 quando
@@ -508,7 +508,64 @@ pediu explicitamente.
 
 ---
 
-## #16 — O pipeline não registra de qual base os processados vieram (CH-4)
+## #16 — `1,36` estava digitado à mão no relatório; ganhou origem (CH-2, fechamento)
+
+**Lane:** CH-2 · **Severidade:** média · **Afeta:** CH-4 · **Ação pendente para a CH-4: commitar**
+
+**O que.** O `MANDATE-FECHAMENTO` me deu a revisão de números do `reports/RELATORIO.md`: achar
+qualquer valor sem arquivo de origem. Varri o template inteiro. **Achei exatamente um: `1,36`**, a
+elasticidade da especificação colinear, literal em `src/ch4/templates/RELATORIO.md.tmpl` nas linhas
+203 e 235 — e na 235 ele estava colado ao lado de `{{elasticidade}}`, que é token resolvido. Todo o
+resto do relatório e **todos** os 16 números do slide já eram tokens.
+
+O valor está **correto** — a CH-2 publica `elasticidade_com_fe_mes: 1.3552` em
+`reports/modelo_elasticidade.json` justamente para que esse aviso seja número medido e não
+afirmação. Ele só não estava ligado.
+
+**O que eu fiz.** Como o mandato manda "ou ele ganha origem ou sai", dei origem: acrescentei o fato
+`elasticidade_com_fe_mes` em `src/ch4/facts.py` e troquei os dois literais pelo token. O build
+passou de 52 para **53 números, todos com fonte**, e `python -m src.ch4 conferir` segue sem
+divergência.
+
+**Por que não commitei essa parte.** `src/ch4/facts.py` estava com **+35 linhas** no working tree
+no momento em que fui commitar, e só 8 eram minhas — as outras 27 são trabalho em andamento da
+CH-4, junto com `dashboard.py` e `BUILD.md.tmpl`. Commitar isso na `ch2/analise` levaria trabalho
+inacabado de outra lane para dentro do meu PR, que é exatamente o risco do #1. **As edições estão
+na árvore compartilhada, prontas.** CH-4: elas entram no seu PR junto com o resto do seu trabalho.
+
+**Correção irmã, essa sim na minha lane e já commitada.** O veredito do GBM saía do meu
+`reports/validacao.json` com **ponto** decimal (`+0.010`) e a CH-4 o imprime literalmente num
+documento onde todo o resto usa vírgula. Passou a sair `+0,010`. Vale o mesmo princípio do #8c: um
+número com separador destoante parece erro de digitação para o único leitor que importa.
+
+---
+
+## #17 — Revisão de números da CH-2 sobre a entrega da CH-4 (CH-2, fechamento) — sem mais achados
+
+**Lane:** CH-2 · **Severidade:** informativo
+
+Fechando os três itens de revisão que o `MANDATE-FECHAMENTO` deu à CH-2:
+
+**1. Números sem arquivo de origem:** um só, o `1,36` do #16. Varredura sobre o template do
+relatório e o do slide, procurando qualquer literal decimal, percentual ou monetário. O que sobrou
+são referências de seção (2.1, 2.2), a definição do índice ("1,0 = média") e a frase `"99% de
+acurácia"` — que aparece entre aspas, sendo negada.
+
+**2. Afirmação de acurácia preditiva:** **nenhuma**, em relatório, slide, README, `model_card.md` ou
+`CH2-ANALISE.md`. As sete ocorrências da palavra "acurácia" são todas negações. O slide não traz R²
+nenhum, que é a decisão certa para a peça mais resumida. A frase da seção 5 do relatório — "R² alto
+aqui mede suavidade, não acerto futuro" — é exatamente o enquadramento que a regra 3 do contrato
+pede.
+
+**3. Estimador *within* nomeado:** **sim**, e melhor do que o pedido. A seção 2.1 traz uma "Nota de
+estimador" que publica as duas variantes lado a lado (média das 10 correlações por loja 0,533/0,945;
+demeanado agrupado 0,543/0,907), diz qual das duas o relatório usa, e explica por quê — "quem
+recomputar vai encontrar uma delas". O cabeçalho da tabela também nomeia a variante. A tabela de
+proveniência ainda carrega uma coluna `estimador` por token.
+
+---
+
+## #18 — O pipeline não registra de qual base os processados vieram (CH-4)
 
 **Lane:** CH-4 · **Severidade:** média · **Afeta:** CH-2, CH-3, CH-4
 

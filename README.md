@@ -13,23 +13,73 @@ rótulo de evento por mês.
 
 ## Reprodução em um comando
 
+Requisito único: [`uv`](https://docs.astral.sh/uv/). Ele busca o Python 3.12 sozinho.
+
 ```bash
-uv sync --extra analysis          # uma vez
-make all                          # pipeline + verificação dos 36 fatos + EDA executada
+uv sync --all-extras              # uma vez
+make all                          # pipeline + verificação dos fatos + EDA executada
 ```
+
+> **Use `--all-extras`, não `--extra analysis`.** As dependências estão em dois grupos opcionais,
+> `analysis` e `agent`, e **`uv sync` não é aditivo**: sincronizar só com `analysis` *remove* do
+> ambiente o que o agente precisa (`httpx`, `python-dotenv`, `streamlit`), e a demo passa a falhar
+> com `ModuleNotFoundError: No module named 'httpx'`. Isso foi encontrado rodando um clone limpo,
+> que é a única forma de ver o que o avaliador vê.
+
+> **Rode o pipeline antes do agente.** `data/processed/` e `reports/` não são versionados — são
+> gerados. Se você chamar o agente antes, ele **não** falha em silêncio: cai nas fixtures e avisa
+> em voz alta que *"os números abaixo NÃO são medições do shopping"*. É o comportamento correto,
+> mas os números da demo só são reais depois de `make all`.
 
 Sem `make` (PowerShell serve):
 
 ```powershell
+uv sync --all-extras
 uv run --no-sync python -m src.pipeline                  # os 3 CSVs do contrato
-uv run --no-sync python -m src.eda.verify_contract_facts # re-deriva os 36 fatos
+uv run --no-sync python -m src.eda.verify_contract_facts # re-deriva os fatos do contrato
+uv run --no-sync python -m src.ch2.run_all               # PCA + modelos -> reports/*.json
+uv run --no-sync python notebooks/build_eda.py
+uv run --no-sync jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 ```
 
-**Sem o dado do empregador em mãos?** O repositório roda inteiro sobre dado sintético:
+**Isso funciona num clone limpo**, que é o caso do avaliador. `data/raw/` é dado do empregador e
+não está no repositório: o pipeline detecta a ausência, usa o substituto sintético versionado em
+`data/synthetic/` e **anuncia em voz alta** qual fonte escolheu. Nada de fallback silencioso — ler
+número sintético achando que é do empregador seria pior do que falhar.
+
+Se você tem `data/raw/base_shopping.csv`, ele é usado automaticamente, sem flag nenhuma. Para exigir
+o dado real e falhar caso não exista — útil antes de gerar entregável —, use `make pipeline-real`.
+
+### O que esperar da verificação
+
+Sobre o **dado real**, `make verify` re-deriva **36 de 36** fatos de `docs/CONTRATO.md`.
+
+Sobre o **sintético**, as checagens estruturais passam e as de valor divergem. **Isso é o
+comportamento correto**, não um defeito: os "Fatos medidos" são medidas do dado do empregador, e o
+gerador reproduz a estrutura do problema, nunca os valores. O próprio comando explica isso na saída
+quando detecta que não há `data/raw/`.
+
+---
+
+## O agente de IA roda sem chave de API
+
+O agente (requisito 4 do enunciado) usa um **modelo local** por padrão — `llama3.1` via
+Ollama, em `localhost`. Não é preciso chave, não custa nada e não depende de rede:
 
 ```bash
-make synthetic
+ollama serve && ollama pull llama3.1        # uma vez
+uv run --no-sync python -m src.agent.cli --roteiro   # as 5 perguntas da demo
+uv run --no-sync streamlit run src/agent/app.py      # a demo com painel de traço
 ```
+
+Se o Ollama não estiver no ar, `--offline` responde só com as ferramentas
+determinísticas, sem LLM nenhum. Backends de API (OpenAI, Anthropic) seguem
+configuráveis, mas nenhum é necessário.
+
+Isso é deliberado: a demo funciona na máquina do avaliador sem credencial nenhuma, e um
+modelo pequeno torna visível o que sustenta a entrega — o verificador de proveniência
+numérica, que confere cada número da resposta contra a saída de ferramenta. Medição real
+em `docs/DEMO.md`; arquitetura em `docs/AGENTE.md`.
 
 ---
 
@@ -132,7 +182,7 @@ Windows em pt-BR. Vírgula como separador e ponto decimal **não** resolvem sozi
 metade. Confirmado, não suposto:
 
 - O passo que corrompe é `Table.TransformColumnTypes` **sem argumento de cultura**: em pt-BR o `.`
-  é separador de milhar, então `1422.38` vira `142238`. Sem erro, sem aviso — a coluna inteira erra
+  é separador de milhar, então um `1234.56` vira `123456`. Sem erro, sem aviso — a coluna inteira erra
   por 100× e o gráfico continua com cara normal.
 - Independente disso, `Csv.Document` sem `Encoding` assume 1252: `Calçados Prime` vira
   `CalÃ§ados Prime`, **o relacionamento com `dim_loja` deixa de casar** e os visuais ficam vazios.

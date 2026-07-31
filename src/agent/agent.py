@@ -107,6 +107,7 @@ class Agente:
 
         mensagens.append({"role": "user", "content": pergunta})
 
+        bloqueios: list[dict] = []
         tentativas = 1
         for _ in range(MAX_ITERACOES):
             try:
@@ -137,11 +138,18 @@ class Agente:
                 texto, [p.saida for p in passos], pergunta)
             if veredito.ok:
                 return Turno(pergunta, texto, passos, "online", veredito,
-                             recusa.categoria if recusa else None, tentativas)
+                             recusa.categoria if recusa else None, tentativas,
+                             bloqueios=bloqueios)
 
+            bloqueios.append({
+                "tentativa": tentativas,
+                "orfaos": [o.texto for o in veredito.orfaos],
+                "resposta_reprovada": texto,
+            })
             if tentativas >= MAX_TENTATIVAS_GUARDRAIL:
                 return Turno(pergunta, RESPOSTA_DEGRADADA, passos, "online", veredito,
-                             recusa.categoria if recusa else None, tentativas)
+                             recusa.categoria if recusa else None, tentativas,
+                             bloqueios=bloqueios)
 
             tentativas += 1
             mensagens.append({"role": "assistant", "content": texto})

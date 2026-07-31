@@ -3,19 +3,19 @@
 Entregável do requisito 4 do enunciado: um agente baseado em LLM que responde perguntas
 preditivas sobre projeção de vendas e impacto de eventos e campanhas.
 
+**Roda sem chave de API.** O backend padrão é um modelo local (`llama3.1` via Ollama); os
+provedores de API continuam configuráveis, mas nada aqui exige credencial.
+
 ```bash
-# demo sem chave de API, sem rede — o caminho à prova de falha
-python -m src.agent.cli --offline --roteiro
-
-# conversa livre (usa LLM se houver chave; cai para offline se não houver)
-python -m src.agent.cli
-
-# a demo visual, com painel de traço de ferramentas
-streamlit run src/agent/app.py
-
-# o guardrail pegando um número inventado
-python -m src.agent.cli --offline --violacao
+python -m src.agent.cli                     # conversa (detecta o Ollama sozinho)
+python -m src.agent.cli --roteiro           # as 5 perguntas ensaiadas
+python -m src.agent.cli --offline --roteiro # sem LLM nenhum, só as ferramentas
+streamlit run src/agent/app.py              # a demo visual, com painel de traço
+python -m src.agent.cli --violacao          # o guardrail pegando um número inventado
+python -m src.agent.avaliar -r 3            # mede o acerto do modelo local
 ```
+
+O roteiro, a medição e o vídeo de backup estão em **`docs/DEMO.md`**.
 
 ## A decisão de arquitetura
 
@@ -99,45 +99,67 @@ de `120` observações) foram resolvidos **na fonte** — as ferramentas passara
 `nivel_confianca_pct`, `n_observacoes`, `n_lojas` e `n_meses` — e não por lista de exceção.
 Uma exceção teria escondido a mesma classe de erro em outro lugar.
 
-## Modo offline
+## Dois caminhos, nenhum dependendo de rede externa
 
-Obrigatório por desenho, não por conveniência: **a demo não pode morrer se a rede cair na
-entrevista**, e o avaliador precisa conseguir rodar o repositório sem chave de API.
+**Local (padrão):** o `llama3.1` decide as chamadas de ferramenta de verdade, via Ollama em
+`localhost`. Sem chave, sem custo, sem internet.
 
-Sem credencial, `src/agent/offline.py` assume: um roteador determinístico casa a intenção
-por regex, chama a ferramenta e monta a resposta por template. Não há geração de texto —
-todo numeral do texto vem de uma chave do payload. É menos fluente que o caminho online e
-é impossível de alucinar. O guardrail roda igual nos dois modos; nos testes, uma varredura
-de perguntas confere que nenhum template produz órfão.
+**Determinístico (`--offline`):** se nem o Ollama subir, `src/agent/offline.py` assume — um
+roteador casa a intenção por regex, chama a ferramenta e monta a resposta por template.
+Não há geração de texto: todo numeral vem de uma chave do payload. É menos fluente e é
+impossível de alucinar. Nos testes, uma varredura de perguntas confere que nenhum template
+produz órfão.
+
+O guardrail roda igual nos dois, e o painel de traço é o mesmo — o avaliador vê de onde
+veio cada número independentemente do caminho.
+
+### O que o modelo local realmente acerta
+
+Medido, não estimado (`docs/avaliacao-agente.json`, 15 execuções): **15/15** na escolha da
+ferramenta, e **3 alucinações barradas** — todas na pergunta de projeção, todas o mesmo
+"R$ 100.000" inventado com uma premissa de crescimento que não existe. A resposta refeita
+saiu correta nas três. Detalhe e leitura em `docs/DEMO.md`.
+
+É o argumento da entrega: com um modelo de 8B, a confiabilidade vem da camada 3, não do
+modelo.
 
 O painel de traço é o mesmo nos dois modos: o avaliador vê de onde veio cada número
 independentemente de haver LLM.
 
 ## Cliente LLM
 
-`llm.py` fala HTTP direto, sem SDK de fabricante. Dois dialetos cobrem o que houver:
-`/chat/completions` (OpenAI, Azure, Groq, OpenRouter, Together, vLLM, Ollama) e
+`llm.py` fala HTTP direto, sem SDK de fabricante. Três dialetos: `/api/chat` (Ollama, o
+padrão), `/chat/completions` (OpenAI, Azure, Groq, OpenRouter, Together, vLLM) e
 `/v1/messages` (Anthropic). Nenhum provedor aparece fora desse arquivo.
 
-### Variáveis de ambiente
+O dialeto do Ollama não é o do OpenAI, e as diferenças quebram em silêncio se ignoradas:
+`tool_calls` não trazem `id` (o laço do agente precisa de um, então é gerado), `arguments`
+vem como objeto já decodificado em vez de string JSON, e o resultado de ferramenta volta
+sem `tool_call_id`. Os três casos têm teste.
 
-> **Pendência:** o `.env.example` não pôde ser criado por mim — a política de sandbox
-> deste ambiente bloqueia escrita em qualquer caminho `.env*`, mesmo sem segredo dentro.
-> O conteúdo abaixo é exatamente o que o arquivo deve ter. Ver `docs/CONTRATO-ISSUES.md`.
+**Detecção de provedor:** `LLM_PROVIDER` explícito > chave de API presente > Ollama local.
+O local é o último da fila e é o que roda de fábrica, porque é o único que não depende de
+credencial — inclusive na máquina do avaliador.
+
+### Variáveis de ambiente — todas opcionais
+
+> **Pendência:** o `.env.example` não pôde ser criado por mim — a política de sandbox deste
+> ambiente bloqueia escrita em qualquer caminho `.env*`, mesmo sem segredo dentro. O
+> conteúdo abaixo é o que o arquivo deve ter. Ver `docs/CONTRATO-ISSUES.md`.
 
 ```dotenv
-# Copie para .env e preencha. O .env está no .gitignore — nunca comite chave.
-# Se nada estiver preenchido, o agente roda em MODO OFFLINE.
+# Nada aqui é obrigatório: sem nenhuma variável, o agente usa o Ollama local.
+# O .env está no .gitignore — nunca comite chave.
 
-LLM_PROVIDER=auto        # openai | anthropic | auto (escolhe pela chave presente)
-LLM_API_KEY=             # ou use uma das específicas abaixo
+LLM_PROVIDER=auto        # ollama | openai | anthropic | auto
+LLM_MODEL=               # vazio = padrão do provedor (ollama: llama3.1:latest)
+LLM_BASE_URL=            # ex. http://localhost:11434 para outro host do Ollama
+LLM_API_KEY=             # só para provedores de API
 # OPENAI_API_KEY=
 # ANTHROPIC_API_KEY=
-LLM_MODEL=               # vazio = padrão do provedor (gpt-4o / claude-sonnet-5)
-LLM_BASE_URL=            # endpoint alternativo, ex. http://localhost:11434/v1
 LLM_MAX_TOKENS=1500
 LLM_TEMPERATURA=0
-LLM_TIMEOUT=60
+LLM_TIMEOUT=180
 ```
 
 ## De onde vêm os dados
@@ -162,14 +184,18 @@ propaga qualquer divergência como ressalva, em vez de falhar em silêncio.
 python -m pytest tests -k agent -q
 ```
 
-100 testes. O que eles cobrem, além do óbvio:
+119 testes, sem rede e sem depender do Ollama estar no ar. O que cobrem, além do óbvio:
 
 - as 5 perguntas do roteiro passam no guardrail — contra as fixtures **e** contra os
   dados reais da CH-1/CH-2, quando presentes;
 - as 4 armadilhas do mandato são recusadas, e perguntas legítimas parecidas **não** são
   (regressão de falso positivo: "ao longo do tempo", "ação de marketing");
-- o laço do guardrail no caminho online — refazer uma vez, degradar na segunda — testado
-  com um LLM falso, sem chave e sem rede;
+- o dialeto do Ollama: `tool_calls` sem `id`, `arguments` como objeto ou como string,
+  JSON corrompido, e a ida e volta assistant→tool no histórico;
+- a precedência de provedor (chave de API ganha do local; sem nada, cai no local);
+- `mes=13` na projeção — regressão do defeito que o `llama3.1` expôs ao gravar a demo;
+- o laço do guardrail no caminho online — refazer uma vez, degradar na segunda — com um
+  LLM dublado;
 - a violação plantada é pega;
 - a demo em Streamlit renderiza e o botão do roteiro responde (`streamlit.testing`).
 
