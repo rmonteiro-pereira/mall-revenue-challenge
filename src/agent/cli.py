@@ -26,6 +26,17 @@ try:  # carrega .env se o python-dotenv estiver disponível
 except Exception:  # pragma: no cover
     pass
 
+# O console do Windows abre em cp1252, que não codifica os caracteres que esta CLI imprime
+# (▸, ✓, —, e os acentos do português). Sem isto a demo morre no meio da primeira pergunta com
+# UnicodeEncodeError — encontrado rodando um clone limpo, que é a única forma de ver o que o
+# avaliador vê. `errors="replace"` é deliberado: um caractere degradado é um detalhe cosmético,
+# uma exceção no meio de uma demo ao vivo não é.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+    except Exception:  # pragma: no cover - stream já utf-8, ou substituído por um pipe
+        pass
+
 # Cores ANSI; desligadas quando a saída não é um terminal.
 _TTY = sys.stdout.isatty()
 

@@ -26,6 +26,11 @@ make all                          # pipeline + verificação dos fatos + EDA exe
 > com `ModuleNotFoundError: No module named 'httpx'`. Isso foi encontrado rodando um clone limpo,
 > que é a única forma de ver o que o avaliador vê.
 
+> **Rode o pipeline antes do agente.** `data/processed/` e `reports/` não são versionados — são
+> gerados. Se você chamar o agente antes, ele **não** falha em silêncio: cai nas fixtures e avisa
+> em voz alta que *"os números abaixo NÃO são medições do shopping"*. É o comportamento correto,
+> mas os números da demo só são reais depois de `make all`.
+
 Sem `make` (PowerShell serve):
 
 ```powershell
