@@ -74,5 +74,8 @@ check: pipeline verify
 
 # O notebook executado sobre dado real contem numeros do empregador nas saidas.
 # Limpe antes de publicar. Ver a nota de confidencialidade no README.
+# --clear-output nao remove metadata.execution, que guarda o timestamp de cada
+# celula e faz o arquivo rastreado mudar a cada execucao sem mudar conteudo.
 clean-notebook:
 	$(UV) jupyter nbconvert --clear-output --inplace notebooks/eda.ipynb
+	$(UV) python -c "import nbformat as n; b=n.read('notebooks/eda.ipynb',as_version=4); [c.get('metadata',{}).pop('execution',None) for c in b.cells]; n.write(b,'notebooks/eda.ipynb')"

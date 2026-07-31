@@ -636,6 +636,13 @@ md(
 """
 )
 
+# Deterministic cell ids. nbformat mints a random id per cell otherwise, so every
+# rebuild rewrote all 31 of them and produced a ~90-line diff with no content
+# change - which defeats the point of generating the notebook from source to keep
+# it reviewable.
+for i, cell in enumerate(cells):
+    cell["id"] = f"cell-{i:02d}"
+
 nb = nbf.v4.new_notebook(cells=cells)
 nb.metadata.update(
     {
