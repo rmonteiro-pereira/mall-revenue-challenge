@@ -50,3 +50,9 @@ dashboard/index.html
 # a versao versionada de docs/model_card.md e docs/CH2-ANALISE.md e SEMPRE a
 # sintetica, e o CI compara o render do clone limpo com o commitado.
 entrega/
+
+# Saida de benchmark local de LLM: log de `ollama pull` e sondas do runner. Nao e
+# entregavel, nao e reproduzivel entre maquinas (depende de GPU e de quais modelos
+# estao baixados), e chega a centenas de KB de barra de progresso. Estava sem
+# rastreio E sem ignore, que e o estado em que um `git add` distraido publica.
+.bench/
