@@ -1,10 +1,8 @@
 # CH-2 — Análise, PCA e modelos
 
-**Proveniência:** desconhecido — origem não declarada — data/processed/_fonte.json ainda não existe, então não é possível dizer se estes números vieram da base do empregador ou do substituto sintético  
+**Proveniência:** empregador — Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos.  
 **Arquivo lido:** `data/processed/fato_loja_mes.csv` · **hash:** `sha256:a0f1ba670107…`  
 **Gerado por:** `src/ch2/analise_md.py` a partir de `reports/`.
-
-> **Atenção.** data/processed/_fonte.json não existe. A CH-1 ainda não gravou o rótulo da fonte, então esta execução não pode ser atribuída à base do empregador nem ao substituto sintético. Ver docs/PROVENIENCIA-PENDENTE.md.
 
 Nenhum número deste documento foi digitado à mão. Todos vêm dos JSONs em `reports/`, regeneráveis com `python -m src.ch2.run_all` e conferíveis com `python -m src.ch2.verify`.
 
