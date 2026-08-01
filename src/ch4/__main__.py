@@ -74,7 +74,7 @@ def cmd_conferir() -> int:
     print("Conferência CH-4 × CH-2 encontrou divergência:\n")
     for p in problemas:
         print(f"  - {p}")
-    print("\nIsso é achado, não erro de digitação. Registre em docs/CONTRATO-ISSUES.md.")
+    print("\nIsso é achado, não erro de digitação. Registre em docs/_processo/CONTRATO-ISSUES.md.")
     return 1
 
 

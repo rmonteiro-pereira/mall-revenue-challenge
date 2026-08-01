@@ -4,7 +4,7 @@
 # comando `uv` equivalente logo abaixo dele - nada aqui depende do make.
 #
 # --no-sync é deliberado: as quatro lanes dividem o mesmo .venv, e `uv run` sem
-# ele re-sincroniza e apaga as dependências das outras. Ver docs/CONTRATO-ISSUES.md #3.
+# ele re-sincroniza e apaga as dependências das outras. Ver docs/_processo/CONTRATO-ISSUES.md #3.
 
 UV := uv run --no-sync
 
@@ -26,7 +26,7 @@ help:
 # `analysis` entra antes de `eda` de proposito: reports/*.json e gitignored, entao
 # num clone limpo ele nao existe, e sem ele o agente cai nas fixtures e anuncia que
 # os numeros NAO sao medicoes do shopping. A demo rodava assim ate isto ser
-# encontrado clonando o repo do zero. Ver docs/CONTRATO-ISSUES.md.
+# encontrado clonando o repo do zero. Ver docs/_processo/CONTRATO-ISSUES.md.
 all: pipeline verify analysis eda report
 
 setup:

@@ -330,7 +330,7 @@ def _(l):
 def _(l):
     # Média simples entre lojas. Os mandatos citam "≈8,5%", que só aparece ponderando pela área
     # suposta — isto é, citando uma premissa da CH-4 como se fosse medida. Ver #8(b) em
-    # docs/CONTRATO-ISSUES.md. A coluna já vem em pontos percentuais (#6 da CH-1).
+    # docs/_processo/CONTRATO-ISSUES.md. A coluna já vem em pontos percentuais (#6 da CH-1).
     v = mean(r["aluguel_pct_vendas"] for r in l.dim)
     return Fato("aluguel_pct_medio", v, fmt.pct_pts(v, 1),
                 f"{F2}, média simples de aluguel_pct_vendas nas 10 lojas",
@@ -437,7 +437,7 @@ def _(l):
 @fato("sd_aluguel_dentro")
 def _(l):
     # Média dos desvios por loja, e não o desvio dos resíduos agrupados: é a variante que reproduz
-    # o 2,67 publicado no contrato. Ver #8(a) em docs/CONTRATO-ISSUES.md — as variantes vão de
+    # o 2,67 publicado no contrato. Ver #8(a) em docs/_processo/CONTRATO-ISSUES.md — as variantes vão de
     # 2,62 a 2,72 e nenhuma conclusão muda, mas duas lanes citando números diferentes, sim.
     v = mean(sd([r["aluguel_m2"] for r in g]) for g in by_store(l.fato_rows).values())
     return Fato("sd_aluguel_dentro", v, fmt.num(v, 2),

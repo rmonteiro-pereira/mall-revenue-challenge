@@ -4,7 +4,7 @@ Quatro lanes trabalham em paralelo neste repositório. Este arquivo é a **inter
 enquanto cada lane respeitar o contrato, nenhuma precisa esperar a outra terminar.
 
 **Quem muda este arquivo:** ninguém sozinho. Se um contrato estiver errado, escreva o problema em
-`docs/CONTRATO-ISSUES.md` e siga com o formato atual até haver acordo. Uma lane que muda o contrato
+`docs/_processo/CONTRATO-ISSUES.md` e siga com o formato atual até haver acordo. Uma lane que muda o contrato
 silenciosamente quebra as outras três.
 
 ## Lanes

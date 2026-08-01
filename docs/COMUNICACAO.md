@@ -50,7 +50,7 @@ Três verificações independentes, todas rodáveis:
    para conferir contra o `.pbix` montado.
 
 Estado atual: as três passam. A única divergência encontrada em relação aos mandatos foi o ranking
-de fluxo de Joias Elegance (`docs/CONTRATO-ISSUES.md` #7), mais três estimadores não declarados (#8).
+de fluxo de Joias Elegance (`docs/_processo/CONTRATO-ISSUES.md` #7), mais três estimadores não declarados (#8).
 
 ## Confidencialidade — dois modos de render
 
