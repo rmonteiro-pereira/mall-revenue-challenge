@@ -449,6 +449,24 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
         cfg = Config(provedor="ollama", modelo=modelo, base_url=base.base_url,
                      api_key="nao-usada", max_tokens=base.max_tokens,
                      temperatura=base.temperatura, tool_calling=modo)
+        # Aquecimento DESCARTADO, por modo. `carregar()` já pina os pesos na VRAM, mas
+        # a primeira geração de cada modo ainda paga o que a carga não cobre: o
+        # prompt-eval do system prompt inteiro sem cache, e — no modo gramática — a
+        # compilação do autômato do JSON schema, que só acontece na primeira chamada
+        # restrita. Sem descartar, esse custo entra inteiro no primeiro caso da suíte e
+        # vira "f01 é lento", que é uma conclusão sobre o relógio, não sobre o modelo.
+        #
+        # É o mesmo motivo pelo qual `scripts/medir_harness.py` descarta a primeira
+        # rodada: uma medição minha deu 64s no que o benchmark reporta como p50 de
+        # 12,4s, e a diferença inteira era modelo frio.
+        os.environ["LLM_SEED"] = str(semente_base)
+        aquecimento = rodar_caso(casos[0], repo, cfg, 0)
+        saida.setdefault("aquecimento", {})[modo] = {
+            "caso": casos[0].id, "segundos": aquecimento["segundos"], "descartado": True}
+        if verboso:
+            print(f"  [{modo}] aquecimento {casos[0].id} "
+                  f"{aquecimento['segundos']:.1f}s (descartado)")
+
         amostrador = Amostrador().iniciar()
         linhas: list[dict] = []
         t0 = time.perf_counter()
