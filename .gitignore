@@ -9,6 +9,7 @@ powerbi/*-real.pbix
 # Node na hora da apresentacao; o repositorio constroi do fonte com `make demo`.
 web/node_modules/
 web/dist/
+web/tsconfig.tsbuildinfo
 # Capturas da demo (scripts/capturar_demo.py): derivadas, e as feitas sobre dado
 # real mostrariam numeros do empregador na tela.
 _capturas/
