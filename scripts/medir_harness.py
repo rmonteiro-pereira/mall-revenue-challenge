@@ -55,8 +55,19 @@ class Sonda:
         self.idas: list[dict] = []
 
     def conversar(self, mensagens, ferramentas, ao_token=None):
-        entrada = sum(len(json.dumps(m, ensure_ascii=False)) for m in mensagens)
-        entrada += len(json.dumps(ferramentas, ensure_ascii=False))
+        # `default=str` não é zelo: a partir da SEGUNDA ida as mensagens carregam
+        # `ChamadaFerramenta`, que é dataclass e não serializa. Sem isto o json.dumps
+        # estourava DENTRO da sonda, o agente capturava como "falha ao falar com o
+        # modelo", e o turno virava uma mensagem de erro de 86 caracteres — que o
+        # guardrail aprova, porque não há numeral para conferir.
+        #
+        # O resultado era uma tabela em que a variante media 4,3s contra os 9,8s reais,
+        # com "ok=sim" em todas as linhas. O instrumento estava quebrando o que media, e
+        # a quebra se disfarçava de melhoria.
+        def _tam(obj) -> int:
+            return len(json.dumps(obj, ensure_ascii=False, default=str))
+
+        entrada = sum(_tam(m) for m in mensagens) + _tam(ferramentas)
         t0 = time.perf_counter()
         primeiro: list[float] = []
 
@@ -150,6 +161,11 @@ def medir(variante: str, repeticoes: int) -> dict:
             "n_idas": statistics.median([len(a["idas"]) for a in amostras]),
             "primeiro_token": statistics.median(primeiros) if primeiros else None,
             "ok": all(a["ok"] for a in amostras),
+            # A coluna que faltava e sem a qual a medição mente: um turno que falha cedo
+            # devolve texto curto ou vazio, o guardrail aprova (não há numeral para
+            # conferir) e a variante aparece como a MAIS RÁPIDA da tabela. Aconteceu:
+            # 4,31s contra 9,8s reais, com resposta vazia e "ok=sim".
+            "resposta_chars": statistics.median([a["resposta_chars"] for a in amostras]),
         }
 
     todos = [l["total"] for rod in rodadas for l in rod]
@@ -168,15 +184,18 @@ def medir(variante: str, repeticoes: int) -> dict:
 def imprimir(res: dict) -> None:
     print(f"\n  modelo={res['modelo']} tool_calling={res['tool_calling']} "
           f"repeticoes={res['repeticoes']}")
-    print(f"  {'pergunta':16s} {'total':>7s} {'ida1':>7s} {'ida2':>7s} "
-          f"{'entrada':>8s} {'saida':>7s} {'1otok':>7s}  ok")
+    print(f"  {'pergunta':16s} {'total':>7s} {'ida1':>7s} {'ida2':>7s} {'idas':>5s} "
+          f"{'entrada':>8s} {'resp':>6s} {'1otok':>7s}  ok")
     for rotulo, m in res["por_pergunta"].items():
         f = lambda v: f"{v:7.2f}" if v is not None else "      —"  # noqa: E731
+        # `resp` é a defesa contra a falha rápida: turno vazio não pode passar por veloz.
+        alerta = "  <- RESPOSTA CURTA" if m["resposta_chars"] < 40 else ""
         print(f"  {rotulo:16s} {f(m['total_mediana'])} {f(m['ida1_mediana'])} "
-              f"{f(m['ida2_mediana'])} {m['entrada_total']:8.0f} {m['saida_total']:7.0f} "
-              f"{f(m['primeiro_token'])}  {'sim' if m['ok'] else 'NAO'}")
+              f"{f(m['ida2_mediana'])} {m['n_idas']:5.0f} {m['entrada_total']:8.0f} "
+              f"{m['resposta_chars']:6.0f} {f(m['primeiro_token'])}  "
+              f"{'sim' if m['ok'] else 'NAO'}{alerta}")
     print(f"  {'SOMA/p50':16s} {res['soma_roteiro']:7.2f} "
-          f"{'':7s} {'':7s} {'':8s} {'':7s} p50={res['p50_turno']:.2f}s")
+          f"p50={res['p50_turno']:.2f}s")
 
 
 def main() -> int:

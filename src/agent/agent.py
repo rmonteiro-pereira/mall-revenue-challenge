@@ -50,6 +50,17 @@ class _Progresso:
         self.marcos: list[dict[str, Any]] = []
         self._inicio = time.perf_counter()
 
+    @property
+    def tem_ouvinte(self) -> bool:
+        """Se ninguém escuta, o cliente NÃO deve ligar `stream`.
+
+        Passar `emitir_token` sempre — mesmo sem ouvinte — fazia `ao_token is not None`
+        ser verdade em todo turno, e o backend abria streaming inclusive na variante
+        chamada "base". A medição comparava streaming contra streaming e chamava um dos
+        dois de baseline.
+        """
+        return self._ao_progredir is not None
+
     def emitir_token(self, texto: str) -> None:
         """Pedaço de texto do modelo, ao vivo. **Não** entra em `marcos`.
 
@@ -265,8 +276,9 @@ class Agente:
                         proposito="escolher ferramenta" if ida == 1 else "redigir")
             try:
                 try:
-                    resp = self.cliente.conversar(mensagens, tools.ESPECIFICACOES,
-                                                  ao_token=prog.emitir_token)
+                    resp = self.cliente.conversar(
+                        mensagens, tools.ESPECIFICACOES,
+                        ao_token=prog.emitir_token if prog.tem_ouvinte else None)
                 except TypeError:
                     # Cliente que não conhece `ao_token` — os falsos dos testes e
                     # qualquer implementação externa. Degrada para o comportamento
