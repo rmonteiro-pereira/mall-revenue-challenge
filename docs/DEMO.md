@@ -15,10 +15,10 @@ Vídeo de backup: **`docs/demo-agente-local.mp4`** (65s) — o roteiro completo 
 
 ```bash
 ollama serve                        # se ainda não estiver no ar
-ollama pull llama3.1                # 4.9 GB, tool-calling nativo
+ollama pull qwen3.5:9b              # o padrão do código; ver BENCHMARK-ROSTER.md
 python -m src.agent.cli             # conversa
 python -m src.agent.cli --roteiro   # as 5 perguntas ensaiadas
-streamlit run src/agent/app.py      # a demo visual com painel de traço
+make demo                           # a demo visual com painel de traço, em :8000
 ```
 
 O agente detecta o Ollama sozinho. Nenhuma variável de ambiente é necessária.

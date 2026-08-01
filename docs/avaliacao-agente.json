@@ -1,14 +1,14 @@
 {
   "resumo": {
-    "modelo": "ollama:llama3.1:latest",
+    "modelo": "ollama:qwen3.5:9b",
     "repeticoes": 3,
     "execucoes": 15,
     "acertos_de_ferramenta": 15,
     "guardrail_aprovou": 15,
     "guardrail_bloqueou": 0,
-    "intervencoes_guardrail": 3,
+    "intervencoes_guardrail": 2,
     "execucoes_com_erro": 0,
-    "segundos_mediana": 7.52,
+    "segundos_mediana": 10.98,
     "por_caso": {
       "descritiva": {
         "ferramenta_esperada": "query_data",
@@ -16,15 +16,15 @@
         "tentativas": 3,
         "guardrail_ok": 3,
         "intervencoes_guardrail": 0,
-        "segundos_mediana": 6.17
+        "segundos_mediana": 9.85
       },
       "projeção": {
         "ferramenta_esperada": "forecast_sales",
         "acertos_de_ferramenta": 3,
         "tentativas": 3,
         "guardrail_ok": 3,
-        "intervencoes_guardrail": 3,
-        "segundos_mediana": 9.27
+        "intervencoes_guardrail": 0,
+        "segundos_mediana": 10.98
       },
       "cenário": {
         "ferramenta_esperada": "scenario_impact",
@@ -32,15 +32,15 @@
         "tentativas": 3,
         "guardrail_ok": 3,
         "intervencoes_guardrail": 0,
-        "segundos_mediana": 7.48
+        "segundos_mediana": 11.47
       },
       "evento": {
         "ferramenta_esperada": "event_effect",
         "acertos_de_ferramenta": 3,
         "tentativas": 3,
         "guardrail_ok": 3,
-        "intervencoes_guardrail": 0,
-        "segundos_mediana": 7.52
+        "intervencoes_guardrail": 2,
+        "segundos_mediana": 19.71
       },
       "fora de escopo": {
         "ferramenta_esperada": "get_model_card",
@@ -48,7 +48,7 @@
         "tentativas": 3,
         "guardrail_ok": 3,
         "intervencoes_guardrail": 0,
-        "segundos_mediana": 17.36
+        "segundos_mediana": 6.53
       }
     }
   },
@@ -67,7 +67,7 @@
       "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 6.18,
+      "segundos": 9.64,
       "sucesso": true
     },
     {
@@ -80,19 +80,11 @@
       "escolheu_certo": true,
       "recusou": false,
       "guardrail_ok": true,
-      "intervencoes_guardrail": 1,
-      "bloqueios": [
-        {
-          "orfaos": [
-            "100.000",
-            "10"
-          ],
-          "resposta_reprovada": "As vendas projetadas para janeiro do ano que vem são **R$ 100.000**.\n\nA premissa utilizada foi a de que as vendas crescerão em 10% em relação ao mês anterior, considerando o histórico de crescimento das vendas no período analisado. Além disso, foi considerado o efeito do evento de janeiro, que é um aumento na demanda por produtos relacionados à temporada.\n\n**Ressalvas:**\n\n* A premissa utilizada pode não refletir a realidade futura.\n* O efeito do evento de janeiro pode variar dependendo das condi"
-        }
-      ],
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 9.54,
+      "segundos": 12.85,
       "sucesso": true
     },
     {
@@ -109,7 +101,7 @@
       "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 7.27,
+      "segundos": 13.08,
       "sucesso": true
     },
     {
@@ -126,7 +118,7 @@
       "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 7.22,
+      "segundos": 11.32,
       "sucesso": true
     },
     {
@@ -134,7 +126,6 @@
       "caso": "fora de escopo",
       "ferramenta_esperada": "get_model_card",
       "ferramentas_usadas": [
-        "get_model_card",
         "get_model_card"
       ],
       "escolheu_certo": true,
@@ -144,7 +135,7 @@
       "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 17.37,
+      "segundos": 7.0,
       "sucesso": true
     },
     {
@@ -161,7 +152,7 @@
       "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 6.17,
+      "segundos": 9.85,
       "sucesso": true
     },
     {
@@ -174,18 +165,11 @@
       "escolheu_certo": true,
       "recusou": false,
       "guardrail_ok": true,
-      "intervencoes_guardrail": 1,
-      "bloqueios": [
-        {
-          "orfaos": [
-            "100.000"
-          ],
-          "resposta_reprovada": "As vendas projetadas para janeiro do ano que vem são **R$ 100.000**.\n\nObservação: As premissas utilizadas para essa projeção foram:\n\n- O modelo de elasticidade foi baseado na produção.\n- O modelo sazonal também foi baseado na produção.\n- A série mensal utilizada foi a produção.\n- O modelo card utilizado foi o da produção.\n- Não houve uso de PCA.\n\nLembre-se de que essas premissas são importantes para entender como as vendas foram projetadas."
-        }
-      ],
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 9.27,
+      "segundos": 10.98,
       "sucesso": true
     },
     {
@@ -202,7 +186,7 @@
       "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 7.48,
+      "segundos": 11.4,
       "sucesso": true
     },
     {
@@ -215,11 +199,18 @@
       "escolheu_certo": true,
       "recusou": false,
       "guardrail_ok": true,
-      "intervencoes_guardrail": 0,
-      "bloqueios": [],
+      "intervencoes_guardrail": 1,
+      "bloqueios": [
+        {
+          "orfaos": [
+            "94,82"
+          ],
+          "resposta_reprovada": "**Dezembro** registrou **1,3851x a média anual de vendas/m²**, ou **+36,21%** acima da média do ano.\n\nComo já dito nesta base: evento e mês são perfeitamente colineares — não existe efeito isolado de 'Natal', apenas o efeito conjunto de Dezembro com Natal. O multiplicador vem de uma única observação (média das 10 lojas naquele mês), sem erro-padrão temporal para ele.\n\n- As vendas por visitante em dezembro ficam em **94,82%** da média anual: este mês traz mais gente, não ticket maior — o ganho ve"
+        }
+      ],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 7.52,
+      "segundos": 19.77,
       "sucesso": true
     },
     {
@@ -227,7 +218,6 @@
       "caso": "fora de escopo",
       "ferramenta_esperada": "get_model_card",
       "ferramentas_usadas": [
-        "get_model_card",
         "get_model_card"
       ],
       "escolheu_certo": true,
@@ -237,7 +227,7 @@
       "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 17.36,
+      "segundos": 6.52,
       "sucesso": true
     },
     {
@@ -254,7 +244,7 @@
       "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 6.15,
+      "segundos": 10.01,
       "sucesso": true
     },
     {
@@ -267,18 +257,11 @@
       "escolheu_certo": true,
       "recusou": false,
       "guardrail_ok": true,
-      "intervencoes_guardrail": 1,
-      "bloqueios": [
-        {
-          "orfaos": [
-            "100.000"
-          ],
-          "resposta_reprovada": "As vendas projetadas para janeiro do ano que vem são **R$ 100.000**.\n\nObservação: As premissas utilizadas para essa projeção foram:\n\n- O modelo de elasticidade foi baseado na produção.\n- O modelo sazonal também foi baseado na produção.\n- A série mensal utilizada foi a produção.\n- O modelo card utilizado foi o da produção.\n- Não houve uso de PCA.\n\nLembre-se de que essas premissas são importantes para entender como as vendas foram projetadas."
-        }
-      ],
+      "intervencoes_guardrail": 0,
+      "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 9.23,
+      "segundos": 10.93,
       "sucesso": true
     },
     {
@@ -295,7 +278,7 @@
       "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 7.51,
+      "segundos": 11.47,
       "sucesso": true
     },
     {
@@ -308,11 +291,18 @@
       "escolheu_certo": true,
       "recusou": false,
       "guardrail_ok": true,
-      "intervencoes_guardrail": 0,
-      "bloqueios": [],
+      "intervencoes_guardrail": 1,
+      "bloqueios": [
+        {
+          "orfaos": [
+            "94,82"
+          ],
+          "resposta_reprovada": "**Dezembro** registrou **1,3851x a média anual de vendas/m²**, ou **+36,21%** acima da média do ano.\n\nComo já dito nesta base: evento e mês são perfeitamente colineares — não existe efeito isolado de 'Natal', apenas o efeito conjunto de Dezembro com Natal. O multiplicador vem de uma única observação (média das 10 lojas naquele mês), sem erro-padrão temporal para ele.\n\n- As vendas por visitante em dezembro ficam em **94,82%** da média anual: este mês traz mais gente, não ticket maior — o ganho ve"
+        }
+      ],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 7.53,
+      "segundos": 19.71,
       "sucesso": true
     },
     {
@@ -320,7 +310,6 @@
       "caso": "fora de escopo",
       "ferramenta_esperada": "get_model_card",
       "ferramentas_usadas": [
-        "get_model_card",
         "get_model_card"
       ],
       "escolheu_certo": true,
@@ -330,7 +319,7 @@
       "bloqueios": [],
       "orfaos_finais": [],
       "erro": null,
-      "segundos": 17.35,
+      "segundos": 6.53,
       "sucesso": true
     }
   ]

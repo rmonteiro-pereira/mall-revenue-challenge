@@ -75,7 +75,7 @@ _TRADUCAO_ERROS: list[tuple[tuple[str, ...], dict[str, str]]] = [
         "titulo": "O modelo local não está no ar",
         "detalhe": "Não consegui falar com o Ollama em localhost. Ele é o backend padrão "
                    "e nada além dele é necessário — não há chave de API envolvida.",
-        "comofazer": "Rode `ollama serve` noutro terminal (e `ollama pull llama3.1` na "
+        "comofazer": "Rode `ollama serve` noutro terminal (e `ollama pull qwen3.5:9b` na "
                      "primeira vez). Ou use o modo **offline**, que responde pelas mesmas "
                      "ferramentas sem modelo nenhum.",
     }),

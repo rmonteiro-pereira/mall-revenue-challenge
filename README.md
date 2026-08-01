@@ -73,14 +73,19 @@ quando detecta que não há `data/raw/`.
 
 ## O agente de IA roda sem chave de API
 
-O agente (requisito 4 do enunciado) usa um **modelo local** por padrão — `llama3.1` via
+O agente (requisito 4 do enunciado) usa um **modelo local** por padrão — `qwen3.5:9b` via
 Ollama, em `localhost`. Não é preciso chave, não custa nada e não depende de rede:
 
 ```bash
-ollama serve && ollama pull llama3.1        # uma vez
+ollama serve && ollama pull qwen3.5:9b               # uma vez
 uv run --no-sync python -m src.agent.cli --roteiro   # as 5 perguntas da demo
-uv run --no-sync streamlit run src/agent/app.py      # a demo com painel de traço
+make demo                                            # a demo com painel de traço, em :8000
 ```
+
+O modelo padrão **não foi escolhido por preferência**: `docs/BENCHMARK-ROSTER.md` mede 4
+modelos × 2 modos de tool calling × 36 perguntas, e o `qwen3.5:9b` é o que combina melhor
+sucesso comparável (89%) com latência aceitável nesta máquina. Trocar é uma variável de
+ambiente: `LLM_MODEL=<outro>`.
 
 Se o Ollama não estiver no ar, `--offline` responde só com as ferramentas
 determinísticas, sem LLM nenhum. Backends de API (OpenAI, Anthropic) seguem
