@@ -210,6 +210,37 @@ def test_evento_aceita_nome_do_mes(repo):
     assert r["resultado"]["mes_num"] == 12
 
 
+def test_vendas_por_visitante_vem_tambem_em_percentual(repo):
+    """A redação correta em porcentagem não pode virar órfã do verificador.
+
+    Regressão de um defeito medido, não hipotético: com só o índice (0.9482) no
+    payload, o modelo escrevia "ficam em 94,82% da média anual" — a mesma
+    afirmação, na unidade que um humano lê — e o verificador de proveniência
+    reprovava, porque ele confere grafia e não valor. Foram 2 refações em 15
+    execuções da avaliação-vitrine, num turno CORRETO.
+
+    O conserto é aqui e não no verificador: `test_nao_converte_proporcao_em_percentual`
+    continua valendo, porque uma elasticidade de 0.93 escrita como "93%" é abuso
+    de unidade e nenhuma regex distingue a razão do coeficiente. A ferramenta sabe
+    o que está emitindo; o verificador não.
+    """
+    from src.agent.guardrail import VerificadorProveniencia
+
+    for mes in range(1, 13):
+        saida = tools.executar(repo, "event_effect", {"mes": mes})
+        obs = saida["resultado"]["observado"]
+        indice = obs["indice_vendas_por_visitante"]
+        nivel = obs["vendas_por_visitante_pct_da_media_anual"]
+        variacao = obs["variacao_vendas_por_visitante_pct_vs_media_anual"]
+        assert nivel == pytest.approx(100.0 * indice, abs=0.011)
+        assert variacao == pytest.approx(nivel - 100.0, abs=0.011)
+
+        # A frase reprovada ao vivo, reconstruída mês a mês, tem que passar.
+        frase = (f"As vendas por visitante ficam em {nivel:.2f}".replace(".", ",")
+                 + "% da média anual.")
+        assert VerificadorProveniencia().verificar(frase, [saida]).ok, frase
+
+
 def test_dezembro_e_pico_marco_e_vale(repo):
     dez = tools.executar(repo, "event_effect", {"mes": 12})["resultado"]
     mar = tools.executar(repo, "event_effect", {"mes": 3})["resultado"]

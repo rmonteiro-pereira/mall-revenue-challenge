@@ -557,8 +557,33 @@ def event_effect(repo: Repositorio, mes: int | str) -> dict:
                 100.0 * (float(r["indice_fluxo"]) - 1.0)),
         }
         vpv_medio = float(repo.serie_mensal["vendas_por_visitante"].mean())
-        obs["indice_vendas_por_visitante"] = _arredondar(
-            float(r["vendas_por_visitante"]) / vpv_medio, 4)
+        ivpv_bruto = float(r["vendas_por_visitante"]) / vpv_medio
+        obs["indice_vendas_por_visitante"] = _arredondar(ivpv_bruto, 4)
+        # A forma percentual entra no payload pelo mesmo motivo que as duas irmãs
+        # acima, e por um motivo medido: com só o índice (0.9482), o modelo escrevia
+        # "94,82% da média anual" — a mesma afirmação, na unidade que um humano lê —
+        # e o verificador de proveniência tratava como órfão, porque ele confere
+        # grafia, não valor. Custou 2 refações em 15 execuções da avaliação-vitrine
+        # com qwen3.5:9b, num turno CORRETO, e apareceu como 19,7s de mediana no caso
+        # `evento` contra ~10s nos outros.
+        #
+        # O conserto é aqui e não no verificador de propósito. Alargá-lo para aceitar
+        # "razão x 100" quebraria `test_nao_converte_proporcao_em_percentual`, que
+        # existe por uma razão que continua de pé: uma elasticidade de 0.93 escrita
+        # como "93%" é abuso de unidade, e por regex não há como distinguir a razão
+        # (onde x100 é correto) do coeficiente (onde não é). A ferramenta sabe qual
+        # das duas ela está emitindo; o verificador não. Corrigido na fonte, não com
+        # lista de exceção.
+        #
+        # As duas formas percentuais entram porque são as duas redações que o modelo
+        # de fato produz: o NÍVEL ("ficam em 94,82% da média anual", que foi a frase
+        # reprovada) e a VARIAÇÃO ("5,18% abaixo"), esta última simétrica às duas
+        # irmãs acima. Ambas são verdadeiras sobre a mesma quantidade; publicar as
+        # duas custa dois campos e remove a única redação correta que era barrada.
+        obs["vendas_por_visitante_pct_da_media_anual"] = _arredondar(
+            100.0 * ivpv_bruto)
+        obs["variacao_vendas_por_visitante_pct_vs_media_anual"] = _arredondar(
+            100.0 * (ivpv_bruto - 1.0))
 
     resultado = {
         "mes_num": mes_r,
@@ -585,15 +610,21 @@ def event_effect(repo: Repositorio, mes: int | str) -> dict:
     ]
     if obs.get("indice_vendas_por_visitante") is not None:
         ivpv = obs["indice_vendas_por_visitante"]
+        # A ressalva cita as DUAS formas — índice e porcentagem — porque o modelo
+        # reescreve a ressalva na unidade que ele julga legível, e as duas precisam
+        # ter origem para ele não ser reprovado por converter certo.
+        pct = obs["variacao_vendas_por_visitante_pct_vs_media_anual"]
         if ivpv < 1.0:
             ressalvas.append(
                 f"As vendas por visitante em {repo.nome_mes(mes_r)} ficam em {ivpv} da média "
-                f"anual: este mês traz MAIS GENTE, não ticket maior. O ganho vem de fluxo."
+                f"anual ({pct}% em relação a ela): este mês traz MAIS GENTE, não ticket "
+                f"maior. O ganho vem de fluxo."
             )
         else:
             ressalvas.append(
                 f"As vendas por visitante em {repo.nome_mes(mes_r)} ficam em {ivpv} da média "
-                f"anual: aqui o ticket por visitante é relativamente maior."
+                f"anual (+{pct}% em relação a ela): aqui o ticket por visitante é "
+                f"relativamente maior."
             )
     return _envelope(repo, "event_effect", args, resultado, ressalvas)
 
