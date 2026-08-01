@@ -89,6 +89,26 @@ jobs:
               print(f"ok  {artefato} declara a procedência")
           PY
 
+      - name: Os documentos gerados em docs/ estão atualizados
+        run: |
+          # A catraca. `make all` acabou de renderizar docs/model_card.md e
+          # docs/CH2-ANALISE.md a partir do sintético; se o que está commitado
+          # divergir, o repositório está publicando um documento que ninguém
+          # consegue reproduzir.
+          #
+          # Existe porque foi assim que a main congelou um model card avisando
+          # que _fonte.json não existia, meses depois de ele existir: o arquivo é
+          # gerado, é versionado, e nada obrigava os dois a concordarem.
+          # Ver docs/CONTRATO-ISSUES.md #21.
+          if ! git diff --quiet -- docs/model_card.md docs/CH2-ANALISE.md; then
+            echo "::error::docs/ está desatualizado em relação ao que make all gera."
+            echo "Rode 'make all' num clone sem data/raw e commite o resultado."
+            echo "--- diferença ---"
+            git --no-pager diff -- docs/model_card.md docs/CH2-ANALISE.md
+            exit 1
+          fi
+          echo "ok  docs/model_card.md e docs/CH2-ANALISE.md batem com o render sintético"
+
       - name: O notebook executou sem erro
         run: |
           uv run --no-sync python - <<'PY'

@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 import sys
 
+from pathlib import Path
+
 from . import paths
 from .analise_md import renderizar as renderizar_analise
 from .insights import gerar_insights
@@ -34,6 +36,30 @@ def _escrever_json(caminho, dados: dict) -> None:
         json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(f"  escrito {caminho.relative_to(paths.ROOT)}")
+
+
+def _destino_doc(nome: str, rotulo: str) -> Path:
+    """Onde um documento gerado é escrito, conforme a base que o gerou.
+
+    `docs/` guarda **sempre** a renderização sobre o substituto sintético: é a
+    única que qualquer pessoa consegue reproduzir, e a única honesta num
+    repositório que não contém o dado do empregador.
+
+    A renderização sobre o dado real vai para a entrega privada, fora do git.
+    Sem isso, rodar localmente com `data/raw/` suja a árvore e o arquivo
+    versionado passa a afirmar a procedência da última máquina que rodou, não a
+    da entrega. Ver docs/CONTRATO-ISSUES.md #21.
+    """
+    if rotulo == "empregador":
+        return paths.ENTREGA_PRIVADA / nome
+    return paths.DOCS / nome
+
+
+def _escrever_doc(nome: str, conteudo: str, rotulo: str) -> None:
+    caminho = _destino_doc(nome, rotulo)
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    caminho.write_text(conteudo, encoding="utf-8")
+    print(f"  escrito {caminho.relative_to(paths.ROOT)}  (fonte: {rotulo})")
 
 
 def main() -> int:
@@ -111,11 +137,10 @@ def main() -> int:
         insights=insights,
     )
     _escrever_json(paths.MODEL_CARD_JSON, card)
-    paths.MODEL_CARD_MD.parent.mkdir(parents=True, exist_ok=True)
-    paths.MODEL_CARD_MD.write_text(renderizar_md(card), encoding="utf-8")
-    print(f"  escrito {paths.MODEL_CARD_MD.relative_to(paths.ROOT)}")
+    _escrever_doc("model_card.md", renderizar_md(card), proveniencia["rotulo"])
 
-    paths.ANALISE_MD.write_text(
+    _escrever_doc(
+        "CH2-ANALISE.md",
         renderizar_analise(
             fonte=proveniencia,
             pca=pca,
@@ -125,9 +150,8 @@ def main() -> int:
             aluguel=aluguel,
             insights=insights,
         ),
-        encoding="utf-8",
+        proveniencia["rotulo"],
     )
-    print(f"  escrito {paths.ANALISE_MD.relative_to(paths.ROOT)}")
 
     print("\nresumo")
     print(f"  PCA agrupado PC1        {pca['agrupado']['var_explicada'][0]:.4f} "

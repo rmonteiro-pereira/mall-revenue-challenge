@@ -11,6 +11,10 @@ __pycache__/
 .env
 .env.*
 !.env.example
+# Renderizacoes sobre a base do empregador. docs/ guarda sempre a versao
+# sintetica, que e a unica reproduzivel num clone. Ver CONTRATO-ISSUES #21.
+entrega-privada/
+
 data/processed/*.csv
 # _fonte.json: proveniencia de cada build. Reescrito a cada execucao do pipeline
 # e carrega o hash do arquivo do empregador - artefato local, como os CSVs ao lado.

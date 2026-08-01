@@ -741,3 +741,50 @@ uv pip install statsmodels==0.14.6
 **Nota de higiene, não é da minha lane:** `.worktrees/` não está no `.gitignore` e já tem dois
 worktrees dentro. Qualquer lane que rode `git add -A` commita metadado de worktree. Não editei
 porque seria a terceira lane mexendo no mesmo arquivo.
+
+---
+
+## #21 — Documento gerado e versionado afirma a procedência da última máquina que rodou (CH-2 diagnosticou, CH-1 executou)
+
+**Lane:** CH-2 (diagnóstico) · CH-1 (execução) · **Severidade:** alta · **Afeta:** a entrega
+
+**O sintoma.** A `main` chegou a publicar um `docs/model_card.md` com este banner:
+
+> **Atenção.** data/processed/_fonte.json não existe. A CH-1 ainda não gravou o rótulo da fonte,
+> então esta execução não pode ser atribuída à base do empregador nem ao substituto sintético.
+
+O `_fonte.json` já existia havia várias entregas. O banner estava congelado desde um render feito
+antes de ele existir.
+
+**A causa.** `docs/model_card.md` e `docs/CH2-ANALISE.md` são **artefatos gerados e versionados**, e
+o conteúdo depende de quem rodou por último: uma máquina com `data/raw/` renderiza `empregador`, um
+clone limpo renderiza `sintetico`. Nada obrigava o arquivo commitado a concordar com o que o
+código produz, então ele oscilava — e o que estava no git era uma afirmação sobre a máquina do
+último a rodar, não sobre a entrega.
+
+**A opção descartada, e por quê.** A saída óbvia era **desversionar**, por coerência com
+`reports/*.json` e `data/processed/`. Foi descartada: o `model_card.md` é onde moram as nove
+não-afirmações, e é o documento que um avaliador abre primeiro. Desversionar significa que quem
+clona não acha o documento — precisa instalar e buildar para lê-lo. Isso repetiria, no artefato mais
+valioso, o defeito de empacotamento de fazer o entregável deixar de existir como objeto.
+
+**A decisão — três partes.**
+
+1. **`docs/` guarda sempre a renderização sintética.** É a única reproduzível por qualquer pessoa e
+   a única honesta num repositório que não contém o dado do empregador.
+2. **O render sobre o dado real nunca toca `docs/`.** Vai para `entrega-privada/` (no `.gitignore`),
+   junto com o `RELATORIO.pdf` e o `slide.pdf`. Rodar localmente com `data/raw/` deixou de sujar a
+   árvore — verificado: o hash de `docs/model_card.md` não muda numa execução com a base real.
+3. **O CI é a catraca.** Ele já renderizava no clone limpo; agora **compara** com o que está
+   commitado e falha se divergirem.
+
+O ganho da 3 sobre desversionar é a diferença entre remover o sintoma e remover a causa: um gate de
+igualdade impede o arquivo de ficar obsoleto **e** mantém o documento legível num clone.
+
+**Provado que a catraca morde**, em vez de assumido: adulterei a linha 3 do arquivo commitado, rodei
+o gate e ele falhou com `exit 1` apontando a divergência; reverti e ele voltou a passar.
+
+**Estendido para `docs/CH2-ANALISE.md`.** A decisão citava só o `model_card.md`, mas o
+`CH2-ANALISE.md` tem o mesmo cabeçalho de procedência e o mesmo defeito — a `main` o trazia marcado
+`empregador`. Corrigir um e deixar o outro manteria viva a classe de problema que a decisão diz
+matar, então os dois passaram pela mesma regra e os dois entraram no gate.
