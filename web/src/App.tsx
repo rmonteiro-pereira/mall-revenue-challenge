@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { buscarEstado, ehErroAmigavel, perguntar } from './api'
 import type { ErroAmigavel, Estado, Turno } from './api'
 import { Markdown } from './Markdown'
+import { Resposta } from './Resposta'
 import { Traco } from './Traco'
 
 // Etapas que o gateway realmente conhece. Não inclui "executando query_data"
@@ -91,6 +92,13 @@ export default function App() {
 
   const ultimo = turnos.length ? turnos[turnos.length - 1] : null
 
+  // As premissas da sessão menos as que já têm faixa própria acima. Sem este filtro
+  // o aviso de fixture sairia duas vezes na mesma tela — que é exatamente o defeito
+  // que esta reorganização veio consertar dentro da resposta.
+  const premissasDaSessao = (estado?.ressalvas_sessao ?? []).filter(
+    (r) => r !== estado?.aviso_dados && !r.startsWith('Integridade dos dados:'),
+  )
+
   return (
     <div className="app">
       <nav className="lateral">
@@ -163,6 +171,17 @@ export default function App() {
         {(estado?.avisos_integridade ?? []).map((a, i) => (
           <div key={i} className="faixa faixa-intervencao">Integridade dos dados: {a}</div>
         ))}
+        {premissasDaSessao.length > 0 && (
+          <details className="premissas-sessao">
+            <summary>
+              Premissas desta base — valem para todas as respostas{' '}
+              <span className="contagem">{premissasDaSessao.length}</span>
+            </summary>
+            <ul>
+              {premissasDaSessao.map((p, i) => <li key={i}>{p}</li>)}
+            </ul>
+          </details>
+        )}
         {estado && !estado.ok && estado.erro && <Aviso erro={estado.erro} />}
         {erro && <Aviso erro={erro} onFechar={() => setErro(null)} />}
 
@@ -174,7 +193,7 @@ export default function App() {
               </div>
               <div className="bolha agente"><span className="avatar">🤖</span>
                 <div>
-                  <Markdown texto={t.resposta} />
+                  <Resposta turno={t} />
                   {t.veredito && !t.veredito.ok && (
                     <p className="alerta-bloqueio">
                       ⚠️ Resposta bloqueada pelo verificador de proveniência numérica — veja o

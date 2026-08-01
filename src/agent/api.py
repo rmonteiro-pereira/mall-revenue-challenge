@@ -27,6 +27,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from src.agent import tools
 from src.agent.agent import Agente
 from src.agent.cli import ROTEIRO
 from src.agent.loader import ArtefatoAusente, Repositorio
@@ -168,6 +169,9 @@ def _serializar_turno(t: Any) -> dict[str, Any]:
         "segundos": t.segundos,
         "passos": [_serializar_passo(p) for p in t.passos],
         "veredito": veredito,
+        # A mesma resposta separada em pesos, para a tela dar hierarquia sem reparsear
+        # markdown. `resposta` acima continua sendo o texto inteiro — nada vive só aqui.
+        "apresentacao": t.apresentacao.como_json() if t.apresentacao is not None else None,
         # A evidência de que a camada 3 trabalhou: respostas que o guardrail
         # reprovou antes da final. Sem isto, uma violação plantada terminaria
         # num painel verde, sem vestígio.
@@ -210,6 +214,9 @@ def estado(modo: str = "auto", forcar_fixture: bool = False) -> dict[str, Any]:
         "origem_dados": proc.resumo()["origem"],
         "aviso_dados": proc.aviso,
         "avisos_integridade": list(agente.repo.avisos_integridade),
+        # O que vale antes de qualquer pergunta. A tela mostra isto UMA vez, no topo, em
+        # vez de deixar cada resposta repetir — era o que afogava o número perguntado.
+        "ressalvas_sessao": tools.ressalvas_de_sessao(agente.repo),
         "roteiro": [{"rotulo": r, "pergunta": p} for r, p in ROTEIRO],
         "ferramentas": [
             {"nome": "query_data", "o_que_faz": "descritivas sobre o observado"},

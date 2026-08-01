@@ -12,6 +12,10 @@
 
 import { Fragment, type ReactNode } from 'react'
 
+export function Inline({ texto }: { texto: string }) {
+  return <Fragment>{inline(texto, 'i')}</Fragment>
+}
+
 function inline(texto: string, chave: string): ReactNode[] {
   const partes: ReactNode[] = []
   // Alterna entre **negrito** e `código`, preservando o resto literal.
@@ -40,6 +44,7 @@ export function Markdown({ texto }: { texto: string }) {
   let paragrafo: string[] = []
   let lista: string[] = []
   let citacao: string[] = []
+  let tabela: string[] = []
 
   const fecharParagrafo = () => {
     if (paragrafo.length) {
@@ -61,8 +66,39 @@ export function Markdown({ texto }: { texto: string }) {
     }
   }
 
-  // O agente abre a resposta com "> ATENÇÃO: …" quando está sobre fixtures.
-  // Sem tratar a citação, esse aviso aparecia com o '>' literal na tela.
+  // Ranking sai como tabela markdown (`| # | Loja | ... |`). Sem tratar aqui, a
+  // resposta chegava à tela como uma sopa de pipes — ilegível pelo mesmo motivo
+  // pelo qual as ressalvas afogavam o número: a informação estava lá e não dava
+  // para ler. A linha de separador (`|---|`) é descartada.
+  const fecharTabela = () => {
+    if (!tabela.length) return
+    const celulas = (l: string) =>
+      l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
+    const [cabecalho, ...corpo] = tabela.filter((l) => !/^\|[\s|:-]+\|$/.test(l))
+    const chave = `t${blocos.length}`
+    blocos.push(
+      <div className="tabela-rolavel" key={chave}>
+        <table>
+          <thead>
+            <tr>{celulas(cabecalho).map((c, j) => (
+              <th key={j}>{inline(c, `${chave}-h${j}`)}</th>
+            ))}</tr>
+          </thead>
+          <tbody>
+            {corpo.map((linha, i) => (
+              <tr key={i}>{celulas(linha).map((c, j) => (
+                <td key={j}>{inline(c, `${chave}-${i}-${j}`)}</td>
+              ))}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>,
+    )
+    tabela = []
+  }
+
+  // O caminho online ainda pode abrir com "> …". O offline não abre mais: o aviso
+  // de procedência virou ressalva de sessão e mora no cabeçalho.
   const fecharCitacao = () => {
     if (citacao.length) {
       const t = citacao.join(' ')
@@ -78,11 +114,20 @@ export function Markdown({ texto }: { texto: string }) {
     if (!t) {
       fecharLista()
       fecharCitacao()
+      fecharTabela()
       fecharParagrafo()
+      continue
+    }
+    if (t.startsWith('|') && t.endsWith('|')) {
+      fecharLista()
+      fecharCitacao()
+      fecharParagrafo()
+      tabela.push(t)
       continue
     }
     if (t.startsWith('>')) {
       fecharLista()
+      fecharTabela()
       fecharParagrafo()
       citacao.push(t.replace(/^>\s?/, ''))
       continue
@@ -90,15 +135,18 @@ export function Markdown({ texto }: { texto: string }) {
     if (t.startsWith('- ') || t.startsWith('* ')) {
       fecharParagrafo()
       fecharCitacao()
+      fecharTabela()
       lista.push(t.slice(2))
       continue
     }
     fecharLista()
     fecharCitacao()
+    fecharTabela()
     paragrafo.push(t)
   }
   fecharLista()
   fecharCitacao()
+  fecharTabela()
   fecharParagrafo()
 
   return <Fragment>{blocos}</Fragment>

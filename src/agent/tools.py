@@ -37,6 +37,14 @@ METRICAS_CURTAS = {
 NIVEL_CONFIANCA_PCT = 95
 AGREGACOES = ["media", "mediana", "soma", "maximo", "minimo", "ranking", "lista"]
 
+# A premissa que vale para a base inteira, e não para uma resposta em particular.
+# Dita UMA vez, no cabeçalho da sessão; repetida a cada turno ela afoga o número que
+# a pessoa perguntou — foi o achado mais grave da segunda rodada de uso.
+PREMISSA_MES_EVENTO = (
+    "Mês e evento são inseparáveis nesta base: são 12 eventos para 12 meses, um por "
+    "mês. Todo efeito mensal é 'mês COM evento' — nenhum evento é separável do seu mês."
+)
+
 # Somar métricas por m² entre lojas não dá receita: falta a área (GLA) de cada loja.
 # Somar fluxo entre lojas conta a mesma pessoa várias vezes.
 _SEM_SOMA = {
@@ -65,7 +73,24 @@ _SEM_SOMA = {
 # --------------------------------------------------------------------------- #
 def _envelope(repo: Repositorio, ferramenta: str, argumentos: dict,
               resultado: Any = None, ressalvas: list[str] | None = None,
-              erro: str | None = None) -> dict:
+              erro: str | None = None, de_sessao: list[str] | None = None,
+              de_instrucao: list[str] | None = None) -> dict:
+    """Monta o payload de uma ferramenta, com as ressalvas e o **escopo** de cada uma.
+
+    `ressalvas` continua sendo a lista completa e é a única que o guardrail lê — ele
+    colhe números de dentro dessas strings, então nada aqui pode encolher.
+
+    O que os dois campos novos acrescentam é *peso*, não conteúdo:
+
+      `ressalvas_de_sessao`    valem antes da pergunta (procedência, integridade, a
+                               premissa da base). A tela mostra uma vez, no cabeçalho.
+      `ressalvas_de_instrucao` são endereçadas ao modelo, não ao leitor — "OBRIGATÓRIO
+                               verbalizar as premissas" é ordem de serviço da camada 2
+                               e estava saindo impressa na resposta do usuário.
+
+    Ambos são **subconjuntos** de `ressalvas`. Quem classifica é quem escreve a
+    ressalva; a apresentação não adivinha escopo lendo a prosa.
+    """
     payload = {
         "ferramenta": ferramenta,
         "argumentos": argumentos,
@@ -76,12 +101,39 @@ def _envelope(repo: Repositorio, ferramenta: str, argumentos: dict,
     else:
         payload["resultado"] = resultado
     payload["ressalvas"] = list(ressalvas or [])
+    sessao = list(de_sessao or [])
     if repo.procedencia.aviso:
         payload["ressalvas"].insert(0, repo.procedencia.aviso)
+        sessao.insert(0, repo.procedencia.aviso)
     if repo.avisos_integridade:
-        payload["ressalvas"].extend(
-            f"Integridade dos dados: {a}" for a in repo.avisos_integridade)
+        avisos = [f"Integridade dos dados: {a}" for a in repo.avisos_integridade]
+        payload["ressalvas"].extend(avisos)
+        sessao.extend(avisos)
+    payload["ressalvas_de_sessao"] = sessao
+    payload["ressalvas_de_instrucao"] = list(de_instrucao or [])
     return payload
+
+
+def ressalvas_de_sessao(repo: Repositorio) -> list[str]:
+    """O que vale antes de qualquer pergunta — o cabeçalho da sessão.
+
+    Existe para a tela poder se desenhar honestamente *antes* do primeiro turno, sem
+    precisar chamar ferramenta nenhuma.
+    """
+    fora = []
+    # A procedência é preenchida sob demanda, conforme cada artefato carrega. Antes da
+    # primeira pergunta ela estaria vazia — e um cabeçalho que cala sobre a fixture no
+    # exato momento em que a pessoa olha a tela é pior do que não ter cabeçalho. Tocar
+    # o fato resolve: é o artefato que toda pergunta usa.
+    try:
+        _ = repo.fato
+    except Exception:                       # a API traduz a ausência; aqui não estoura
+        pass
+    if repo.procedencia.aviso:
+        fora.append(repo.procedencia.aviso)
+    fora.extend(f"Integridade dos dados: {a}" for a in repo.avisos_integridade)
+    fora.append(PREMISSA_MES_EVENTO)
+    return fora
 
 
 def _arredondar(x: Any, casas: int = 2) -> Any:
@@ -154,11 +206,17 @@ def query_data(repo: Repositorio, metrica: str, agregacao: str = "media",
         ressalvas.append(
             "'Fluxo de Visitantes (mil)' é por loja, não do shopping. Não é somável entre lojas."
         )
+    de_sessao: list[str] = []
     if mes_r:
-        ressalvas.append(
+        # Colinearidade mês/evento: é premissa da base, não novidade desta pergunta.
+        # Continua no payload; o que muda é que a tela a mostra no cabeçalho da sessão
+        # em vez de repetir embaixo de toda resposta que filtra por mês.
+        confundimento = (
             f"O mês {repo.nome_mes(mes_r)} carrega o evento "
             f"'{repo.mapa_mes_evento.get(mes_r, '?')}': mês e evento são inseparáveis nesta base."
         )
+        ressalvas.append(confundimento)
+        de_sessao.append(confundimento)
 
     serie = df[metrica]
     if agregacao == "ranking":
@@ -186,7 +244,7 @@ def query_data(repo: Repositorio, metrica: str, agregacao: str = "media",
 
     resultado["descricao_metrica"] = METRICAS[metrica]
     resultado["rotulo_curto"] = METRICAS_CURTAS[metrica]
-    return _envelope(repo, "query_data", args, resultado, ressalvas)
+    return _envelope(repo, "query_data", args, resultado, ressalvas, de_sessao=de_sessao)
 
 
 # --------------------------------------------------------------------------- #
@@ -258,6 +316,13 @@ def forecast_sales(repo: Repositorio, loja: str | None = None,
         })
 
     val = modelo.get("validacao", {})
+    # A premissa que precisa ser lida mesmo por quem não abrir a lista inteira. Declarada
+    # aqui, uma vez, e reaproveitada na lista abaixo: a apresentação promove esta a linha
+    # de destaque sem que ninguém precise adivinhar um índice.
+    premissa_principal = (
+        "Isto é extrapolação estruturada do padrão sazonal observado, NÃO previsão validada "
+        "fora da amostra: há um único ciclo sazonal e nenhum ano de holdout."
+    )
     premissas = [
         "O patamar de base é a média geométrica observada da loja no único ano de dados; "
         "a projeção assume que esse patamar não muda.",
@@ -265,8 +330,7 @@ def forecast_sales(repo: Repositorio, loja: str | None = None,
         "embutidos.",
         "O efeito de cada mês foi estimado com UMA observação por mês. Mês e evento são o "
         "mesmo regressor — a projeção de dezembro é 'dezembro-com-Natal', não Natal isolado.",
-        "Isto é extrapolação estruturada do padrão sazonal observado, NÃO previsão validada "
-        "fora da amostra: há um único ciclo sazonal e nenhum ano de holdout.",
+        premissa_principal,
         f"O intervalo de 95% reflete apenas a dispersão residual do ajuste "
         f"(sigma={_arredondar(sigma, 4)} em log); não cobre incerteza dos parâmetros nem "
         f"risco de mudança de patamar. O intervalo real é mais largo do que este.",
@@ -293,13 +357,18 @@ def forecast_sales(repo: Repositorio, loja: str | None = None,
         "nivel_confianca_pct": NIVEL_CONFIANCA_PCT,
         "anos_a_frente": anos_a_frente,
         "premissas": premissas,
+        "premissa_principal": premissa_principal,
     }
+    instrucao = "OBRIGATÓRIO verbalizar as premissas: uma projeção sem elas é enganosa."
     ressalvas = [
-        "OBRIGATÓRIO verbalizar as premissas: uma projeção sem elas é enganosa.",
+        instrucao,
         "R² alto aqui é ajuste DENTRO da amostra sobre um ano de dados lisos. Não é acurácia "
         "de previsão. Nunca apresente o R² como '% de acerto'.",
     ]
-    return _envelope(repo, "forecast_sales", args, resultado, ressalvas)
+    # A primeira é ordem de serviço para o modelo, não informação para o leitor — e vinha
+    # sendo impressa na resposta, do lado das premissas que ela manda verbalizar.
+    return _envelope(repo, "forecast_sales", args, resultado, ressalvas,
+                     de_instrucao=[instrucao])
 
 
 # --------------------------------------------------------------------------- #

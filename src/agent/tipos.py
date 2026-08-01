@@ -43,6 +43,10 @@ class Turno:
     # Cada resposta que o guardrail reprovou antes da final. É a evidência de que a
     # camada 3 trabalhou: sem ela, estes números teriam ido para a tela.
     bloqueios: list[dict] = field(default_factory=list)
+    # `apresentacao.Composicao`: a mesma resposta separada em manchete, destaque e
+    # blocos subordinados, para a tela poder dar hierarquia sem reparsear markdown.
+    # `resposta` continua sendo o texto inteiro — nada vive só aqui.
+    apresentacao: Any = None
 
     @property
     def ferramentas_usadas(self) -> list[str]:

@@ -19,6 +19,22 @@ export type Veredito = {
 
 export type Bloqueio = { orfaos: string[]; tentativa: number | null }
 
+/** A mesma resposta em três pesos — ver `src/agent/apresentacao.py`.
+ *
+ * `manchete` responde a pergunta e traz o número. `destaque` é a ÚNICA ressalva que
+ * disputa espaço com ela. `blocos` é o resto, subordinado e recolhível. `de_sessao`
+ * são as que já estão no cabeçalho e por isso não se repetem aqui.
+ *
+ * Vem nulo no caminho online: lá o texto é prosa do LLM e não há como separá-lo sem
+ * adivinhar. A hierarquia, nesse caminho, é pedida pelo prompt.
+ */
+export type Apresentacao = {
+  manchete: string
+  destaque: string | null
+  blocos: { rubrica: string; itens: string[] }[]
+  de_sessao: string[]
+}
+
 export type Turno = {
   pergunta: string
   resposta: string
@@ -30,6 +46,7 @@ export type Turno = {
   passos: Passo[]
   veredito: Veredito | null
   bloqueios: Bloqueio[]
+  apresentacao: Apresentacao | null
 }
 
 /** Erro já traduzido pelo gateway. Nunca contém stack trace. */
@@ -48,6 +65,8 @@ export type Estado = {
   origem_dados?: Record<string, string>
   aviso_dados?: string | null
   avisos_integridade?: string[]
+  /** O que vale antes de qualquer pergunta. Mostrado UMA vez, no topo da conversa. */
+  ressalvas_sessao?: string[]
   roteiro: { rotulo: string; pergunta: string }[]
   ferramentas?: { nome: string; o_que_faz: string }[]
 }
