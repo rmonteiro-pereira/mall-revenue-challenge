@@ -91,6 +91,26 @@ modelo pequeno torna visível o que sustenta a entrega — o verificador de prov
 numérica, que confere cada número da resposta contra a saída de ferramenta. Medição real
 em `docs/DEMO.md`; arquitetura em `docs/AGENTE.md`.
 
+### O modelo semântico: o que é proibido perguntar, e por quê
+
+A parte do agente que menos aparece e mais importa está em `src/agent/tools.py`. Três
+declarações formam uma camada semântica de **mundo fechado**: `METRICAS` (as cinco
+métricas que existem — fora dali nada existe para o agente), `AGREGACOES` (as sete
+operações legais) e `_SEM_SOMA`, que declara o que é **semanticamente proibido, com a
+razão junto**.
+
+A soma do fluxo das 10 lojas, por exemplo, não é uma resposta ruim que o modelo evita: é
+um caminho que não existe. E quando alguém pede, o agente não devolve um "não sei" seco —
+devolve a razão, que vem da ontologia e não de o LLM ter lembrado do prompt:
+
+> Somar o fluxo das 10 lojas NÃO dá o número de visitantes do shopping: "Fluxo de
+> Visitantes (mil)" é por loja, e a mesma pessoa entra em várias lojas. A soma conta a
+> mesma pessoa várias vezes.
+
+É a diferença entre um sistema que erra educadamente e um que **não consegue** cometer o
+erro. A §6.1 do `reports/RELATORIO.md` desenvolve o argumento — e cita essas frases lidas
+do código por AST, nunca copiadas, para o documento não poder divergir do sistema.
+
 ---
 
 ## Confidencialidade — leia antes de publicar qualquer coisa
