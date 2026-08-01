@@ -121,6 +121,14 @@ def modelo_elasticidade(df: pd.DataFrame) -> tuple[dict, object]:
     fit_saturado = smf.ols(FORMULA_SATURADA, data=df).fit()
     elasticidade_saturada = float(fit_saturado.params["log_fluxo"])
 
+    # Minimum cross-store correlation of footfall — the measure of "footfall is a
+    # mall-level signal". Computed here (insights.py computes the same thing for its
+    # own block) so `por_que_nao_empilhar` below cites a number from this run.
+    pivo_fluxo = df.pivot(index="mes_num", columns="loja", values="fluxo_mil")
+    corr_fluxo = pivo_fluxo.corr().to_numpy()
+    fora_da_diagonal = corr_fluxo[~np.eye(corr_fluxo.shape[0], dtype=bool)]
+    corr_minima_entre_lojas = float(fora_da_diagonal.min())
+
     resumo = {
         "tipo": "log(vendas) ~ FE loja + log(fluxo)",
         "formula": FORMULA_ELASTICIDADE,
@@ -164,11 +172,18 @@ def modelo_elasticidade(df: pd.DataFrame) -> tuple[dict, object]:
         ),
         "elasticidade_com_fe_mes": round(elasticidade_saturada, 4),
         "elasticidade_com_fe_mes_r2": round(float(fit_saturado.rsquared), 4),
+        # Os dois números saem do ajuste, não da memória de quem escreveu a frase.
+        # Estavam fixos em "0.876" e "sobe acima de 1" — valores da base do empregador
+        # que sobreviveram à troca pelo substituto sintético. Renderizado sobre o
+        # sintético, o texto contradizia o campo `elasticidade_com_fe_mes` logo acima,
+        # no mesmo objeto. Num projeto cuja postura é "todo número tem fonte", quem
+        # conferisse um deles achava dois números discordando lado a lado.
         "por_que_nao_empilhar": (
-            "O fluxo é sinal sazonal do shopping — correlação mínima entre lojas 0.876. "
-            "FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o "
-            "coeficiente do fluxo passa a absorver desvio idiossincrático e sobe acima "
-            "de 1. O modelo saturado ajusta melhor e informa pior."
+            f"O fluxo é sinal sazonal do shopping — correlação mínima entre lojas "
+            f"{corr_minima_entre_lojas:.3f}. FE de mês e log(fluxo) medem quase a mesma "
+            f"coisa; com os dois no modelo o coeficiente do fluxo passa a absorver "
+            f"desvio idiossincrático e vai para {elasticidade_saturada:.4f}. O modelo "
+            f"saturado ajusta melhor e informa pior."
         ),
     }
     return resumo, fit

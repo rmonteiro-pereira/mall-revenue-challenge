@@ -125,7 +125,10 @@ def _motivo_causalidade_inversa(df: pd.DataFrame) -> dict:
             "pesando igual. 'agregado' soma R$/m² de aluguel e de vendas antes de "
             "dividir, o que pesa cada loja pelo seu volume por m² — e, sem a área (GLA), "
             "nenhum dos dois é a fração de aluguel do shopping em R$. Cite sempre a "
-            "faixa 7.25%–10.10% com o estimador ao lado."
+            # A faixa sai do dado, não da frase: estava fixa em "7.25%–10.10%", que são
+            # os valores da base do empregador, enquanto `faixa_pct` no mesmo objeto
+            # trazia os do sintético.
+            f"faixa {pct.min():.2f}%–{pct.max():.2f}% com o estimador ao lado."
         ),
         "cv_medio_da_razao_dentro_da_loja": round(cv_dentro, 4),
         "leitura": (

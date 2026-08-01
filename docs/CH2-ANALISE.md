@@ -57,7 +57,7 @@ Elasticidade praticamente unitária: **+1% de fluxo, +0,93% de vendas/m² na mes
 
 **Por que não usei modelo misto.** Com 10 grupos, dummies de efeito fixo não perdem nada para efeitos aleatórios, e a retração dos EA atrapalharia a leitura. FE é a altitude certa: transparente e explicável.
 
-**Por que FE de mês não entra junto com log(fluxo).** O fluxo é sinal sazonal do shopping — correlação mínima entre lojas 0.876. FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o coeficiente do fluxo passa a absorver desvio idiossincrático e sobe acima de 1. O modelo saturado ajusta melhor e informa pior. Medido: a elasticidade infla de 0.91 para **0.96** e o R² sobe para 0.996. **O modelo saturado ajusta melhor e informa pior** — vai para o model card como limitação, não para a manchete.
+**Por que FE de mês não entra junto com log(fluxo).** O fluxo é sinal sazonal do shopping — correlação mínima entre lojas 0.856. FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o coeficiente do fluxo passa a absorver desvio idiossincrático e vai para 0.9569. O modelo saturado ajusta melhor e informa pior. Medido: a elasticidade infla de 0.91 para **0.96** e o R² sobe para 0.996. **O modelo saturado ajusta melhor e informa pior** — vai para o model card como limitação, não para a manchete.
 
 ## 3. Três motivos para matar o aluguel como alavanca
 

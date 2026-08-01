@@ -15,7 +15,7 @@ Este documento é gerado por `src/ch2/model_card.py`. Cada número vem de um res
 | R² dentro da amostra | 0.981 | 0.985 |
 | MAE% leave-one-store-out | 4.25% | 3.38% |
 
-**Nunca empilhados.** O fluxo é sinal sazonal do shopping — correlação mínima entre lojas 0.876. FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o coeficiente do fluxo passa a absorver desvio idiossincrático e sobe acima de 1. O modelo saturado ajusta melhor e informa pior.
+**Nunca empilhados.** O fluxo é sinal sazonal do shopping — correlação mínima entre lojas 0.856. FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o coeficiente do fluxo passa a absorver desvio idiossincrático e vai para 0.9569. O modelo saturado ajusta melhor e informa pior.
 
 ## O que este dado permite afirmar
 
