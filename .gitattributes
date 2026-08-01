@@ -1,0 +1,18 @@
+# Final de linha dos CSVs rastreados — isto é sobre procedência, não estilo.
+#
+# `data/processed/_fonte.json` grava o sha256 do arquivo de origem, e é esse
+# hash que responde "estes números vieram deste byte exato". Sem a regra abaixo,
+# o Git converte LF em CRLF ao fazer checkout no Windows (core.autocrlf), então
+# o MESMO commit produz bytes diferentes — e portanto sha256 diferente — no
+# Windows e no Linux.
+#
+# Medido no CI: o runner Linux registrou 342c9f4c... e a máquina Windows
+# d8a46b00... para o mesmo `data/synthetic/base_shopping_synthetic.csv`, no
+# mesmo commit. Duas pessoas leriam duas procedências diferentes para dados
+# idênticos e concluiriam, com razão, que rodaram bases distintas. É exatamente
+# a confusão que o `_fonte.json` existe para eliminar.
+#
+# `eol=lf` fixa a cópia de trabalho em LF em qualquer sistema. pandas lê os dois
+# formatos, então nada a jusante muda além do hash passar a ser o mesmo em
+# qualquer máquina.
+*.csv text eol=lf
