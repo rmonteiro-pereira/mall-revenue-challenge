@@ -4,6 +4,15 @@ data/raw/
 powerbi/*-real.pbix
 *.pbix.bak
 
+# SPA da demo: artefato derivado nao entra no git, mesma regra dos renders.
+# O pacote de entrega leva o dist/ ja construido para ninguem depender de ter
+# Node na hora da apresentacao; o repositorio constroi do fonte com `make demo`.
+web/node_modules/
+web/dist/
+# Capturas da demo (scripts/capturar_demo.py): derivadas, e as feitas sobre dado
+# real mostrariam numeros do empregador na tela.
+_capturas/
+
 .venv/
 __pycache__/
 *.pyc

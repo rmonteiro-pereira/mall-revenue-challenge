@@ -35,7 +35,11 @@ st.set_page_config(page_title="Agente do Shopping — CH-3", page_icon="🛍️"
 # --------------------------------------------------------------------------- #
 def montar_agente(modo: str, forcar_fixture: bool) -> Agente:
     repo = Repositorio(forcar_fixture=forcar_fixture)
-    repo.fato
+    # `_ =` não é estilo: a magic do Streamlit renderiza expressão solta, e
+    # `repo.fato` é um DataFrame. Sem a atribuição, as 120 linhas apareciam como
+    # uma tabela no topo da página, antes do título — a "tabela-fantasma" que o
+    # levantamento visual de 2026-08-01 registrou.
+    _ = repo.fato
     return Agente(repo=repo, modo=modo)
 
 
