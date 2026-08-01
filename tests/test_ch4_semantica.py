@@ -101,6 +101,26 @@ def test_chave_citada_no_relatorio_some_com_mensagem_util(tmp_path, corpo, esper
         semantica.modelo_semantico(modulo)
 
 
+def test_anotacao_de_tipo_nao_derruba_a_extracao(tmp_path):
+    """`METRICAS: Final = {...}` é edit plausível da lane que mantém o agente.
+
+    Sem tratar `AnnAssign`, ele quebrava o build com a mensagem errada — "não é mais
+    literal de módulo" — enquanto o literal estava lá, intacto. Errar alto é o desenho;
+    errar alto apontando para o lugar errado custa o dobro para quem for consertar.
+    """
+    modulo = tmp_path / "falso.py"
+    modulo.write_text(
+        "from typing import Final\n"
+        "METRICAS: Final = {'a': 'A'}\n"
+        "AGREGACOES: Final = ['media']\n"
+        "_SEM_SOMA: Final = {'fluxo_mil': 'x', 'vendas_m2': 'y'}\n",
+        encoding="utf-8",
+    )
+    lido = semantica.modelo_semantico(modulo)
+    assert lido["METRICAS"] == {"a": "A"}
+    assert lido["AGREGACOES"] == ["media"]
+
+
 def test_arquivo_ausente_falha_com_o_caminho(tmp_path):
     with pytest.raises(semantica.SemanticaAusente, match="não consegui ler"):
         semantica.modelo_semantico(tmp_path / "nao_existe.py")
@@ -131,14 +151,65 @@ def test_o_readme_cita_o_sem_soma_sem_divergir():
     from src.ch4.sources import REPO_ROOT
 
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    razao = semantica.modelo_semantico()["_SEM_SOMA"]["fluxo_mil"]
+    modelo = semantica.modelo_semantico()
 
-    # A citação no README quebra linha em blockquote, então compara-se por sentença.
-    miolo = "a mesma pessoa entra em várias lojas"
-    assert miolo in razao, "a frase de referência mudou em tools.py"
-    assert miolo in readme, (
-        "o README cita _SEM_SOMA['fluxo_mil'] e a citação divergiu do código. "
-        "Atualize a seção 'O modelo semântico' junto com a ontologia.")
+    # Colapsa espaço e marcador de citação dos dois lados: o blockquote quebra linha e
+    # prefixa "> ", e nada disso é divergência de conteúdo.
+    def _normalizar(texto: str) -> str:
+        return " ".join(texto.replace("\n>", " ").replace(">", " ").split())
+
+    razao = modelo["_SEM_SOMA"]["fluxo_mil"]
+    assert _normalizar(razao) in _normalizar(readme), (
+        "o README cita _SEM_SOMA['fluxo_mil'] e a citação divergiu do código.\n"
+        "A primeira versão desta seção trocou aspas simples por duplas e cortou a frase "
+        "final — e um teste que conferia só um trecho de 33 caracteres deixou passar.\n"
+        f"esperado, inteiro:\n  {razao}")
+
+    # Os contadores também estavam digitados — e por extenso, que nenhum teste consegue
+    # conferir. No relatório eles são tokens resolvidos do código; aqui viraram algarismo
+    # justamente para poderem ser vigiados.
+    plano = " ".join(readme.split())
+    assert f"as {len(modelo['METRICAS'])} métricas" in plano, \
+        f"o README conta as métricas; hoje são {len(modelo['METRICAS'])}"
+    assert f"as {len(modelo['AGREGACOES'])} operações" in plano, \
+        f"o README conta as agregações; hoje são {len(modelo['AGREGACOES'])}"
+
+
+def test_a_tabela_de_procedencia_nao_quebra_com_valor_multilinha():
+    """O defeito mais caro deste trabalho, e o que nenhum gate via.
+
+    `tabela_proveniencia` punha `Fato.texto` cru na célula. Com os fatos novos — SVG e uma
+    tabela markdown inteira — o resultado foi: 5 linhas falsas de token com a coluna
+    "fonte" vazia, o `<svg>` abrindo dentro do `<td>` e o pandoc **fechando a `<table>`
+    ali**, jogando ~metade dos 63 fatos como texto cru com pipes literais no corpo.
+
+    Corrompia exatamente a tabela que existe para provar que todo número tem fonte. E o
+    build seguia imprimindo "63 número(s), todos com fonte", porque `render_text` só
+    confere que cada token resolveu — e todos resolveram.
+    """
+    from src.ch4.facts import Livro
+    from src.ch4.render import tabela_proveniencia
+    from src.ch4.sources import FonteAusente
+
+    livro = Livro()
+    fatos = []
+    for nome in livro.tokens():
+        try:
+            fatos.append(livro.get(nome))
+        except (FonteAusente, Exception):        # artefato ausente: não é o alvo aqui
+            continue
+    if len(fatos) < 10:
+        pytest.skip("data/processed e reports/ ainda não têm os artefatos da CH-1/CH-2")
+
+    linhas = tabela_proveniencia(fatos).splitlines()
+    assert len(linhas) == len(fatos) + 2, "uma linha por fato, mais cabeçalho e separador"
+
+    for i, linha in enumerate(linhas[2:], start=2):
+        assert linha.startswith("|") and linha.endswith("|"), f"linha {i} vazou: {linha[:80]}"
+        assert "<svg" not in linha, f"linha {i} tem SVG cru dentro da célula"
+        # 4 colunas => 5 bordas. Pipe de conteúdo tem que estar escapado.
+        assert linha.replace("\\|", "").count("|") == 5, (
+            f"linha {i} não tem 4 colunas: {linha[:120]}")
 
 
 def test_o_template_tem_grafico():

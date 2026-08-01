@@ -94,22 +94,29 @@ em `docs/DEMO.md`; arquitetura em `docs/AGENTE.md`.
 ### O modelo semântico: o que é proibido perguntar, e por quê
 
 A parte do agente que menos aparece e mais importa está em `src/agent/tools.py`. Três
-declarações formam uma camada semântica de **mundo fechado**: `METRICAS` (as cinco
-métricas que existem — fora dali nada existe para o agente), `AGREGACOES` (as sete
-operações legais) e `_SEM_SOMA`, que declara o que é **semanticamente proibido, com a
-razão junto**.
+declarações formam uma camada semântica de **mundo fechado**: `METRICAS` (as 5 métricas
+que existem — fora dali nada existe para o agente), `AGREGACOES` (as 7 operações legais)
+e `_SEM_SOMA`, que declara o que é **semanticamente proibido, com a razão junto**.
 
 A soma do fluxo das 10 lojas, por exemplo, não é uma resposta ruim que o modelo evita: é
 um caminho que não existe. E quando alguém pede, o agente não devolve um "não sei" seco —
 devolve a razão, que vem da ontologia e não de o LLM ter lembrado do prompt:
 
-> Somar o fluxo das 10 lojas NÃO dá o número de visitantes do shopping: "Fluxo de
-> Visitantes (mil)" é por loja, e a mesma pessoa entra em várias lojas. A soma conta a
-> mesma pessoa várias vezes.
+> Somar o fluxo das 10 lojas NÃO dá o número de visitantes do shopping: 'Fluxo de
+> Visitantes (mil)' é por loja, e a mesma pessoa entra em várias lojas. A soma conta a
+> mesma pessoa várias vezes. Para fluxo do shopping seria preciso a contagem de entrada
+> nas portas, que não está na base.
 
 É a diferença entre um sistema que erra educadamente e um que **não consegue** cometer o
-erro. A §6.1 do `reports/RELATORIO.md` desenvolve o argumento — e cita essas frases lidas
-do código por AST, nunca copiadas, para o documento não poder divergir do sistema.
+erro. A §6.1 do `reports/RELATORIO.md` desenvolve o argumento.
+
+Uma nota sobre esta página, já que ela argumenta contra texto duplicado: **no relatório
+essas frases não são copiadas** — `src/ch4/semantica.py` as lê do código por AST na hora
+do render, então o documento não pode divergir do sistema. **Aqui no README elas são
+cópia**, porque o README não passa por render. A diferença é vigiada por
+`tests/test_ch4_semantica.py::test_o_readme_cita_o_sem_soma_sem_divergir`, que compara a
+citação inteira com a constante e reprova se divergirem — e reprovava, quando esta seção
+trocou as aspas e cortou a última frase.
 
 ---
 

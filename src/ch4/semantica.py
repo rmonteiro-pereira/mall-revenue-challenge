@@ -49,16 +49,26 @@ def _constantes(caminho: Path) -> dict[str, object]:
 
     fora: dict[str, object] = {}
     for no in arvore.body:
-        if not isinstance(no, ast.Assign):
+        # `AnnAssign` cobre `METRICAS: Final = {...}`. Anotar o tipo é um edit inocente e
+        # plausível da lane que mantém o agente, e sem este ramo ele derrubava o build com
+        # a mensagem *errada* — "não é mais literal de módulo", quando o literal estava lá.
+        if isinstance(no, ast.AnnAssign):
+            alvos = [no.target] if no.value is not None else []
+            valor = no.value
+        elif isinstance(no, ast.Assign):
+            alvos, valor = no.targets, no.value
+        else:
             continue
-        for alvo in no.targets:
+        for alvo in alvos:
             if not isinstance(alvo, ast.Name):
                 continue
             try:
-                fora[alvo.id] = ast.literal_eval(no.value)
-            except ValueError:
-                # f-string, chamada, concatenação com nome: não é literal e não
-                # interessa aqui. Silencioso de propósito.
+                fora[alvo.id] = ast.literal_eval(valor)
+            except (ValueError, TypeError, MemoryError, RecursionError):
+                # f-string, chamada, concatenação com nome: não é literal e não interessa
+                # aqui. `literal_eval` também documenta TypeError e os dois erros de
+                # recurso — deixá-los subir crus trocaria uma mensagem útil por um
+                # traceback no meio do build.
                 continue
     return fora
 

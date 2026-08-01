@@ -54,10 +54,14 @@ def test_toda_ressalva_do_payload_continua_alcancavel(agente, pergunta):
     comp = turno.apresentacao
     assert comp is not None
 
+    # As duas superfícies REALMENTE exibidas, mais a lista fechada de ordens ao modelo.
+    # Nenhuma delas vem do payload sob teste: o payload não pode ser testemunha de si.
+    cabecalho = tools.ressalvas_de_sessao(agente.repo)
+
     for passo in turno.passos:
         for r in passo.ressalvas:
             alcancavel = (r in turno.resposta
-                          or r in comp.de_sessao
+                          or r in cabecalho
                           or r in tools.RESSALVAS_DE_INSTRUCAO)
             assert alcancavel, f"ressalva perdida em '{pergunta}':\n{r}"
 

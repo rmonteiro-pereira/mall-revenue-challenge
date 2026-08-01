@@ -67,14 +67,18 @@ def test_recusa_somar_fluxo_entre_lojas(repo):
     """A armadilha do 'fluxo total do shopping'."""
     r = tools.executar(repo, "query_data", {"metrica": "fluxo_mil", "agregacao": "soma"})
     assert "erro" in r
-    assert "mesma pessoa" in r["erro"]
+    # Igualdade, não substring. A §6.1 do relatório afirma que o agente "devolve isto,
+    # literalmente" e cita a frase inteira; o README a copia. Quem embrulhasse o erro
+    # (`erro=f"Recusado: {_SEM_SOMA[m]}"`) mantinha o teste de substring verde e as duas
+    # afirmações falsas, caladas.
+    assert r["erro"] == tools._SEM_SOMA["fluxo_mil"]
 
 
 def test_recusa_somar_vendas_por_m2_entre_lojas(repo):
     """Sem GLA, somar R$/m² de 10 lojas não vira receita."""
     r = tools.executar(repo, "query_data", {"metrica": "vendas_m2", "agregacao": "soma"})
     assert "erro" in r
-    assert "GLA" in r["erro"]
+    assert r["erro"] == tools._SEM_SOMA["vendas_m2"]
 
 
 def test_soma_dentro_de_uma_loja_e_permitida_com_ressalva(repo):
