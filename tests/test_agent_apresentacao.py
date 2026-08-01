@@ -42,16 +42,46 @@ def test_toda_ressalva_do_payload_continua_alcancavel(agente, pergunta):
 
     Nenhuma quarta possibilidade. Uma ressalva que suma das três é conteúdo perdido —
     exatamente o que o mandato proíbe.
+
+    **O terceiro ramo confere contra `tools.RESSALVAS_DE_INSTRUCAO`, não contra o
+    payload.** Perguntar ao payload se aquilo era instrução era tautologia: a mesma
+    declaração que removia a ressalva satisfazia a asserção que deveria impedir a
+    remoção. Uma revisão adversarial provou o furo três vezes com a suíte verde. A
+    constante é lista fechada, então reclassificar conteúdo como instrução agora
+    reprova aqui — e `_envelope` nem chega a montar o payload.
     """
     turno = agente.responder(pergunta)
     comp = turno.apresentacao
     assert comp is not None
 
     for passo in turno.passos:
-        instrucoes = set(passo.saida.get("ressalvas_de_instrucao") or ())
         for r in passo.ressalvas:
-            alcancavel = (r in turno.resposta or r in comp.de_sessao or r in instrucoes)
+            alcancavel = (r in turno.resposta
+                          or r in comp.de_sessao
+                          or r in tools.RESSALVAS_DE_INSTRUCAO)
             assert alcancavel, f"ressalva perdida em '{pergunta}':\n{r}"
+
+
+def test_reclassificar_conteudo_como_instrucao_e_recusado(repo):
+    """O ataque que a revisão adversarial usou três vezes, agora barrado na origem.
+
+    Sem este fechamento, marcar uma ressalva de conteúdo como `de_instrucao` a apagava
+    da resposta, do cabeçalho e do bloco subordinado — com a suíte inteira verde.
+    """
+    conteudo = ("O multiplicador vem de UMA observação por mês (média de 10 lojas "
+                "naquele mês). Não há erro-padrão temporal para ele.")
+    assert conteudo not in tools.RESSALVAS_DE_INSTRUCAO
+
+    with pytest.raises(ValueError, match="RESSALVAS_DE_INSTRUCAO"):
+        tools._envelope(repo, "query_data", {}, {"v": 1},
+                    ressalvas=[conteudo], de_instrucao=[conteudo])
+
+
+def test_a_lista_de_instrucoes_nao_cresce_sem_querer(repo):
+    """Instrução é ordem de serviço, não ressalva. Se a lista inchar, algo se perdeu."""
+    assert len(tools.RESSALVAS_DE_INSTRUCAO) == 1, (
+        "cada string aqui some da tela do usuário. Crescer esta lista é remover "
+        "conteúdo da entrega, e tem que ser uma decisão explícita, não um efeito.")
 
 
 @pytest.mark.parametrize("pergunta", PERGUNTAS)

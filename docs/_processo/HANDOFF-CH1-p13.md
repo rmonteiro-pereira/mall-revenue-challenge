@@ -70,25 +70,27 @@ a intervenção do guardrail virou bloco próprio acima de tudo.
 
 ## 2. O que falta
 
-### 2.1 Streaming da resposta — **bloqueado, precisa de decisão do Rodrigo**
+### 2.1 Streaming — **resolvido em parte; só o de token continua aberto**
 
-É a prioridade que ele mesmo declarou, depois de medir respostas de **14 a 31 s** com o modelo
-100% na GPU e uma chamada trivial quente em 3,1 s. **A lentidão é do turno, não do modelo** — e
-por isso streaming resolve a percepção mesmo sem acelerar nada.
+> **Atualizado em 01/08.** Este item era uma pergunta aberta ao Rodrigo — *"autoriza um callback
+> em `Agente.responder()`?"* — e a autorização já existia, no `MANDATE-DESAFIO-RODADA-2.md:53`.
+> A pergunta foi respondida antes de eu a escrever. O que segue é o estado real.
 
-O bloqueio é estrutural: `Agente.responder()` é **síncrono e sem hook de callback**. Ele volta um
-`Turno` pronto, e não há como a camada HTTP observar o progresso — nem quando uma ferramenta é
-chamada, nem quando o guardrail reprova uma tentativa. O `App.tsx` hoje disfarça isso girando
-fases de ETAPAS a cada 2500 ms enquanto está ocupado; é honesto no visual, mas é uma animação,
-não progresso real.
+O diagnóstico da versão anterior estava **parcialmente errado**, e a medição corrigiu.
 
-A instrução vigente é **não contornar**: *"o acoplamento que você encontrou é um achado a
-reportar, não a contornar"* — não mexer em `src/agent/agent.py` para fazer a tela funcionar.
+Medido em 01/08, `ollama:qwen3.5:9b`, as cinco perguntas do roteiro, instrumentado por
+monkeypatch sem alterar arquivo: 9,7 a 12,1 s por pergunta, **2 idas ao modelo por turno**,
+ferramentas em 0,00–0,01 s, e **zero refações do guardrail**. Ou seja: não havia laço a enxugar
+nem reprovação em série; 100% do tempo é geração, e a ida que redige é sempre a cara.
 
-> **Pergunta aberta para o Rodrigo: autoriza acrescentar um callback opcional a
-> `Agente.responder()` (ex.: `ao_progredir: Callable[[Passo], None] | None = None`, default
-> `None`, sem mudar assinatura de retorno nem comportamento existente)?** Sem isso, streaming de
-> verdade não sai — e a alternativa é declarar no README que a barra é estimativa.
+**Feito:** `Agente.responder(..., ao_progredir=None)` — gancho opcional e inerte, com teste que
+prova que sem ele o turno sai idêntico. Os marcos também ficam em `Turno.marcos`.
+`POST /api/perguntar/stream` entrega por SSE, e a tela substituiu a rotação de frases num timer
+por eventos reais: em +4,4 s ela mostra a chamada de ferramenta com os argumentos.
+
+**Aberto:** streaming de **token**. `ClienteLLM` fixa `"stream": False` nos quatro backends, e
+`src/agent/llm.py` era arquivo declarado de outra lane na run da noite de 01/08 — não foi tocado.
+Registrado como FH-07 na fila humana daquela run.
 
 ### 2.2 Capturas pendentes
 
