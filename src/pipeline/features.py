@@ -48,7 +48,7 @@ def build_serie_mensal(fato: pd.DataFrame) -> pd.DataFrame:
       then averaged with equal weight per store. Ratio-of-means would weight the
       big stores more and shifts the seasonal read by up to 0.4 p.p. - enough to
       change which month looks like the best ticket month. See
-      docs/CONTRATO-ISSUES.md issue #2.
+      docs/_processo/CONTRATO-ISSUES.md issue #2.
       It is a unit-free proxy for ticket size, NOT revenue per visitor in R$:
       the numerator is per square metre and the denominator is in thousands.
     - `indice_vendas` / `indice_fluxo` are normalised by the annual mean of the

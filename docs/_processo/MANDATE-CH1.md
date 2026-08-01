@@ -23,7 +23,7 @@ nulos — falhe alto se divergir.
 
 **3. EDA em `notebooks/eda.ipynb` re-derivando do zero** cada número da seção "Fatos medidos" do
 contrato. **Não importe nada por confiança.** Se algum divergir do que está lá, isso é achado —
-registre em `docs/CONTRATO-ISSUES.md`. Cuidado com o `mes_nome`: ordenar alfabeticamente coloca
+registre em `docs/_processo/CONTRATO-ISSUES.md`. Cuidado com o `mes_nome`: ordenar alfabeticamente coloca
 Abril antes de Janeiro e destrói toda leitura sazonal.
 
 **4. Gerador sintético** `src/pipeline/generate_synthetic.py`: mesmo esquema, mesma estrutura

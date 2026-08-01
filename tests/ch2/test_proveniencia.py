@@ -1,6 +1,6 @@
 """Provenance must distinguish the two runs — that is the whole point.
 
-docs/PROVENIENCIA-PENDENTE.md: `fonte_dos_dados` used to read
+docs/_processo/PROVENIENCIA-PENDENTE.md: `fonte_dos_dados` used to read
 `data/processed/fato_loja_mes.csv` whether the pipeline ran over the employer's
 base or over the synthetic stand-in, so the two runs were indistinguishable on
 paper. These tests pin the behaviour that fixes it, including the case that

@@ -92,7 +92,7 @@ def eventos_trazem_gente(meses: dict) -> dict:
         "leitura": (
             # Two decimals: November is +22.55%, exactly on the rounding
             # boundary, and lanes printing it to one decimal would look like
-            # they disagree. See docs/CONTRATO-ISSUES.md #8c.
+            # they disagree. See docs/_processo/CONTRATO-ISSUES.md #8c.
             "Novembro e Dezembro são os dois maiores meses de vendas do ano "
             f"(+{(meses['11']['indice_vendas'] - 1) * 100:.2f}% e "
             f"+{(meses['12']['indice_vendas'] - 1) * 100:.2f}%) e mesmo assim têm "

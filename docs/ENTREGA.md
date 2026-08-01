@@ -81,29 +81,18 @@ que o `.gitignore` bloqueia. Sem o sufixo, a proteção não pega.
 ## Como se verifica que nenhum número foi inventado
 
 A regra do contrato — *"se não existe arquivo, o número não existe"* — não é seguida por disciplina,
-é imposta pelo build. Os entregáveis são templates com marcadores `{{token}}`; cada marcador resolve
-contra um fato que declara **de qual arquivo e de qual campo** ele sai. Marcador sem fato, ou fato
-sem arquivo, **quebra o build** em vez de virar texto.
+é imposta pelo build: os entregáveis são templates com marcadores `{{token}}`, cada marcador declara
+de qual arquivo e campo sai, e marcador sem fonte **quebra o build** em vez de virar texto. O
+relatório fecha com a tabela de procedência dos seus 53 números.
 
-O relatório fecha com a tabela de procedência dos seus 53 números: valor, estimador quando há mais
-de um, e arquivo de origem.
-
-Três conferências independentes, todas rodáveis:
-
-| comando | o que faz |
-|---|---|
-| `python -m src.ch4.conferir_contrato` | re-deriva os "Fatos medidos" do contrato direto dos CSVs, com tolerância de meia unidade da última casa publicada |
-| `python -m src.ch4 conferir` | recomputa as 10 correlações por loja, as 6 agregadas nos três estimadores e as 4 linhas da grade de cenário, e falha se divergirem do que a CH-2 publicou |
-| `python -m src.ch4.pbip_report` | confere que toda referência de campo do relatório PBIR existe no modelo TMDL |
-
-Estado atual: as três passam. Quando a CH-2 publica um número, **o valor da CH-2 vale** — a CH-4
-recomputa para checar, nunca para substituir.
+O mecanismo completo — o livro de fatos, os três comandos de conferência cruzada e o que cada um
+recomputa — está em **`docs/COMUNICACAO.md`**, que é o documento da lane que o implementa.
 
 ---
 
 ## Achados registrados durante a conferência
 
-Em `docs/CONTRATO-ISSUES.md`:
+Em `docs/_processo/CONTRATO-ISSUES.md`:
 
 - **#7** — o mandato da CH-4 dizia que Joias Elegance tinha o *segundo* menor fluxo. Tem o **menor**
   dos dez. A versão correta é mais forte: a loja é o extremo dos dois eixos ao mesmo tempo, e é isso

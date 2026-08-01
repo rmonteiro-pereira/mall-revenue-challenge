@@ -9,6 +9,16 @@ rótulo de evento por mês.
 > CH-1 fundação, CH-2 análise e modelos, CH-3 agente de IA, CH-4 Power BI e relatório. A interface
 > entre elas está em `docs/CONTRATO.md`.
 
+## Por onde começar
+
+| você quer | leia |
+|---|---|
+| entender o desenho em 10 minutos | **[`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)** — camadas, contrato, as 3 defesas do agente, com diagrama |
+| saber o que pode e o que não pode ser concluído deste dado | [`docs/model_card.md`](docs/model_card.md) |
+| rodar tudo num clone limpo | a seção logo abaixo |
+| ver a demo do agente | [`docs/DEMO.md`](docs/DEMO.md) |
+| o mapa completo da documentação | [`docs/README.md`](docs/README.md) |
+
 ---
 
 ## Reprodução em um comando
@@ -202,14 +212,15 @@ notebooks/        build_eda.py (fonte)  ->  eda.ipynb (gerado e executado)
 data/raw/         dado do empregador (gitignored)
 data/synthetic/   substituto sintético (versionado)
 data/processed/   os 3 CSVs do contrato (gitignored - derivados do dado real)
-docs/             CONTRATO, CONTRATO-ISSUES, DICIONARIO-DADOS, POWERBI-IMPORT, STATUS-CH1
+docs/             índice em docs/README.md — ARQUITETURA, CONTRATO, DICIONARIO-DADOS, POWERBI-IMPORT
+docs/_processo/   diário de obra (mandatos, issues de contrato) — histórico, não entrega
 ```
 
 ## Ambiente — protocolo entre as lanes
 
 As quatro lanes dividem **um** `.venv/` e **um** `pyproject.toml`. `uv sync` não é aditivo: ele
 remove do venv tudo que não está no lockfile, apagando as dependências das outras lanes sem aviso.
-Isso já quebrou uma vez nesta sessão (`docs/CONTRATO-ISSUES.md` #3).
+Isso já quebrou uma vez nesta sessão (`docs/_processo/CONTRATO-ISSUES.md` #3).
 
 | em vez de | use |
 |---|---|

@@ -28,7 +28,7 @@ table dim_loja
 		formatString: #,##0.00
 
 	/// JÁ ESTÁ em pontos percentuais: 8.17 significa 8,17%. NÃO aplicar formato de percentual,
-	/// ou o visual mostra "817%". Ver docs/CONTRATO-ISSUES.md #6.
+	/// ou o visual mostra "817%". Ver docs/_processo/CONTRATO-ISSUES.md #6.
 	column aluguel_pct_vendas
 		dataType: double
 		summarizeBy: none

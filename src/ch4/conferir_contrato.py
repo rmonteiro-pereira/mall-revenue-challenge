@@ -161,7 +161,7 @@ def main() -> int:
 
     print()
     if divergencias:
-        print(f"{len(divergencias)} divergência(s) — achado, não erro de digitação. Registrar em docs/CONTRATO-ISSUES.md:")
+        print(f"{len(divergencias)} divergência(s) — achado, não erro de digitação. Registrar em docs/_processo/CONTRATO-ISSUES.md:")
         for d in divergencias:
             print(f"  - {d}")
         return 1

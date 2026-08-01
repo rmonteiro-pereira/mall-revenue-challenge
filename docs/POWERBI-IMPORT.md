@@ -202,7 +202,7 @@ a partir de `fato_loja_mes` com DAX a misturar as duas tabelas: elas concordam p
 
 **`vendas_por_visitante` não é a divisão das duas colunas ao lado dela.** Em `serie_mensal`, é a
 **média das razões por loja**, não a razão das médias. Dividir `vendas_m2_media / fluxo_mil_medio`
-dá um número diferente — e o certo é o da coluna. Motivo em `docs/CONTRATO-ISSUES.md` #4. Como
+dá um número diferente — e o certo é o da coluna. Motivo em `docs/_processo/CONTRATO-ISSUES.md` #4. Como
 consequência: **não recrie essa coluna com uma medida DAX ingênua** tipo
 `DIVIDE(SUM(vendas_m2), SUM(fluxo_mil))`. Use a coluna.
 

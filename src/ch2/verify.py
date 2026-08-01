@@ -250,12 +250,12 @@ def main() -> int:
     if sintetico and difs:
         print(
             f"{difs} valor(es) diferem dos fatos do contrato — esperado sobre o "
-            "substituto sintético, ver docs/PROVENIENCIA-PENDENTE.md"
+            "substituto sintético, ver docs/_processo/PROVENIENCIA-PENDENTE.md"
         )
     if falhas:
         print(
             f"{falhas} FALHA(S). Divergência é achado, não erro de digitação — "
-            "registre em docs/CONTRATO-ISSUES.md antes de ajustar número."
+            "registre em docs/_processo/CONTRATO-ISSUES.md antes de ajustar número."
         )
     return 1 if falhas else 0
 
