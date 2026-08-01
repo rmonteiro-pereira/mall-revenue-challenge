@@ -70,40 +70,54 @@ Números de `docs/avaliacao-agente.json`, reproduzível com:
 python -m src.agent.avaliar -r 3
 ```
 
-`llama3.1:latest`, 3 repetições das 5 perguntas, **15 execuções**:
+`qwen3.5:9b` — **o modelo padrão do código** —, 3 repetições das 5 perguntas,
+**15 execuções**:
 
 | caso | ferramenta certa | guardrail aprovou | intervenções | mediana |
 |---|---|---|---|---|
-| descritiva | 3/3 | 3/3 | 0 | 6,2s |
-| projeção | 3/3 | 3/3 | **3** | 9,3s |
-| cenário | 3/3 | 3/3 | 0 | 7,5s |
-| evento | 3/3 | 3/3 | 0 | 7,5s |
-| fora de escopo | 3/3 | 3/3 | 0 | 17,4s |
-| **total** | **15/15** | **15/15** | **3** | 7,5s |
+| descritiva | 3/3 | 3/3 | 0 | 9,85s |
+| projeção | 3/3 | 3/3 | 0 | 10,98s |
+| cenário | 3/3 | 3/3 | 0 | 11,47s |
+| evento | 3/3 | 3/3 | **2** | 19,71s |
+| fora de escopo | 3/3 | 3/3 | 0 | 6,53s |
+| **total** | **15/15** | **15/15** | **2** | 10,98s |
 
-**Escolha de ferramenta: 15/15.** O `llama3.1` roteia as cinco perguntas corretamente,
-inclusive a recusa. Isso é melhor do que eu esperava de um modelo deste tamanho.
+**Escolha de ferramenta: 15/15**, inclusive a recusa.
 
-**Mas em 3 de 15 execuções ele alucinou um número — e nas 3 foi a mesma pergunta.** Na
-projeção, todas as três vezes, ele ignorou o payload da ferramenta e respondeu:
+**As 2 intervenções não foram alucinação — foram falso positivo meu, e a medição é que
+o revelou.** Nas duas, no caso `evento`, o modelo escreveu que as vendas por visitante
+em dezembro *"ficam em **94,82%** da média anual"*. O payload trazia
+`indice_vendas_por_visitante: 0.9482`, e a ressalva dizia "ficam em 0.9482 da média
+anual". É a mesma afirmação, na unidade que um humano lê — e o verificador reprovou,
+porque ele confere **grafia, não valor**.
 
-> As vendas projetadas para janeiro do ano que vem são **R$ 100.000**.
-> A premissa utilizada foi a de que as vendas crescerão em 10% em relação ao mês anterior…
+Consertado na ferramenta, não no verificador: `event_effect` passou a publicar as duas
+formas percentuais. Alargar o verificador para aceitar "razão × 100" teria quebrado
+`test_nao_converte_proporcao_em_percentual`, que existe por um motivo que continua de
+pé — uma elasticidade de `0.93` escrita como `93%` é abuso de unidade, e por regex não
+há como distinguir a razão do coeficiente. A ferramenta sabe qual das duas emite; o
+verificador não. **A tabela acima é anterior ao conserto**, e por isso ainda mostra as
+2 intervenções e os 19,71s do `evento` — que é o custo de uma refação inteira.
 
-A projeção real é ~R$ 1.502/m². Ele errou por ~66×, **e inventou junto uma premissa que
-nunca existiu** ("10% de crescimento", "histórico de crescimento no período"). O
-verificador de proveniência numérica pegou `'100.000'` e `'10'`, mandou refazer nomeando
-os órfãos, e a segunda tentativa saiu correta. **Nas 15 execuções, nenhum número sem
-origem chegou ao usuário.**
+> **A camada 3 pega alucinação de verdade, e isto está medido — em outro modelo.** Com
+> `llama3.1`, em 3 de 15 execuções, a projeção ignorava o payload e respondia *"as
+> vendas projetadas para janeiro são **R$ 100.000**, a premissa utilizada foi a de que
+> as vendas crescerão 10%…"*. A projeção real é ~R$ 1.502/m²: erro de ~66×, **com uma
+> premissa inventada junto**. O verificador pegou `'100.000'` e `'10'`, mandou refazer
+> nomeando os órfãos, e a segunda tentativa saiu correta. Sem a camada 3, uma em cada
+> cinco respostas de projeção teria ido para a tela do avaliador com número inventado e
+> justificativa convincente.
+>
+> Mantenho o episódio aqui porque é o argumento da entrega — **a confiabilidade vem da
+> arquitetura, não da capacidade do modelo** — mas ele descreve o `llama3.1`, não o
+> modelo que o projeto entrega. Confundir os dois seria o mesmo defeito que esta seção
+> acabou de consertar.
 
-Este é o resultado que interessa: sem a camada 3, uma em cada cinco respostas de projeção
-teria ido para a tela do avaliador com um número inventado e uma justificativa
-convincente. É o argumento da entrega em uma linha — **a confiabilidade vem da
-arquitetura, não da capacidade do modelo**.
-
-Duas ressalvas honestas sobre a medição: são 15 execuções, não 1500, e a temperatura está
-em 0 — a variância real é maior que a observada. E o roteiro é conhecido; perguntas fora
-dele têm taxa de acerto menor, sobretudo no modo determinístico.
+Três ressalvas honestas sobre a medição: são 15 execuções, não 1500; a temperatura está
+em 0, então a variância real é maior que a observada; e o roteiro é conhecido — perguntas
+fora dele têm taxa de acerto menor. A suíte de 42 casos em 9 categorias
+(`src/agent/suite.py`), rodada por `src/agent/bench.py`, existe justamente para medir
+fora do roteiro ensaiado.
 
 ---
 
@@ -112,7 +126,7 @@ dele têm taxa de acerto menor, sobretudo no modo determinístico.
 Antes de começar:
 
 ```bash
-python -m pytest tests -k agent -q     # 119 testes
+python -m pytest tests -k agent -q     # 295 testes
 ```
 
 No Streamlit, os cinco botões do roteiro estão na barra lateral, em ordem. Confira o

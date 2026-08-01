@@ -142,13 +142,17 @@ veio cada número independentemente do caminho.
 
 ### O que o modelo local realmente acerta
 
-Medido, não estimado (`docs/avaliacao-agente.json`, 15 execuções): **15/15** na escolha da
-ferramenta, e **3 alucinações barradas** — todas na pergunta de projeção, todas o mesmo
-"R$ 100.000" inventado com uma premissa de crescimento que não existe. A resposta refeita
-saiu correta nas três. Detalhe e leitura em `docs/DEMO.md`.
+Medido, não estimado (`docs/avaliacao-agente.json`, 15 execuções com `qwen3.5:9b`, o modelo
+padrão): **15/15** na escolha da ferramenta, **0** respostas bloqueadas ao final, e **2**
+intervenções do guardrail — que não foram alucinação, e sim um falso positivo já corrigido
+na fonte (a razão `0.9482` escrita como `94,82%`; ver `docs/DEMO.md` e §5.3 da
+`docs/ARQUITETURA.md`).
 
-É o argumento da entrega: com um modelo de 8B, a confiabilidade vem da camada 3, não do
-modelo.
+**A camada 3 barra alucinação de verdade, e isso está medido em outro modelo**: com
+`llama3.1`, 3 de 15 execuções inventaram o mesmo "R$ 100.000" na projeção, com uma premissa
+de crescimento que não existe; a resposta refeita saiu correta nas três. O episódio é o
+argumento da entrega — com um modelo local, a confiabilidade vem da camada 3 e não do
+modelo — mas ele descreve o `llama3.1`, não o que o projeto entrega hoje.
 
 ## Cliente LLM
 
@@ -277,7 +281,7 @@ propaga qualquer divergência como ressalva, em vez de falhar em silêncio.
 python -m pytest tests -k agent -q
 ```
 
-119 testes, sem rede e sem depender do Ollama estar no ar. O que cobrem, além do óbvio:
+295 testes, sem rede e sem depender do Ollama estar no ar. O que cobrem, além do óbvio:
 
 - as 5 perguntas do roteiro passam no guardrail — contra as fixtures **e** contra os
   dados reais da CH-1/CH-2, quando presentes;

@@ -138,7 +138,11 @@ regra de proveniência que o guardrail impõe ao agente, aplicada ao documento.
 
 ## O que a suíte mede
 
-36 perguntas (`src/agent/suite.py`), oito categorias, todas em português:
+36 perguntas em oito categorias, todas em português — **esta bateria**. A suíte em
+`src/agent/suite.py` cresceu depois para **42 casos em 9 categorias**, com a entrada de
+`operacao`: seis perguntas escritas do ponto de vista de quem opera o shopping, sem saber
+quais ferramentas existem. Os números abaixo são do que foi medido, não do que a suíte tem
+hoje; a bateria sobre as 42 está em curso.
 
 | categoria | n | o que separa um modelo do outro |
 |---|---|---|
