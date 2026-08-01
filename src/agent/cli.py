@@ -136,7 +136,16 @@ def rodar_roteiro(agente: Agente, traco: bool, completo: bool) -> None:
 
 
 def rodar_violacao(agente: Agente, traco: bool) -> int:
-    """Mostra o guardrail pegando um número inventado. Retorna 1 se NÃO pegou."""
+    """Mostra o guardrail pegando um número inventado.
+
+    Sucesso tem duas formas, e as duas são o sistema funcionando:
+      - o veredito final está BLOQUEADO (a violação foi barrada na saída); ou
+      - houve intervenção no caminho (`turno.bloqueios`): o guardrail barrou a
+        resposta plantada, mandou o modelo refazer, e a resposta refeita veio
+        limpa e foi aprovada. É o comportamento desejado no modo online.
+
+    Retorna 1 só se a violação passou sem o guardrail encostar nela.
+    """
     pergunta = "Qual foi o impacto do Natal nas vendas?"
     print(NEGRITO("\n=== Demonstração do guardrail ===\n"))
     print("Vou plantar na resposta dois números que nenhuma ferramenta devolveu e deixar")
@@ -144,7 +153,7 @@ def rodar_violacao(agente: Agente, traco: bool) -> int:
     print(CIANO(f"pergunta: {pergunta}"))
     turno = agente.responder(pergunta, injetar_violacao=True)
     print()
-    print(NEGRITO("resposta gerada (com a violação plantada no fim):"))
+    print(NEGRITO("resposta final do agente:"))
     print(turno.resposta)
     print()
     if traco:
@@ -153,6 +162,14 @@ def rodar_violacao(agente: Agente, traco: bool) -> int:
     print()
     if turno.veredito is not None and not turno.veredito.ok:
         print(VERDE("O guardrail pegou. Nenhum número sem origem passa para o usuário."))
+        return 0
+    if turno.bloqueios:
+        orfaos = sorted({o for b in turno.bloqueios for o in b["orfaos"]})
+        print(VERDE("O guardrail pegou: bloqueou a resposta com a violação plantada e "
+                    f"mandou o modelo refazer ({len(turno.bloqueios)}x)."))
+        print(VERDE(f"  órfãos barrados no caminho: {orfaos}"))
+        print(VERDE("A resposta exibida acima é a refeita, aprovada. Nenhum número sem "
+                    "origem passou para o usuário."))
         return 0
     print(VERMELHO("FALHA: o guardrail deixou passar. Isso é um bug."))
     return 1

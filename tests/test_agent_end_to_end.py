@@ -205,6 +205,51 @@ def test_online_degrada_apos_duas_falhas(repo):
     assert "não responder a arriscar" in turno.resposta
 
 
+def test_rodar_violacao_offline_bloqueio_final_e_sucesso(agente, capsys):
+    """Caminho offline: a violação é barrada na saída — veredito BLOQUEADO, rc 0."""
+    from src.agent.cli import rodar_violacao
+
+    assert rodar_violacao(agente, traco=False) == 0
+    assert "O guardrail pegou" in capsys.readouterr().out
+
+
+def test_rodar_violacao_online_intervencao_e_sucesso(repo, capsys):
+    """O caminho do palco (era o bug E-2): a violação plantada é bloqueada, o
+    modelo refaz, a refeita vem limpa e é aprovada. O sistema funcionou —
+    o harness tem que dizer sucesso (rc 0), não 'FALHA: isso é um bug'."""
+    from src.agent.cli import rodar_violacao
+
+    cliente = LLMFalso([
+        RespostaLLM(chamadas=[ChamadaFerramenta("c1", "event_effect", {"mes": 12})]),
+        RespostaLLM(texto="Dezembro concentra o pico do ano; o ganho vem de fluxo."),
+        RespostaLLM(texto="Refeito: o pico é em dezembro e o ganho vem de fluxo."),
+    ])
+    agente = Agente(repo=repo, modo="online", cliente=cliente)
+    assert rodar_violacao(agente, traco=False) == 0
+    saida = capsys.readouterr().out
+    assert "O guardrail pegou" in saida
+    assert "2.847,55" in saida            # o órfão barrado aparece como evidência
+    assert "FALHA" not in saida
+
+
+def test_rodar_violacao_sem_intervencao_e_falha(repo, capsys):
+    """Se a violação passar sem o guardrail encostar nela, aí sim é bug: rc 1."""
+    from src.agent.cli import rodar_violacao
+    from src.agent.tipos import Turno
+
+    class AgenteFurado:
+        def responder(self, pergunta, injetar_violacao=False):
+            class _V:
+                ok = True
+                orfaos = []
+                mensagem = "nada a conferir"
+
+            return Turno(pergunta, "Passou tudo.", [], "online", _V())
+
+    assert rodar_violacao(AgenteFurado(), traco=False) == 1
+    assert "FALHA" in capsys.readouterr().out
+
+
 def test_online_recusa_carrega_model_card_antes(repo):
     cliente = LLMFalso([RespostaLLM(texto="Não posso responder isso.")])
     agente = Agente(repo=repo, modo="online", cliente=cliente)
