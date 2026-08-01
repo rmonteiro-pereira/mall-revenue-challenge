@@ -132,14 +132,58 @@ independentemente de haver LLM.
 padrão), `/chat/completions` (OpenAI, Azure, Groq, OpenRouter, Together, vLLM) e
 `/v1/messages` (Anthropic). Nenhum provedor aparece fora desse arquivo.
 
-O dialeto do Ollama não é o do OpenAI, e as diferenças quebram em silêncio se ignoradas:
-`tool_calls` não trazem `id` (o laço do agente precisa de um, então é gerado), `arguments`
-vem como objeto já decodificado em vez de string JSON, e o resultado de ferramenta volta
-sem `tool_call_id`. Os três casos têm teste.
+### Tool calling por decodificação restrita (gramática)
 
-**Detecção de provedor:** `LLM_PROVIDER` explícito > chave de API presente > Ollama local.
-O local é o último da fila e é o que roda de fábrica, porque é o único que não depende de
-credencial — inclusive na máquina do avaliador.
+O agente **não depende do parser de tool calling do backend**. No caminho Ollama, cada
+turno envia um JSON schema no campo `format` do `/api/chat`; o Ollama converte o schema em
+gramática (GBNF no llama.cpp) e restringe o **sampler** — o modelo só consegue produzir um
+objeto que é ou `{"acao": "chamar_ferramenta", "ferramenta": <nome válido>, "argumentos":
+{...}}` ou `{"acao": "responder", "resposta": "..."}`. Um XML de tool call malformado — o
+modo de falha conhecido do parser nativo (Qwen3.6, Ollama #16383), em que a chamada é
+**descartada em silêncio** — é impossível de amostrar. Não é validação posterior; é
+restrição na geração. No caminho Anthropic, a mesma garantia vem do **strict tool use**
+(`strict: true` no `/v1/messages`): o servidor garante que `tool_use.input` valida
+exatamente contra o schema.
+
+Isso fecha a arquitetura em três camadas independentes: ferramentas determinísticas (o
+modelo nunca calcula), guardrail que rejeita número sem origem em ferramenta, e gramática
+que garante chamada sintaticamente válida. Nenhuma delas depende de o modelo se comportar
+bem — e a afirmação "o modelo é intercambiável" vale até para modelos **sem suporte nativo
+a ferramentas**.
+
+**O que a gramática NÃO resolve:** ela garante a **forma**, não a **escolha**. O modelo
+ainda pode chamar a ferramenta errada ou passar argumentos semanticamente ruins — a
+ferramenta determinística re-valida e devolve um erro corrigível, e é por isso que o score
+de tool calling (ex. BFCL) continua importando na escolha do modelo.
+
+`OFL_TOOL_CALLING=nativo` reativa o tool calling nativo do backend, mantido só como
+válvula de escape para depurar diferenças de comportamento. O dialeto nativo do Ollama não
+é o do OpenAI, e as diferenças quebram em silêncio se ignoradas: `tool_calls` não trazem
+`id` (o laço do agente precisa de um, então é gerado), `arguments` vem como objeto já
+decodificado em vez de string JSON, e o resultado de ferramenta volta sem `tool_call_id`.
+Os três casos têm teste.
+
+### Escolha de modelo local — decisão pendente, por configuração
+
+O modelo padrão do backend Ollama é a constante `MODELO_OLLAMA_PENDENTE` em `llm.py`,
+sobreponível por `LLM_MODEL` sem tocar em código. O valor está **deliberadamente pendente**:
+`_kickoff/DECISAO-MODELO-AGENTE.md` aposentou o `qwen2.5:3b` (3B não tem tool calling
+confiável — o próprio Qwen3.5-4B cai para 0,503 no BFCL) e descartou o Qwen3.6 apesar de
+mais novo (regressões abertas de tool calling, Ollama #16383); há pesquisa em curso sobre
+o Qwen3.7 fechar essas regressões. Restrição operacional medida: a VRAM livre da máquina
+de desenvolvimento oscilou 20,8 → 11,6 → 8,0 GB em meia hora — o padrão precisa caber com
+folga, e modelos de ~20 GB são opção documentada, nunca requisito. Com a gramática acima,
+a troca de modelo não afeta a correção — só a fluência.
+
+**Detecção de provedor:** `OFL_LLM` explícito > `LLM_PROVIDER` explícito > chave de API
+presente > Ollama local. O local é o último da fila e é o que roda de fábrica, porque é o
+único que não depende de credencial — inclusive na máquina do avaliador.
+
+**Switch de backend (`OFL_LLM`):** `ollama` (padrão) ou `anthropic` (Claude Haiku 4.5 via
+API, `claude-haiku-4-5`). O caminho `anthropic` sem `ANTHROPIC_API_KEY`/`LLM_API_KEY`
+**degrada para o modo offline com mensagem clara na interface — nunca estoura**. Como as
+ferramentas são determinísticas, trocar o backend ao vivo produz os mesmos números; o que
+muda é a redação.
 
 ### Variáveis de ambiente — todas opcionais
 
@@ -151,12 +195,14 @@ credencial — inclusive na máquina do avaliador.
 # Nada aqui é obrigatório: sem nenhuma variável, o agente usa o Ollama local.
 # O .env está no .gitignore — nunca comite chave.
 
-LLM_PROVIDER=auto        # ollama | openai | anthropic | auto
-LLM_MODEL=               # vazio = padrão do provedor (ollama: llama3.1:latest)
+OFL_LLM=                 # switch de backend: ollama (padrão) | anthropic (Claude Haiku 4.5)
+OFL_TOOL_CALLING=        # gramatica (padrão) | nativo (válvula de escape)
+LLM_PROVIDER=auto        # ollama | openai | anthropic | auto (OFL_LLM tem precedência)
+LLM_MODEL=               # vazio = padrão do provedor (ollama: MODELO_OLLAMA_PENDENTE em llm.py)
 LLM_BASE_URL=            # ex. http://localhost:11434 para outro host do Ollama
 LLM_API_KEY=             # só para provedores de API
 # OPENAI_API_KEY=
-# ANTHROPIC_API_KEY=
+# ANTHROPIC_API_KEY=     # OFL_LLM=anthropic sem chave degrada para offline, com aviso
 LLM_MAX_TOKENS=1500
 LLM_TEMPERATURA=0
 LLM_TIMEOUT=180

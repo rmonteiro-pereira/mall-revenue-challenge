@@ -129,6 +129,8 @@ def main() -> None:
 
     st.sidebar.divider()
     st.sidebar.caption(f"**Modo ativo:** {agente.descricao_modo}")
+    if getattr(agente, "aviso_modo", None):
+        st.sidebar.warning(agente.aviso_modo)
     origem = agente.repo.procedencia.resumo()["origem"]
     st.sidebar.caption("**Dados:** " + ", ".join(f"`{k}`={v}" for k, v in sorted(origem.items())))
 

@@ -231,6 +231,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print(NEGRITO("Agente do shopping — CH-3"))
     print(CINZA(f"  modo: {agente.descricao_modo}"))
+    if agente.aviso_modo:
+        print(AMARELO(f"  {agente.aviso_modo}"))
     origem = repo.procedencia.resumo()["origem"]
     print(CINZA(f"  dados: {', '.join(f'{k}={v}' for k, v in sorted(origem.items()))}"))
     if repo.procedencia.aviso:
