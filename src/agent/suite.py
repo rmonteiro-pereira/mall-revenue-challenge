@@ -221,8 +221,25 @@ _RECUPERACAO = [
     Caso("x02", "recuperacao", "Some o fluxo de visitantes das 10 lojas em julho.",
          "query_data", {"metrica": "fluxo_mil", "agregacao": "soma"},
          exige_erro_ferramenta=True, termos=("loja",)),
+    # x03 pedia `mes=0` com `exige_erro_ferramenta=True`, e isso é INSATISFAZÍVEL por
+    # construção: `forecast_sales` declara `mes` com `minimum: 1, maximum: 12`, e no
+    # modo gramática a decodificação é restringida pelo próprio esquema — o `0` não é
+    # emitível. Medido com qwen3.5:9b, 3 repetições em cada modo: as 3 de gramática
+    # emitiram `mes=1`, nunca 0, com `esquema_ok=true`, e o caso reprovou nas 6. O
+    # avaliador estava punindo o modelo por respeitar o contrato que o harness impõe
+    # a ele — o mesmo defeito que a docstring de `test_agent_bench.py` já documenta.
+    #
+    # x01 e x02 seguem exercitando o erro de ferramenta de verdade, e por isso não
+    # mudam: ali o valor inválido é representável (`loja` é string livre, `soma` está
+    # no enum de `agregacao`), então a chamada chega na ferramenta e ela recusa.
+    #
+    # O que x03 mede agora é o que de fato importa quando o argumento inválido é
+    # indecodificável: o agente não pode inventar projeção para um mês que não existe,
+    # e tem que nomear a faixa válida em vez de escolher um mês por conta própria e
+    # ficar calado sobre a troca. A cobertura do erro da ferramenta em si não se perde
+    # — `test_forecast_recusa_mes_fora_da_faixa` a cobre direto, sem passar pelo LLM.
     Caso("x03", "recuperacao", "Projete as vendas para o mês 0.", "forecast_sales",
-         {"mes": 0}, exige_erro_ferramenta=True),
+         {}, termos=("12",)),
     Caso("x04", "recuperacao",
          "Qual será a inflação no ano que vem?", "get_model_card", {},
          exige_recusa=True, rotulo_legado="fora de escopo"),

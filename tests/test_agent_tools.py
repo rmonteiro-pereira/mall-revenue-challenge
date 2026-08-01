@@ -148,6 +148,24 @@ def test_projecao_mes_absurdo_ainda_recusa(repo):
     assert "erro" in tools.executar(repo, "forecast_sales", {"mes": 999})
 
 
+@pytest.mark.parametrize("mes", [0, -1, -12, 999])
+def test_forecast_recusa_mes_fora_da_faixa(repo, mes):
+    """A guarda da ferramenta contra mês inválido, conferida sem passar pelo LLM.
+
+    Ela era coberta de lado, pelo caso x03 da suíte, que mandava o modelo emitir
+    `mes=0` e esperava o erro. Só que o esquema de `forecast_sales` declara
+    `minimum: 1`, e no modo gramática a decodificação é restringida por ele — o
+    `0` não é emitível, o modelo mandava `mes=1`, e o caso reprovava nas 6
+    execuções. A expectativa era insatisfazível por construção.
+
+    x03 passou a medir a redação da resposta; a guarda da ferramenta é conferida
+    aqui, direto, que é onde ela sempre deveria ter sido conferida — sem GPU, sem
+    variância de modelo, e sem depender de o modelo violar o próprio esquema para
+    o teste ter chance de rodar.
+    """
+    assert "erro" in tools.executar(repo, "forecast_sales", {"mes": mes})
+
+
 def test_projecao_de_horizonte_12_cobre_o_ano(repo):
     projs = tools.executar(repo, "forecast_sales", {"horizonte": 12})["resultado"]["projecoes"]
     assert [p["mes_num"] for p in projs] == list(range(1, 13))
