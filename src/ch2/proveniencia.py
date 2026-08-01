@@ -4,7 +4,7 @@
 that was *opened*. That path is identical whether the pipeline ran over the
 employer's base or over CH-1's synthetic stand-in, so it answered the wrong
 question and two different runs looked the same on paper. See
-docs/PROVENIENCIA-PENDENTE.md.
+docs/_processo/PROVENIENCIA-PENDENTE.md.
 
 This module answers the right one. It resolves, in order:
 
@@ -46,7 +46,7 @@ AVISO_REPRODUCAO = (
     "próximos, não idênticos"
 )
 
-# CH-1 has not shipped _fonte.json yet, and docs/PROVENIENCIA-PENDENTE.md fixes
+# CH-1 has not shipped _fonte.json yet, and docs/_processo/PROVENIENCIA-PENDENTE.md fixes
 # the semantics but not the key names. Accept the plausible spellings rather
 # than break on the first one that differs; record which key actually matched
 # so a mismatch is visible instead of silently falling through to "desconhecido".
@@ -187,7 +187,7 @@ def resolver(fonte_io: str, n_linhas: int | None = None) -> dict:
             f"{_relativo(FONTE_JSON)} não existe. A CH-1 ainda não gravou o "
             "rótulo da fonte, então esta execução não pode ser atribuída à base "
             "do empregador nem ao substituto sintético. Ver "
-            "docs/PROVENIENCIA-PENDENTE.md."
+            "docs/_processo/PROVENIENCIA-PENDENTE.md."
         )
 
     # Only fall back to this lane's wording when CH-1 did not supply its own.

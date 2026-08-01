@@ -41,7 +41,7 @@ def main() -> int:
     df = com_logs(df)
 
     # `fonte` says which file was opened; `proveniencia` says where the numbers
-    # came from. They are not the same question — docs/PROVENIENCIA-PENDENTE.md.
+    # came from. They are not the same question — docs/_processo/PROVENIENCIA-PENDENTE.md.
     proveniencia = resolver_proveniencia(fonte, n_linhas=len(df))
     print(f"arquivo lido: {proveniencia['arquivo_lido']}")
     print(f"proveniência: {proveniencia['rotulo']} — {uma_linha(proveniencia)}")

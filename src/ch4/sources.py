@@ -87,7 +87,7 @@ RAW = "data/raw/base_shopping.csv"
 SINTETICO = "data/synthetic/base_shopping_synthetic.csv"
 MANIFESTO = "data/processed/_fonte.json"
 
-# Rótulos combinados em docs/PROVENIENCIA-PENDENTE.md: a CH-1 grava um destes no manifesto e a
+# Rótulos combinados em docs/_processo/PROVENIENCIA-PENDENTE.md: a CH-1 grava um destes no manifesto e a
 # CH-2 propaga o mesmo valor para `fonte_dos_dados` nos seus JSONs.
 ROTULOS = {"empregador": "real", "sintetico": "sintetico", "sintético": "sintetico"}
 
@@ -107,7 +107,7 @@ def _rotulo_de(valor) -> str | None:
     """Extract the agreed label from whatever shape it arrives in.
 
     CH-1 writes `{"rotulo": "empregador", ...}`; CH-2 nests the same label inside an object under
-    `fonte_dos_dados`. The agreement in docs/PROVENIENCIA-PENDENTE.md fixed the *labels*, not the
+    `fonte_dos_dados`. The agreement in docs/_processo/PROVENIENCIA-PENDENTE.md fixed the *labels*, not the
     schema around them, so this reads a bare string, an object with the label under any key, or one
     level of nesting — and does not care which key carries it.
     """

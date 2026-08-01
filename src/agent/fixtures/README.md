@@ -49,7 +49,7 @@ aceito: quando a CH-2 entregar, o número real substitui este.
 
 O índice de vendas de janeiro aqui é **0.930**, herdado do exemplo
 `"multiplicadores_mes": {"1": 0.93}` do `CONTRATO.md`. A CH-2 mediu o valor real e ele é
-**0.8426** — ver **#10** em `docs/CONTRATO-ISSUES.md`, onde a CH-2 mostra que aquele `0.93` do
+**0.8426** — ver **#10** em `docs/_processo/CONTRATO-ISSUES.md`, onde a CH-2 mostra que aquele `0.93` do
 exemplo era um placeholder copiado da elasticidade, não uma medição.
 
 Isto não afeta nenhuma resposta do agente sobre dados reais: o `loader.py` prefere sempre

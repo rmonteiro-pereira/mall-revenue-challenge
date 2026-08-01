@@ -117,7 +117,7 @@ suas dependências e confirme que a demo sobe.** Desculpa pelo estrago.
 | `src/eda/` | estimadores da EDA e verificador dos fatos do contrato |
 | `data/processed/*.csv` | os três CSVs do contrato |
 | `notebooks/eda.ipynb` | a EDA |
-| `docs/DICIONARIO-DADOS.md`, `docs/POWERBI-IMPORT.md`, `docs/STATUS-CH1.md` | |
+| `docs/DICIONARIO-DADOS.md`, `docs/POWERBI-IMPORT.md`, `docs/_processo/STATUS-CH1.md` | |
 | `README.md`, `Makefile`, `pyproject.toml` | raiz — `pyproject.toml` é compartilhado, ver acima |
 
 ---
@@ -569,7 +569,7 @@ proveniência ainda carrega uma coluna `estimador` por token.
 
 **Lane:** CH-2 · **Severidade:** alta · **Afeta:** CH-1 (precisa entregar), CH-4 (pode consumir)
 
-Executa a parte da CH-2 do `docs/PROVENIENCIA-PENDENTE.md`. O campo apontava para
+Executa a parte da CH-2 do `docs/_processo/PROVENIENCIA-PENDENTE.md`. O campo apontava para
 `data/processed/fato_loja_mes.csv` — o arquivo **aberto**, que é o mesmo caminho tendo o pipeline
 rodado sobre a base do empregador ou sobre o substituto sintético. Duas execuções diferentes ficavam
 idênticas no papel.
@@ -675,7 +675,7 @@ está no repositório, que é a do empregador, porque é a única outra. Nada di
 qual flag foi passada. Implementado em `src/ch4/sources.py::detectar_fonte`, e testado nos dois
 sentidos (com processados reais e com processados reconstruídos do sintético).
 
-**A correção durável, combinada em `docs/PROVENIENCIA-PENDENTE.md`.** A CH-1 grava
+**A correção durável, combinada em `docs/_processo/PROVENIENCIA-PENDENTE.md`.** A CH-1 grava
 `data/processed/_fonte.json` com o caminho de origem, o rótulo (`empregador` ou `sintetico`) e o
 hash; a CH-2 propaga o mesmo rótulo para `fonte_dos_dados` nos seus JSONs, no lugar do caminho
 intermediário — que é idêntico nas duas execuções e por isso não distinguia nada.

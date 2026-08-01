@@ -237,7 +237,7 @@ def renderizar(
     a("")
     # Two decimals on purpose: November is +22.55%, which sits exactly on the
     # rounding boundary, and two lanes printing it to one decimal would appear
-    # to disagree (22.5 vs 22.6). See docs/CONTRATO-ISSUES.md #8c.
+    # to disagree (22.5 vs 22.6). See docs/_processo/CONTRATO-ISSUES.md #8c.
     a(f"Novembro e dezembro são os dois maiores meses do ano em vendas "
       f"(+{(meses['11']['indice_vendas'] - 1) * 100:.2f}% e "
       f"+{(meses['12']['indice_vendas'] - 1) * 100:.2f}%) e mesmo assim têm **vendas por visitante "

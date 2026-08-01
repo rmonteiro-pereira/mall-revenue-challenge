@@ -123,9 +123,6 @@ saiu correta nas três. Detalhe e leitura em `docs/DEMO.md`.
 É o argumento da entrega: com um modelo de 8B, a confiabilidade vem da camada 3, não do
 modelo.
 
-O painel de traço é o mesmo nos dois modos: o avaliador vê de onde veio cada número
-independentemente de haver LLM.
-
 ## Cliente LLM
 
 `llm.py` fala HTTP direto, sem SDK de fabricante. Três dialetos: `/api/chat` (Ollama, o
@@ -192,7 +189,7 @@ muda é a redação.
 
 > **Pendência:** o `.env.example` não pôde ser criado por mim — a política de sandbox deste
 > ambiente bloqueia escrita em qualquer caminho `.env*`, mesmo sem segredo dentro. O
-> conteúdo abaixo é o que o arquivo deve ter. Ver `docs/CONTRATO-ISSUES.md`.
+> conteúdo abaixo é o que o arquivo deve ter. Ver `docs/_processo/CONTRATO-ISSUES.md`.
 
 ```dotenv
 # Nada aqui é obrigatório: sem nenhuma variável, o agente usa o Ollama local.

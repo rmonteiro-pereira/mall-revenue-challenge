@@ -3,7 +3,7 @@
 Nothing is imported on trust. Each fact is recomputed from
 data/processed/fato_loja_mes.csv and compared against the value the contract
 claims. A divergence is a finding, not a typo - it gets written to
-docs/CONTRATO-ISSUES.md rather than quietly rounded away.
+docs/_processo/CONTRATO-ISSUES.md rather than quietly rounded away.
 
     uv run --no-sync python -m src.eda.verify_contract_facts
 """
@@ -115,7 +115,7 @@ def run() -> list[tuple[str, bool, str]]:
 
     # --- sales per visitor, indexed ----------------------------------------
     # Mean of per-store ratios. Ratio-of-means misses Sep/Nov/Dec by up to
-    # 0.4 p.p. - see docs/CONTRATO-ISSUES.md issue #2.
+    # 0.4 p.p. - see docs/_processo/CONTRATO-ISSUES.md issue #2.
     vpv = (f["vendas_m2"] / f["fluxo_mil"]).groupby(f["mes_num"]).mean()
     vpv_idx = vpv / vpv.mean()
     for mes, claimed in ((9, 1.063), (3, 1.043), (11, 0.970), (12, 0.962), (1, 0.892)):
@@ -195,7 +195,7 @@ def main() -> int:
                 "  Sobre o dado real o placar e 36/36."
             )
         elif origem is not None:
-            print("\n  Rodando sobre dado do empregador: registre em docs/CONTRATO-ISSUES.md.")
+            print("\n  Rodando sobre dado do empregador: registre em docs/_processo/CONTRATO-ISSUES.md.")
 
     # The exit code is the gate the Makefile promises ("falha visivel se algo
     # divergir"). Until this returned 0 unconditionally - 30 [DIVERGE] and no

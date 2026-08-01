@@ -54,7 +54,7 @@ para confirmar que a importação não corrompeu nada.
 
 As quatro lanes dividem o mesmo diretório de trabalho, o mesmo `.venv/` e o mesmo `pyproject.toml`.
 `uv sync` **remove** do venv tudo que não está no lock — ou seja, apaga as dependências das outras
-lanes. Registrado em `docs/CONTRATO-ISSUES.md` (issue #1) com o protocolo combinado:
+lanes. Registrado em `docs/_processo/CONTRATO-ISSUES.md` (issue #1) com o protocolo combinado:
 
 - para instalar dependência sua: `uv add <pacote>` (edita o `pyproject.toml`, mantém o resto)
 - para rodar qualquer coisa: `uv run --no-sync ...`

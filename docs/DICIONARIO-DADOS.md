@@ -159,7 +159,7 @@ dominarem o número.
 Os dois estimadores divergem em até 0,4 p.p. quando indexados, e a divergência cai justamente onde
 mora a leitura de negócio: qual mês teve o melhor ticket. O estimador adotado é o único que
 reproduz os valores dos "Fatos medidos" do contrato. Detalhe completo com a tabela comparativa em
-`docs/CONTRATO-ISSUES.md` #4.
+`docs/_processo/CONTRATO-ISSUES.md` #4.
 
 **Não é receita por visitante em R$.** O numerador é por metro quadrado e o denominador é em
 milhares de pessoas — a razão não tem interpretação monetária direta. Use como **proxy de ticket**
