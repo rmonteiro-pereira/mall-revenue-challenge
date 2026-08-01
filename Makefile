@@ -63,7 +63,10 @@ analysis:
 report:
 	$(UV) python -m src.ch4 build
 
-eda:
+# Depende de `pipeline` porque a primeira celula le data/processed/_fonte.json.
+# Sem isso, `make eda` sobre um build velho falha com KeyError no meio da
+# execucao do notebook, apontando para o leitor em vez de para o build defasado.
+eda: pipeline
 	$(UV) python notebooks/build_eda.py
 	$(UV) jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 
@@ -71,5 +74,8 @@ check: pipeline verify
 
 # O notebook executado sobre dado real contem numeros do empregador nas saidas.
 # Limpe antes de publicar. Ver a nota de confidencialidade no README.
+# --clear-output nao remove metadata.execution, que guarda o timestamp de cada
+# celula e faz o arquivo rastreado mudar a cada execucao sem mudar conteudo.
 clean-notebook:
 	$(UV) jupyter nbconvert --clear-output --inplace notebooks/eda.ipynb
+	$(UV) python -c "import nbformat as n; b=n.read('notebooks/eda.ipynb',as_version=4); [c.get('metadata',{}).pop('execution',None) for c in b.cells]; n.write(b,'notebooks/eda.ipynb')"

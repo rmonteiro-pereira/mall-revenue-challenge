@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from . import fmt
-from .sources import FonteAusente, read_csv, read_json
+from .sources import FonteAusente, detectar_fonte, read_csv, read_json
 
 MESES = {
     1: "Janeiro", 2: "Fevereiro", 3: "Março", 4: "Abril", 5: "Maio", 6: "Junho",
@@ -208,6 +208,34 @@ J_IN = "reports/insights.json (CH-2)"
 J_VL = "reports/validacao.json (CH-2)"
 J_DG = "reports/diagnostico_aluguel.json (CH-2)"
 CFG = "config/store_areas.json (CH-4, premissa)"
+
+
+# ---------------------------------------------------------------- 0. procedência da base
+
+@fato("proveniencia")
+def _(l):
+    """A frase de proveniência que vai no cabeçalho do relatório e no rodapé dos outros artefatos.
+
+    Gerada, não digitada: é detectada comparando o que a CH-1 produziu contra o sintético
+    versionado, então não tem como dessincronizar do artefato em que está impressa.
+    """
+    chave, frase = detectar_fonte()
+    return Fato("proveniencia", chave, frase,
+                f"detectado comparando {F1} com data/synthetic/base_shopping_synthetic.csv")
+
+
+@fato("proveniencia_curta")
+def _(l):
+    chave, _ = detectar_fonte()
+    curta = {
+        "real": "base do empregador (não versionada) — uma reprodução pública roda sobre o "
+                "sintético e dá valores próximos, não idênticos",
+        "sintetico": "substituto sintético versionado — valores próximos, não idênticos aos da "
+                     "entrega feita sobre a base do empregador",
+        "ausente": "fonte indeterminada: os dados processados não existem",
+    }[chave]
+    return Fato("proveniencia_curta", chave, curta,
+                f"detectado comparando {F1} com data/synthetic/base_shopping_synthetic.csv")
 
 
 # ---------------------------------------------------------------- A. sazonalidade

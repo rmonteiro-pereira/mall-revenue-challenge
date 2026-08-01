@@ -56,7 +56,7 @@ def indice_mensal(livro: Livro) -> str:
     fluxo = [r["indice_fluxo"] for r in linhas]
     rotulos = [str(r["mes_nome"])[:3] for r in linhas]
 
-    W, H = 760, 268
+    W, H = 760, 234
     ml, mr, mt, mb = 46, 108, 20, 40
     pw, ph = W - ml - mr, H - mt - mb
 
@@ -157,7 +157,7 @@ def correlacoes(livro: Livro) -> str:
         ("Vendas × fluxo", "corr_fluxo_pooled", "corr_fluxo_within_media"),
     ]
 
-    W, H = 430, 268
+    W, H = 430, 234
     ml, mr, mt, mb = 12, 12, 24, 56
     pw, ph = W - ml - mr, H - mt - mb
 

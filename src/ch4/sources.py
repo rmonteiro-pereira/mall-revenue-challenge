@@ -83,6 +83,154 @@ def read_json(key: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+RAW = "data/raw/base_shopping.csv"
+SINTETICO = "data/synthetic/base_shopping_synthetic.csv"
+MANIFESTO = "data/processed/_fonte.json"
+
+# Rótulos combinados em docs/PROVENIENCIA-PENDENTE.md: a CH-1 grava um destes no manifesto e a
+# CH-2 propaga o mesmo valor para `fonte_dos_dados` nos seus JSONs.
+ROTULOS = {"empregador": "real", "sintetico": "sintetico", "sintético": "sintetico"}
+
+
+def _ler_json(caminho: Path) -> dict | None:
+    if not caminho.exists():
+        return None
+    try:
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        # Manifesto truncado ou inválido não pode ser pior que manifesto ausente: cai no fallback.
+        return None
+    return dados if isinstance(dados, dict) else None
+
+
+def _rotulo_de(valor) -> str | None:
+    """Extract the agreed label from whatever shape it arrives in.
+
+    CH-1 writes `{"rotulo": "empregador", ...}`; CH-2 nests the same label inside an object under
+    `fonte_dos_dados`. The agreement in docs/PROVENIENCIA-PENDENTE.md fixed the *labels*, not the
+    schema around them, so this reads a bare string, an object with the label under any key, or one
+    level of nesting — and does not care which key carries it.
+    """
+    if isinstance(valor, str):
+        return ROTULOS.get(valor.strip().lower())
+    if isinstance(valor, dict):
+        for interno in valor.values():
+            if isinstance(interno, str) and interno.strip().lower() in ROTULOS:
+                return ROTULOS[interno.strip().lower()]
+    return None
+
+
+def _do_manifesto() -> tuple[str, str, str | None] | None:
+    """(chave, origem do rótulo, nota pronta da CH-1) — ou None se o manifesto não servir."""
+    dados = _ler_json(REPO_ROOT / MANIFESTO)
+    if dados is None:
+        return None
+    for chave, valor in dados.items():
+        rotulo = _rotulo_de(valor)
+        if rotulo:
+            nota = dados.get("nota")
+            return rotulo, f"`{MANIFESTO}` (campo `{chave}`, escrito pela CH-1)", (
+                nota.strip() if isinstance(nota, str) and nota.strip() else None
+            )
+    return None
+
+
+def _impressao_digital(caminho: Path, sep: str, coluna: int) -> list[float] | None:
+    """An order-independent fingerprint of one numeric column, for comparing two bases."""
+    if not caminho.exists():
+        return None
+    with caminho.open(encoding="utf-8-sig", newline="") as handle:
+        linhas = list(csv.reader(handle, delimiter=sep))
+    if len(linhas) < 2:
+        return None
+    return sorted(round(float(l[coluna]), 2) for l in linhas[1:] if l and l[coluna].strip())
+
+
+def detectar_fonte() -> tuple[str, str]:
+    """Which base the tidy files were built from — detected, not assumed.
+
+    The point is a question the evaluator will actually ask: they read 0,93 in the report, run
+    `make all` on a clean clone, get 0,91, and find no explanation *in the document they are
+    reading*. The published artifacts were computed on the employer's base; a public clone has only
+    the synthetic substitute, because `data/raw/` is not versioned.
+
+    Three sources of truth, in order of authority:
+
+    1. **CH-1's manifest** (`data/processed/_fonte.json`). The pipeline already picks the source and
+       says so out loud; the manifest is that choice written down. Authoritative when present.
+    2. **CH-2's label**, once `fonte_dos_dados` carries `empregador`/`sintetico` instead of the
+       intermediate path — the path is the same either way, which is exactly why it did not work.
+    3. **Comparison**, which needs nobody: the synthetic base *is* versioned, so it can be compared
+       against what the pipeline produced. Matches it, the run was synthetic; does not, the numbers
+       came from a base absent from this repository, which is the employer's since that is the only
+       other one.
+
+    Written so the label upgrades on its own the day CH-1 and CH-2 land their parts — nothing here
+    needs a second pass, and the artifact is correct in the meantime.
+    """
+    achado = _do_manifesto()
+
+    if achado is None:
+        # A CH-2 propaga o mesmo rótulo dentro de `fonte_dos_dados`; vale como segunda autoridade.
+        for chave in ("insights", "elasticidade", "sazonal"):
+            dados = _ler_json(REPO_ROOT / SOURCES[chave].path)
+            rotulo = _rotulo_de(dados.get("fonte_dos_dados")) if dados else None
+            if rotulo:
+                achado = (rotulo, f"`{SOURCES[chave].path}` (rótulo propagado pela CH-2)", None)
+                break
+
+    processado = _impressao_digital(REPO_ROOT / SOURCES["fato"].path, ",", 4)
+    if processado is None and achado is None:
+        return "ausente", "Os dados processados ainda não existem; rode o pipeline da CH-1."
+
+    if achado is not None:
+        rotulo, origem, nota = achado
+        fecho = ("Se você reproduziu e obteve outro número, é isto, e não um erro."
+                 if rotulo == "real" else
+                 "As conclusões são as mesmas da entrega feita sobre a base do empregador; "
+                 "os dígitos, não.")
+        if nota:
+            # A CH-1 escreve `nota` já redigida para ser impressa, e o próprio manifesto pede que
+            # seja ela a sair. Publicar o texto dela em vez de reescrevê-lo é o que impede as duas
+            # lanes de dizerem a mesma coisa com palavras diferentes.
+            return rotulo, f"{nota} {fecho} *(rótulo lido de {origem}.)*"
+        if rotulo == "sintetico":
+            return rotulo, (
+                f"Números apurados sobre o **substituto sintético versionado** (`{SINTETICO}`), "
+                f"conforme {origem}. É o que uma reprodução pública roda. {fecho}"
+            )
+        return rotulo, (
+            f"Números apurados sobre a **base fornecida pelo empregador**, conforme {origem}. "
+            "Ela **não é versionada** por confidencialidade; uma reprodução pública roda sobre o "
+            f"substituto sintético (`{SINTETICO}`) e produz **valores próximos, não idênticos** — "
+            f"mesma estrutura, mesmas conclusões, outros dígitos. {fecho}"
+        )
+
+    if _impressao_digital(REPO_ROOT / SINTETICO, ";", 2) == processado:
+        return "sintetico", (
+            "Números apurados sobre o **substituto sintético versionado** "
+            f"(`{SINTETICO}`), que é o que uma reprodução pública roda. O gerador preserva a "
+            "estrutura qualitativa da base original — níveis distintos por loja, pico em "
+            "novembro/dezembro, fluxo como sinal do shopping —, então as conclusões são as mesmas, "
+            "mas **os valores não são idênticos** aos da entrega feita sobre a base do empregador."
+        )
+
+    if _impressao_digital(REPO_ROOT / RAW, ";", 2) == processado:
+        como = f"conferida contra `{RAW}`"
+    else:
+        # Sem o arquivo bruto em mãos, a conclusão ainda se sustenta por eliminação: o sintético é
+        # a única outra base do repositório, e os processados não batem com ele.
+        como = ("os valores não coincidem com o sintético, que é a única outra base do repositório")
+
+    return "real", (
+        f"Números apurados sobre a **base fornecida pelo empregador** ({como}), que **não é "
+        "versionada** por confidencialidade. Uma reprodução pública roda sobre o substituto "
+        f"sintético (`{SINTETICO}`) e produz **valores próximos, não idênticos** — mesma estrutura, "
+        "mesmas conclusões, outros dígitos. Se você reproduziu e obteve outro número, é isto, e não "
+        "um erro."
+    )
+
+
 def status() -> list[tuple[str, Source, bool]]:
     """Which upstream files exist right now — used by `python -m src.ch4 status`."""
     return [
