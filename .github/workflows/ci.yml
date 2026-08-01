@@ -61,6 +61,19 @@ jobs:
       - name: make all
         run: make all
 
+      - name: O CI é o dono de docs/model_card.md e docs/CH2-ANALISE.md
+        run: |
+          # CONTRATO-ISSUES #21: a versão versionada é SEMPRE a sintética — a
+          # única que qualquer clone reproduz. O `make all` acima acabou de
+          # renderizar os dois no clone limpo; se o que está commitado divergir
+          # do que este runner renderiza, o arquivo ficou obsoleto (ou alguém
+          # commitou um render sobre o dado do empregador) e este gate morde.
+          if ! git diff --exit-code -- docs/model_card.md docs/CH2-ANALISE.md; then
+            echo "::error::docs/model_card.md ou docs/CH2-ANALISE.md commitado diverge do render sintético do clone limpo. Rode 'python -m src.pipeline --source synthetic && python -m src.ch2.run_all' e commite o resultado."
+            exit 1
+          fi
+          echo "ok  docs/ == render sintético do clone limpo"
+
       - name: A procedência diz sintético, e chegou nos entregáveis
         run: |
           uv run --no-sync python - <<'PY'

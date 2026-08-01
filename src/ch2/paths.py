@@ -1,5 +1,6 @@
 """Canonical paths for the CH-2 lane."""
 
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,3 +25,12 @@ VALIDACAO_JSON = REPORTS / "validacao.json"
 
 MODEL_CARD_MD = DOCS / "model_card.md"
 ANALISE_MD = DOCS / "CH2-ANALISE.md"
+
+# Onde cai o render sobre o dado do EMPREGADOR (decisão em CONTRATO-ISSUES #21):
+# a versão versionada de docs/model_card.md e docs/CH2-ANALISE.md é SEMPRE a
+# sintética — a única que qualquer clone reproduz — e o CI compara o render do
+# clone limpo com o commitado. O render real nunca toca docs/: vai para a pasta
+# de entrega, fora do controle de versão (entrega/ está no .gitignore;
+# OFL_DIR_ENTREGA aponta para a pasta de entrega privada quando ela mora fora
+# do repositório).
+DIR_ENTREGA = Path(os.getenv("OFL_DIR_ENTREGA") or (ROOT / "entrega"))
