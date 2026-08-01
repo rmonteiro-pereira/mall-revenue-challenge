@@ -718,6 +718,62 @@ def _(l):
                 f"{J_IN}, cenario_marco.grade — ganho em R$/m² por nível de lift")
 
 
+# ---------------------------------------------------------------- I. modelo semântico do agente
+# Estes tokens não são números: são o texto que o próprio agente usa para recusar. Vêm
+# lidos por AST de src/agent/tools.py, nunca digitados aqui — se a ontologia mudar e o
+# relatório citar a versão velha, o relatório passa a mentir sobre o sistema, calado.
+
+@fato("agente_n_metricas")
+def _(l):
+    from .semantica import ORIGEM, modelo_semantico
+
+    n = len(modelo_semantico()["METRICAS"])
+    return Fato("agente_n_metricas", n, str(n), f"{ORIGEM}, len(METRICAS)")
+
+
+@fato("agente_n_agregacoes")
+def _(l):
+    from .semantica import ORIGEM, modelo_semantico
+
+    n = len(modelo_semantico()["AGREGACOES"])
+    return Fato("agente_n_agregacoes", n, str(n), f"{ORIGEM}, len(AGREGACOES)")
+
+
+@fato("agente_metricas_lista")
+def _(l):
+    from .semantica import ORIGEM, modelo_semantico
+
+    m = modelo_semantico()["METRICAS"]
+    texto = "\n".join(f"| `{k}` | {v} |" for k, v in m.items())
+    return Fato("agente_metricas_lista", None, texto, f"{ORIGEM}, METRICAS")
+
+
+@fato("agente_sem_soma_fluxo")
+def _(l):
+    from .semantica import ORIGEM, modelo_semantico
+
+    return Fato("agente_sem_soma_fluxo", None,
+                modelo_semantico()["_SEM_SOMA"]["fluxo_mil"],
+                f"{ORIGEM}, _SEM_SOMA['fluxo_mil']")
+
+
+@fato("agente_sem_soma_vendas_m2")
+def _(l):
+    from .semantica import ORIGEM, modelo_semantico
+
+    return Fato("agente_sem_soma_vendas_m2", None,
+                modelo_semantico()["_SEM_SOMA"]["vendas_m2"],
+                f"{ORIGEM}, _SEM_SOMA['vendas_m2']")
+
+
+@fato("agente_n_sem_soma")
+def _(l):
+    from .semantica import ORIGEM, modelo_semantico
+
+    n = len(modelo_semantico()["_SEM_SOMA"])
+    return Fato("agente_n_sem_soma", n, str(n), f"{ORIGEM}, len(_SEM_SOMA)")
+
+
 # ---------------------------------------------------------------- conferências CH-4 × CH-2
 
 def conferencias(livro: Livro) -> list[str]:
