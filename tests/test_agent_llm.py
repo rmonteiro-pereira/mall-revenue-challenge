@@ -30,7 +30,7 @@ def test_sem_chave_cai_no_ollama(monkeypatch):
     monkeypatch.setattr(llm, "ollama_no_ar", lambda *a, **k: True)
     cfg = llm.detectar_config()
     assert cfg.provedor == "ollama"
-    assert cfg.modelo == "llama3.1:latest"
+    assert cfg.modelo == "qwen3.5:9b"
     assert cfg.base_url == "http://localhost:11434"
 
 

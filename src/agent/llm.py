@@ -21,17 +21,21 @@ import httpx
 
 TIMEOUT = float(os.getenv("LLM_TIMEOUT", "180"))
 
-# Modelo padrão do backend local — DECISÃO PENDENTE, deliberadamente uma constante.
-# _kickoff/DECISAO-MODELO-AGENTE.md aposentou o qwen2.5:3b (3B não tem tool calling
-# confiável) e descartou o Qwen3.6 apesar de mais novo (regressões ABERTAS de tool
-# calling, Ollama #16383, cujo modo de falha é a chamada ser descartada em silêncio).
-# Há pesquisa em curso sobre o Qwen3.7 fechar essas regressões; até ela concluir, o
-# valor abaixo é provisório e a escolha é configuração: LLM_MODEL sobrepõe sem tocar
-# em código. Com o tool calling por gramática (abaixo), a troca não afeta a correção.
-MODELO_OLLAMA_PENDENTE = "llama3.1:latest"
+# Modelo padrão do backend local. A decisão (DECISAO-MODELO-AGENTE.md) fechou:
+# qwen2.5:3b aposentado (3B não tem tool calling confiável — o próprio Qwen3.5-4B
+# cai para 0,503 no BFCL); Qwen3.6 descartado apesar de mais novo (regressões
+# ABERTAS de tool calling, Ollama #16383, cujo modo de falha é a chamada ser
+# descartada em silêncio); Qwen3.7 não tem pesos abertos (ollama.com → 404,
+# HF → 401). O qwen3.5:9b fica: ~6 GB em Q4, roda em CPU, cabe em notebook de
+# 16 GB, BFCL-V4 0,661 vs 0,685 do 27B — 3,5% de tool calling por um terço da
+# memória. O 27B (~19-20 GB com KV) é upgrade oportunista via LLM_MODEL para quem
+# tem 24 GB de VRAM livres, nunca requisito: a VRAM desta máquina oscilou
+# 20,8 → 11,6 → 8,0 GB em meia hora. Com o tool calling por gramática (abaixo),
+# a troca de modelo não afeta a correção — só a fluência.
+MODELO_OLLAMA_PADRAO = "qwen3.5:9b"
 
 PADROES = {
-    "ollama": {"base_url": "http://localhost:11434", "model": MODELO_OLLAMA_PENDENTE},
+    "ollama": {"base_url": "http://localhost:11434", "model": MODELO_OLLAMA_PADRAO},
     "openai": {"base_url": "https://api.openai.com/v1", "model": "gpt-4o"},
     "anthropic": {"base_url": "https://api.anthropic.com", "model": "claude-haiku-4-5"},
 }
@@ -124,7 +128,7 @@ def detectar_config() -> Config:
             raise SemCredencial(
                 "Ollama não respondeu em "
                 f"{os.getenv('LLM_BASE_URL') or PADROES['ollama']['base_url']}. "
-                "Suba com `ollama serve` (e `ollama pull llama3.1`), ou use o modo "
+                "Suba com `ollama serve` (e `ollama pull qwen3.5:9b`), ou use o modo "
                 "offline (`--offline`), que chama as ferramentas direto sem LLM."
             )
         chave = "nao-usada"
