@@ -125,7 +125,11 @@ def test_online_distingue_a_ida_que_escolhe_da_que_redige(repo):
     """
     cliente = LLMFalso([
         RespostaLLM(chamadas=[ChamadaFerramenta("c1", "event_effect", {"mes": 12})]),
-        RespostaLLM(texto="Dezembro roda a 1,3649x a média anual."),
+        # 1,435 é o multiplicador que a FIXTURE devolve. Estava 1,3649 — o valor medido
+        # sobre a base real, que a fixture não reproduz. Passava por um furo da regex
+        # do guardrail: "1,3649x" era truncado para "1", e a tolerância de um inteiro
+        # é ±0,5, então casava com 1,435. Ver CONTRATO-ISSUES #24.
+        RespostaLLM(texto="Dezembro roda a 1,435x a média anual."),
     ])
     vistos, _ = _colher(Agente(repo=repo, modo="online", cliente=cliente),
                         "Qual o efeito de dezembro?")
@@ -147,7 +151,7 @@ def test_online_anuncia_o_guardrail_reprovando(repo):
     cliente = LLMFalso([
         RespostaLLM(chamadas=[ChamadaFerramenta("c1", "event_effect", {"mes": 12})]),
         RespostaLLM(texto="O Natal sozinho vale 41,3% do ano."),
-        RespostaLLM(texto="Dezembro roda a 1,3649x a média anual, com o evento Natal."),
+        RespostaLLM(texto="Dezembro roda a 1,435x a média anual, com o evento Natal."),
     ])
     vistos, turno = _colher(Agente(repo=repo, modo="online", cliente=cliente),
                             "Qual o efeito de dezembro?")
