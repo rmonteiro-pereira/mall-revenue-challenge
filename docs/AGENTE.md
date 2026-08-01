@@ -207,10 +207,30 @@ presente > Ollama local. O local é o último da fila e é o que roda de fábric
 único que não depende de credencial — inclusive na máquina do avaliador.
 
 **Switch de backend (`OFL_LLM`):** `ollama` (padrão) ou `anthropic` (Claude Haiku 4.5 via
-API, `claude-haiku-4-5`). O caminho `anthropic` sem `ANTHROPIC_API_KEY`/`LLM_API_KEY`
-**degrada para o modo offline com mensagem clara na interface — nunca estoura**. Como as
-ferramentas são determinísticas, trocar o backend ao vivo produz os mesmos números; o que
-muda é a redação.
+API, `claude-haiku-4-5`). Como as ferramentas são determinísticas, trocar o backend ao vivo
+produz os mesmos números; o que muda é a redação.
+
+**Os quatro estados de degradação, e nenhum deles estoura:**
+
+| estado | resultado |
+|---|---|
+| Ollama no ar | online, gramática, ferramenta certa, guardrail ativo |
+| Ollama fora, `OFL_LLM=ollama` | cai para offline com mensagem clara, exit 0 |
+| `OFL_LLM=anthropic` **sem** chave | cai para offline com mensagem clara, exit 0 |
+| `OFL_LLM=anthropic` **chave inválida** | cai para offline com mensagem clara, exit 0 |
+
+A última linha era o furo, e era feio de um jeito específico: `detectar_config()` confere
+**presença** de chave, não validade, então uma chave expirada ou de outro projeto passava
+pela detecção, ia online e tomava 401. A tela mostrava o corpo do erro e, logo abaixo,
+`✗ guardrail BLOQUEOU … órfãos: ['4','5','401']` — os órfãos eram os dígitos da própria
+mensagem de erro. **Numa demo ao vivo, isso lê como o guardrail quebrando.**
+
+Dois consertos, e o segundo fecha uma classe maior que o 401: (1) 401/403 levanta
+`SemCredencial`, que é exatamente o que significa, e degrada pelo caminho da chave ausente,
+sem ecoar o corpo da resposta — de onde saíam os dígitos, e onde pode haver fragmento de
+chave; (2) turno que terminou em erro de transporte **não passa pelo guardrail**: mensagem
+de erro não é afirmação sobre os dados, e conferi-la transformava qualquer erro com dígito
+(`timeout de 30s`) em alarme falso. Ver `CONTRATO-ISSUES` #25.
 
 ### Variáveis de ambiente — todas opcionais
 

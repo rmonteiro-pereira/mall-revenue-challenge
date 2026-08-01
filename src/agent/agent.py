@@ -132,8 +132,18 @@ class Agente:
 
         if turno.veredito is None:
             prog.emitir("verificando_proveniencia")
-            turno.veredito = self.verificador.verificar(
-                turno.resposta, [p.saida for p in turno.passos], pergunta)
+            if turno.erro:
+                # Mensagem de transporte não é afirmação sobre os dados, e conferi-la
+                # produzia alarme falso: os dígitos do próprio erro ("respondeu 401",
+                # "timeout de 30s") viravam órfãos, e a tela mostrava
+                # "guardrail BLOQUEOU … órfãos: ['4','5','401']" logo abaixo do erro.
+                # Ao vivo isso lê como o guardrail quebrando. Não há resposta para
+                # verificar — dizer isso é mais honesto que reprovar o texto do erro.
+                turno.veredito = Veredito(
+                    ok=True, mensagem="Turno sem resposta do modelo: nada a conferir.")
+            else:
+                turno.veredito = self.verificador.verificar(
+                    turno.resposta, [p.saida for p in turno.passos], pergunta)
 
         turno.marcos = prog.marcos
         prog.emitir("fim", ok=bool(turno.veredito and turno.veredito.ok),
@@ -181,6 +191,16 @@ class Agente:
                         proposito="escolher ferramenta" if ida == 1 else "redigir")
             try:
                 resp = self.cliente.conversar(mensagens, tools.ESPECIFICACOES)
+            except SemCredencial as e:
+                # A credencial só se revela inválida no primeiro POST — `detectar_config()`
+                # confere presença, não validade. Aqui o turno degrada para offline pelo
+                # MESMO caminho da chave ausente, em vez de virar mensagem de erro na tela.
+                # Ver CONTRATO-ISSUES #25.
+                self.aviso_modo = str(e)
+                self.modo = "offline"      # não readquire validade no turno seguinte
+                self.cliente = None
+                prog.emitir("degradou_para_offline", detalhe=str(e))
+                return offline.responder(self.repo, pergunta, prog)
             except Exception as e:
                 prog.emitir("erro_no_modelo", detalhe=str(e))
                 return Turno(pergunta, f"Falha ao falar com o modelo: {e}", passos,

@@ -101,8 +101,18 @@ def responder_e_imprimir(agente: Agente, pergunta: str, traco: bool,
                          completo: bool, violacao: bool = False,
                          cronometrar: bool = False) -> Turno:
     inicio = time.perf_counter()
+    modo_antes = agente.modo
     turno = agente.responder(pergunta, injetar_violacao=violacao)
     decorrido = time.perf_counter() - inicio
+
+    # A chave só se revela inválida no primeiro POST, então a degradação acontece DEPOIS
+    # do banner de modo já ter sido impresso. Sem isto o avaliador veria "modo: online
+    # (anthropic:…)" no topo e uma resposta offline embaixo, sem nada ligando as duas.
+    if agente.modo != modo_antes:
+        print()
+        print(AMARELO(f"  {agente.aviso_modo}"))
+        print(CINZA(f"  modo agora: {agente.descricao_modo}"))
+
     print()
     print(NEGRITO("agente ▸ ") + turno.resposta)
     print()

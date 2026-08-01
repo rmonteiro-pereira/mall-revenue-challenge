@@ -169,6 +169,33 @@ def detectar_config() -> Config:
 # do modelo, e por isso as outras duas camadas (ferramentas determinísticas e
 # guardrail de proveniência) existem.
 # ------------------------------------------------------------------------- #
+def opcoes_ollama(config: Config) -> dict:
+    """`options` do /api/chat, iguais nos dois caminhos (gramática e nativo).
+
+    `num_ctx` e `keep_alive` são exigências de medição, não de comportamento:
+    comparar dois modelos com janelas de contexto diferentes não compara nada, e
+    um modelo que descarrega no meio da suíte mede o tempo de carga, não o de
+    geração. Ausentes do ambiente, o Ollama decide como sempre decidiu — o padrão
+    de entrega não muda.
+    """
+    opcoes = {"temperature": config.temperatura, "num_predict": config.max_tokens}
+    ctx = os.getenv("LLM_NUM_CTX", "").strip()
+    if ctx:
+        opcoes["num_ctx"] = int(ctx)
+    return opcoes
+
+
+def keep_alive_ollama() -> str | int | None:
+    """`keep_alive` do /api/chat: -1 pina o modelo na VRAM. None = padrão do Ollama."""
+    valor = os.getenv("LLM_KEEP_ALIVE", "").strip()
+    if not valor:
+        return None
+    try:
+        return int(valor)
+    except ValueError:
+        return valor
+
+
 def esquema_de_decisao(ferramentas: list[dict]) -> dict:
     """JSON schema da decisão do modelo: chamar UMA ferramenta, ou responder."""
     responder = {
@@ -308,9 +335,10 @@ class ClienteLLM:
             "messages": msgs,
             "stream": False,
             "format": esquema_de_decisao(ferramentas),
-            "options": {"temperature": self.config.temperatura,
-                        "num_predict": self.config.max_tokens},
+            "options": opcoes_ollama(self.config),
         }
+        if (ka := keep_alive_ollama()) is not None:
+            corpo["keep_alive"] = ka
         dados = self._post(f"{self.config.base_url}/api/chat",
                            {"Content-Type": "application/json"}, corpo)
         conteudo = (dados.get("message", {}) or {}).get("content") or ""
@@ -364,9 +392,10 @@ class ClienteLLM:
             "model": self.config.modelo,
             "messages": msgs,
             "stream": False,
-            "options": {"temperature": self.config.temperatura,
-                        "num_predict": self.config.max_tokens},
+            "options": opcoes_ollama(self.config),
         }
+        if (ka := keep_alive_ollama()) is not None:
+            corpo["keep_alive"] = ka
         if ferramentas:
             corpo["tools"] = [{"type": "function", "function": f} for f in ferramentas]
 
@@ -390,6 +419,23 @@ class ClienteLLM:
     def _post(self, url: str, headers: dict, corpo: dict) -> dict:
         with httpx.Client(timeout=TIMEOUT) as c:
             r = c.post(url, headers=headers, json=corpo)
+        if r.status_code in (401, 403):
+            # Chave inválida degradava PIOR que chave ausente: sem chave o agente cai
+            # para offline com mensagem clara e exit 0; com chave inválida ele ia online,
+            # tomava 401 e imprimia o corpo do erro. Numa demo ao vivo isso aparecia como
+            # "✗ guardrail BLOQUEOU … órfãos: ['4','5','401']" — os órfãos eram os dígitos
+            # da própria mensagem de erro, e o painel lia como o guardrail quebrando.
+            #
+            # 401/403 é exatamente o que SemCredencial já significa ("a credencial não
+            # serve"), então os dois estados passam a degradar pelo mesmo caminho. E o
+            # corpo da resposta NÃO entra na mensagem: é dele que saíam os dígitos, e ele
+            # pode carregar fragmento de chave. Ver CONTRATO-ISSUES #25.
+            raise SemCredencial(
+                f"{self.config.descricao} recusou a credencial (HTTP {r.status_code}). "
+                f"A chave em {CHAVES_CONHECIDAS.get(self.config.provedor, 'LLM_API_KEY')} "
+                "existe mas não é aceita — expirada, revogada ou de outro projeto. "
+                "O agente segue no modo offline (ferramentas determinísticas, sem LLM)."
+            )
         if r.status_code >= 400:
             raise RuntimeError(
                 f"{self.config.descricao} respondeu {r.status_code}: {r.text[:400]}")

@@ -12,7 +12,7 @@ import pytest
 from src.agent import offline
 from src.agent.agent import VIOLACAO_PLANTADA, Agente
 from src.agent.cli import ROTEIRO
-from src.agent.llm import ChamadaFerramenta, RespostaLLM
+from src.agent.llm import ChamadaFerramenta, RespostaLLM, SemCredencial
 from src.agent.loader import Repositorio
 from src.agent.policy import detectar_recusa
 
@@ -402,3 +402,66 @@ def test_dezembro_e_o_pico_nos_dados_reais():
     mar = tools.executar(r, "event_effect", {"mes": 3})["resultado"]
     assert dez["observado"]["variacao_vendas_pct_vs_media_anual"] == pytest.approx(34.9, abs=1.0)
     assert mar["observado"]["variacao_vendas_pct_vs_media_anual"] == pytest.approx(-17.1, abs=1.0)
+
+
+# --------------------------------------------------------------------------- #
+# Chave inválida degradava PIOR que chave ausente — CONTRATO-ISSUES #25
+# --------------------------------------------------------------------------- #
+
+class LLMQueRecusaCredencial:
+    """Simula a chave que só se revela inválida no primeiro POST."""
+
+    def __init__(self):
+        self.chamadas = 0
+
+    def conversar(self, *a, **k):
+        self.chamadas += 1
+        raise SemCredencial(
+            "anthropic:claude-haiku-4-5 recusou a credencial (HTTP 401). "
+            "O agente segue no modo offline (ferramentas determinísticas, sem LLM).")
+
+
+def test_chave_invalida_degrada_para_offline_e_responde(repo):
+    """O estado do achado 4: com chave ausente o agente cai para offline com mensagem
+    clara; com chave inválida ele ia online, tomava 401 e imprimia o corpo do erro."""
+    cliente = LLMQueRecusaCredencial()
+    agente = Agente(repo=repo, modo="online", cliente=cliente)
+    turno = agente.responder("Qual loja teve a maior venda por m² em dezembro?")
+
+    assert agente.modo == "offline", "a chave recusada tem de degradar o agente"
+    assert agente.aviso_modo and "401" in agente.aviso_modo
+    assert turno.veredito.ok, [o.texto for o in turno.veredito.orfaos]
+    assert turno.resposta.strip() and "Falha ao falar com o modelo" not in turno.resposta
+
+
+def test_chave_invalida_nao_produz_orfao_falso(repo):
+    """O sintoma que lia como o guardrail quebrando: os dígitos da mensagem de erro
+    ('4', '5', '401') viravam órfãos."""
+    agente = Agente(repo=repo, modo="online", cliente=LLMQueRecusaCredencial())
+    turno = agente.responder("Qual o efeito de dezembro?")
+    assert turno.veredito.orfaos == [], [o.texto for o in turno.veredito.orfaos]
+
+
+def test_nao_insiste_na_chave_recusada_no_turno_seguinte(repo):
+    """Uma chave inválida não readquire validade — insistir custa uma ida à rede por
+    turno e repete a mensagem assustadora."""
+    cliente = LLMQueRecusaCredencial()
+    agente = Agente(repo=repo, modo="online", cliente=cliente)
+    agente.responder("Qual o efeito de dezembro?")
+    agente.responder("E em março?")
+    assert cliente.chamadas == 1
+
+
+def test_erro_de_transporte_nao_vira_orfao(repo):
+    """Classe maior que o 401: QUALQUER mensagem de erro com dígito virava órfão.
+    Mensagem de transporte não é afirmação sobre os dados — não há o que conferir."""
+    class LLMQueQuebra:
+        def conversar(self, *a, **k):
+            raise RuntimeError("timeout de 30s após 3 tentativas")
+
+    agente = Agente(repo=repo, modo="online", cliente=LLMQueQuebra())
+    turno = agente.responder("Qual o efeito de dezembro?")
+
+    assert turno.erro
+    assert turno.veredito.ok, "erro de transporte não pode ser reprovado como alucinação"
+    assert turno.veredito.orfaos == []

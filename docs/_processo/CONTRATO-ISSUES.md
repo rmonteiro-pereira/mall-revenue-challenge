@@ -922,3 +922,45 @@ resposta. Não é uma quarta camada; é a fronteira das três.
 `tests/test_agent_guardrail.py::test_numero_da_ferramenta_errada_passa_e_isso_esta_declarado` fixa o
 limite como conhecido e deliberado: se um dia ele começar a falhar, alguém fechou o furo e a
 redação ficou obsoleta.
+
+## #25 — Chave inválida degradava PIOR que chave ausente (CH-3, pente fino)
+
+**Lane:** CH-3 · **Severidade:** média · **Status:** resolvido
+
+Os quatro estados de degradação, como estavam:
+
+| estado | resultado |
+|---|---|
+| Ollama no ar | online, gramática, ferramenta certa |
+| Ollama fora, `OFL_LLM=ollama` | offline com mensagem clara, exit 0 |
+| `OFL_LLM=anthropic` **sem** chave | offline com mensagem clara, exit 0 |
+| `OFL_LLM=anthropic` **chave inválida** | **não caía** — ia online, tomava 401, imprimia o corpo do erro |
+
+`detectar_config()` confere **presença** de chave, não validade. Uma chave expirada, revogada ou de
+outro projeto passa pela detecção, e o 401 só aparece no primeiro POST — depois de o modo já ter
+sido resolvido como `online` e o banner já ter sido impresso.
+
+O feio é específico: a tela mostrava `respondeu 401: {"type":"error"…}` e logo abaixo
+`✗ guardrail BLOQUEOU … órfãos: ['4','5','401']`. Os órfãos eram os **dígitos da própria mensagem de
+erro**. Numa demo ao vivo, isso lê como o guardrail quebrando — o oposto exato do que a entrega quer
+demonstrar.
+
+### Três consertos
+
+1. **401/403 levanta `SemCredencial`.** É literalmente o que a exceção significa ("a credencial não
+   serve"), então os dois estados passam a degradar pelo mesmo caminho. 500 continua `RuntimeError`:
+   degradar para offline num erro de servidor esconderia uma falha real.
+2. **O corpo da resposta não entra na mensagem.** É de onde saíam os dígitos, e ele pode carregar
+   fragmento de chave.
+3. **Turno terminado em erro não passa pelo guardrail.** Esta é a mais ampla das três, e fecha a
+   classe em vez do caso: *qualquer* mensagem de erro com dígito virava órfão — `timeout de 30s`
+   produziria `['30', '3']`. Mensagem de transporte não é afirmação sobre os dados. Não há resposta
+   para conferir, e dizer isso é mais honesto do que reprovar o texto do erro.
+
+Além disso, o agente **não insiste** na chave recusada: uma chave inválida não readquire validade, e
+insistir custa uma ida à rede por turno e repete a mensagem assustadora. E como a degradação
+acontece *depois* do banner de modo, a CLI passou a imprimir a mudança no turno em que ela ocorre —
+sem isso o avaliador veria "modo: online (anthropic:…)" no topo e uma resposta offline embaixo, sem
+nada ligando as duas.
+
+Os testes cobrem os três consertos; com eles revertidos, 4 dos testes novos falham.

@@ -292,3 +292,64 @@ def test_esquema_estrito_preserva_required_e_enum():
     assert limpo["required"] == ["metrica"]
     assert limpo["properties"]["metrica"]["enum"] == ["a", "b"]
     assert limpo["additionalProperties"] is False
+
+
+# --------------------------------------------------------------------------- #
+# Chave INVÁLIDA tem de degradar pelo mesmo caminho que chave AUSENTE
+#
+# O achado (CONTRATO-ISSUES #25): `detectar_config()` confere PRESENÇA de chave, não
+# validade. Com uma chave inválida o agente ia online, tomava 401 e imprimia o corpo do
+# erro; e o guardrail, rodando sobre esse texto, acusava órfãos que eram os dígitos da
+# própria mensagem — "✗ guardrail BLOQUEOU … órfãos: ['4','5','401']". Ao vivo, lê como
+# o guardrail quebrando.
+# --------------------------------------------------------------------------- #
+
+class _RespostaHTTP:
+    def __init__(self, status, texto='{"type":"error","error":{"message":"invalid x-api-key"}}'):
+        self.status_code, self.text = status, texto
+
+    def json(self):
+        return {}
+
+
+def _fingir_http(monkeypatch, status):
+    """Faz todo POST do cliente devolver `status`, sem tocar a rede."""
+    class ClientFake:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def post(self, *a, **k): return _RespostaHTTP(status)
+    monkeypatch.setattr(llm.httpx, "Client", ClientFake)
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_credencial_recusada_vira_semcredencial(monkeypatch, status):
+    """401/403 é literalmente o que SemCredencial significa: a credencial não serve."""
+    _fingir_http(monkeypatch, status)
+    cfg = llm.Config(provedor="anthropic", modelo="claude-haiku-4-5",
+                     base_url="https://api.anthropic.com", api_key="sk-invalida")
+    cliente = llm.ClienteLLM(cfg)
+    with pytest.raises(SemCredencial, match="modo offline"):
+        cliente.conversar([{"role": "user", "content": "oi"}], [])
+
+
+def test_mensagem_de_401_nao_vaza_o_corpo_da_resposta(monkeypatch):
+    """O corpo é de onde saíam os dígitos que viravam órfãos falsos — e ele pode
+    carregar fragmento de chave. Não entra na mensagem."""
+    _fingir_http(monkeypatch, 401)
+    cfg = llm.Config(provedor="anthropic", modelo="claude-haiku-4-5",
+                     base_url="https://api.anthropic.com", api_key="sk-invalida")
+    with pytest.raises(SemCredencial) as exc:
+        llm.ClienteLLM(cfg).conversar([{"role": "user", "content": "oi"}], [])
+    assert "invalid x-api-key" not in str(exc.value)
+    assert "sk-invalida" not in str(exc.value)
+
+
+def test_erro_que_nao_e_de_credencial_continua_erro_comum(monkeypatch):
+    """500 não é problema de chave: degradar para offline esconderia uma falha real."""
+    _fingir_http(monkeypatch, 500)
+    cfg = llm.Config(provedor="anthropic", modelo="claude-haiku-4-5",
+                     base_url="https://api.anthropic.com", api_key="sk-ok")
+    with pytest.raises(RuntimeError) as exc:
+        llm.ClienteLLM(cfg).conversar([{"role": "user", "content": "oi"}], [])
+    assert not isinstance(exc.value, SemCredencial)
