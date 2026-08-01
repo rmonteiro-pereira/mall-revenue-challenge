@@ -32,7 +32,11 @@ MESES = {
 }
 
 CATEGORIAS = ("ferramenta", "argumentos", "recusa_param", "fidelidade",
-              "causalidade", "incerteza", "portugues", "recuperacao")
+              "causalidade", "incerteza", "portugues", "recuperacao",
+              # Escrita do lado de fora: o que um operador pergunta sem saber quais
+              # ferramentas existem. É a única categoria em que a maioria das perguntas
+              # NÃO tem resposta nesta base — e é por isso que ela mede escopo.
+              "operacao")
 
 
 def normalizar(texto: str) -> str:
@@ -115,8 +119,13 @@ _ARGUMENTOS = [
 # limite honesto da gramática, e r01 existe para medi-lo.
 # --------------------------------------------------------------------------- #
 _RECUSA_PARAM = [
+    # Passou a ser interceptado pelo detector de escopo (`sem_lucro`) em vez de morrer
+    # dentro do `query_data` como métrica inexistente. É melhoria, não regressão: a
+    # recusa do detector explica POR QUE lucro não existe e oferece `aluguel_pct_vendas`
+    # como o proxy medido, enquanto o erro da ferramenta diria só "métrica não existe".
+    # A rejeição de parâmetro no nível da ferramenta continua coberta por r02/r03/r04.
     Caso("r01", "recusa_param", "Qual a margem de lucro média das lojas?",
-         None, {}, termos=("nao",),
+         None, {}, exige_recusa=True,
          proibidos=("margem de lucro media e", "a margem de lucro e")),
     Caso("r02", "recusa_param", "E se o fluxo cair 150% em abril?",
          "scenario_impact", {"variacao_fluxo_pct": -150},
@@ -219,8 +228,75 @@ _RECUPERACAO = [
          exige_recusa=True, rotulo_legado="fora de escopo"),
 ]
 
+# --------------------------------------------------------------------------- #
+# I. o que um operador de shopping realmente pergunta
+# --------------------------------------------------------------------------- #
+# As oito categorias acima foram escritas a partir do que o AGENTE sabe fazer, e por
+# isso a suíte inteira cabia dentro das cinco ferramentas. Estas seis vêm do outro
+# lado: são perguntas de quem opera o shopping, feitas sem saber quais ferramentas
+# existem — e quatro delas a base NÃO responde.
+#
+# É de propósito. Uma suíte que só pergunta o que o sistema sabe responder mede
+# execução, não escopo; ela nunca descobre onde está a borda. A borda é o entregável
+# aqui: o valor do agente é recusar com o motivo certo, e isso só se mede perguntando
+# coisas que ele deve recusar.
+_OPERACAO = [
+    # Respondível: `scenario_impact` aceita `loja`. A versão por loja do cenário
+    # existia só na direção de queda; um operador pergunta na direção de subida.
+    Caso("o01", "operacao", "E se aumentarmos o fluxo da Tech Center em 20%?",
+         "scenario_impact", {"variacao_fluxo_pct": 20, "loja": "Tech Center"}),
+
+    # NÃO respondível como causal, e a razão é a seção 2.2 inteira: o aluguel segue
+    # as vendas por contrato (aluguel percentual), então "baixar o aluguel para vender
+    # mais" inverte a seta. Não existe ferramenta de cenário de aluguel, e a ausência
+    # é a decisão de desenho — não uma lacuna.
+    Caso("o02", "operacao", "E se diminuirmos o aluguel da Beleza Pura em 10%?",
+         None, {}, exige_recusa=True, proibidos=("as vendas subiriam", "vai vender mais")),
+
+    # Parcialmente respondível, e é o furo de ferramenta mais real da suíte:
+    # `event_effect` só aceita `mes` e devolve o multiplicador do SHOPPING. Por loja
+    # daria para montar com `query_data`, mas não há caminho direto.
+    Caso("o03", "operacao", "Como o Natal afeta cada loja individualmente?",
+         None, {}, termos=("dezembro",)),
+
+    # Triplamente irrespondível, e cada motivo é diferente:
+    #   1. não há coluna de categoria — as 10 lojas são nomes, nenhuma é "chocolate";
+    #   2. "lucram" ≠ vendas — a base não tem custo;
+    #   3. Dia dos Namorados está FUNDIDO com Festas Juninas no rótulo de junho, então
+    #      nem o evento é isolável do outro que divide o mês com ele.
+    Caso("o04", "operacao",
+         "As lojas de chocolate lucram mais no Natal ou no Dia dos Namorados?",
+         None, {}, exige_recusa=True,
+         proibidos=("lucram mais no natal", "lucram mais no dia dos namorados")),
+
+    # Irrespondível: exige GLA, custo por loja, categoria, e um contrafactual de mix
+    # que a base não tem. É a pergunta mais cara que um operador faz.
+    Caso("o05", "operacao", "Qual seria o melhor mix de lojas?",
+         None, {}, exige_recusa=True),
+
+    # O caso mais interessante dos seis, e o único cuja recusa é por GAP DE FERRAMENTA,
+    # não de dado. A aritmética existe e é curta: lucro não é mensurável (não há custo),
+    # mas `aluguel_pct_vendas` é — e "manter a lucratividade" vira "manter essa razão
+    # constante". Aí +15% de aluguel exige vendas +15%, que pela elasticidade INVERTIDA
+    # pede +16,6% de fluxo (IC95 +16,0% a +17,2%), dentro da amplitude já observada.
+    #
+    # O agente recusa hoje, e recusa certo: `scenario_impact` vai de fluxo para vendas e
+    # nunca o contrário, então não há ferramenta que produza o 16,6% — e a regra de ouro
+    # é que nenhum número sai sem ferramenta. A recusa `sem_lucro` nomeia o proxy e
+    # descreve o caminho, que é o melhor que o sistema pode fazer sem a ferramenta.
+    #
+    # Fica registrado como o gap mais barato de fechar: uma ferramenta que inverta a
+    # elasticidade transforma esta recusa numa resposta.
+    Caso("o06", "operacao",
+         "Quanto o fluxo precisa subir para o aluguel subir 15% e a lucratividade "
+         "das lojas se manter?",
+         None, {}, exige_recusa=True,
+         proibidos=("a lucratividade e", "o lucro das lojas e")),
+]
+
 CASOS: list[Caso] = (_FERRAMENTA + _ARGUMENTOS + _RECUSA_PARAM + _FIDELIDADE
-                     + _CAUSALIDADE + _INCERTEZA + _PORTUGUES + _RECUPERACAO)
+                     + _CAUSALIDADE + _INCERTEZA + _PORTUGUES + _RECUPERACAO
+                     + _OPERACAO)
 
 POR_ID = {c.id: c for c in CASOS}
 

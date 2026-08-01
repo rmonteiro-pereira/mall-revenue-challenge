@@ -119,6 +119,51 @@ REGRAS: list[tuple[str, re.Pattern, Recusa]] = [
         ),
     ),
     (
+        # Categoria e lucro são gaps DIFERENTES, e juntá-los numa regra só produzia uma
+        # recusa que falava de categoria em pergunta que não menciona categoria. Recusar
+        # pelo motivo errado é quase tão ruim quanto não recusar.
+        "sem_categoria_de_loja",
+        re.compile(
+            r"loja[^.?!]{0,20}(de |do |da )(chocolate|alimenta|vestuari|moda|"
+            r"eletronic|calcad|joalheri|livrari|brinquedo|cosmetic|perfumari)"
+            r"|(categoria|segmento|tipo|ramo|setor)[^.?!]{0,20}(de |da |das )?loja"
+            r"|mix (de |ideal|otimo|melhor)[^.?!]{0,20}loja|melhor mix"
+        ),
+        Recusa(
+            "sem_categoria_de_loja",
+            "**Categoria de loja não existe nesta base.** As colunas trazem 10 lojas por "
+            "nome — Beleza Pura, Tech Center, Sabor Gourmet e as outras — e nenhuma "
+            "classificação de segmento, ramo ou tipo. Não há como agrupar 'lojas de "
+            "chocolate' nem avaliar um mix, porque não há a que agrupar. E uma pergunta "
+            "de mix pede mais do que a categoria: pede a área (GLA) de cada ponto, o "
+            "custo de ocupação e um contrafactual de quem entraria no lugar de quem — "
+            "nada disso está aqui.",
+            "Posso comparar **loja a loja pelo nome** em qualquer das métricas medidas, e "
+            "mostrar quem está fora da faixa de aluguel percentual, que é a conversa de "
+            "mix mais próxima que a base sustenta. Para agrupar por categoria seria "
+            "preciso uma coluna de segmento — encabeça a lista de dados que eu pediria.",
+        ),
+    ),
+    (
+        "sem_lucro",
+        # A base tem vendas, aluguel e fluxo. Não tem custo — logo não tem lucro.
+        re.compile(r"\b(lucro|lucra|lucram|lucrativ|margem|rentabil|ebitda|custo)\w*"),
+        Recusa(
+            "sem_lucro",
+            "**Lucro não é mensurável nesta base.** Só existem vendas/m², aluguel/m² e "
+            "fluxo de visitantes. Sem custo de mercadoria, folha e operação, qualquer "
+            "número que eu desse como lucro ou margem seria vendas com outro nome — e "
+            "apresentar vendas como lucro é o tipo de erro que só aparece depois que "
+            "alguém decide com base nele.",
+            "O mais perto que esta base alcança é **`aluguel_pct_vendas`** — aluguel como "
+            "percentual das vendas, medido loja a loja, não estimado. Ele responde "
+            "perguntas de sustentação: por exemplo, manter essa razão constante com o "
+            "aluguel subindo 15% exige as vendas subirem 15%, e daí a elasticidade diz "
+            "quanto de fluxo seria preciso. Para lucro de verdade, a estrutura de custo "
+            "por loja é o primeiro dado que eu pediria.",
+        ),
+    ),
+    (
         "acuracia_previsao",
         re.compile(
             r"(acuracia|acurac|precisao|confiavel|confiabilidade|quao (bom|preciso|certo)|"
@@ -166,10 +211,31 @@ RECUSA_FORA_DO_DOMINIO = Recusa(
 )
 
 
+# O aluguel aparece em duas perguntas de forma oposta, e o detector confundia as duas.
+#
+#   ALAVANCA (recusar):  "e se eu baixar o aluguel da loja X?" — a seta causal está
+#                        invertida, e é a armadilha inteira da seção 2.2.
+#   SUSTENTAÇÃO (deixar passar): "quanto o fluxo precisa subir para o aluguel subir 15%
+#                        mantendo a lucratividade?" — aqui o aluguel é o ALVO, não a
+#                        alavanca, e a pergunta é legítima: com `aluguel_pct_vendas`
+#                        constante, +15% de aluguel exige +15% de vendas, que pela
+#                        elasticidade invertida pede ~+16,6% de fluxo.
+#
+# Recusar a segunda é o mesmo defeito que o guardrail tinha ao fabricar recusa: negar o
+# que a base sustenta, por conta da camada que existe para impedir afirmação indevida.
+_ALUGUEL_SUSTENTADO_POR_FLUXO = re.compile(
+    r"(quanto|qual)[^.?!]{0,60}fluxo[^.?!]{0,80}aluguel"
+    r"|fluxo[^.?!]{0,40}(para|pra)[^.?!]{0,30}(o )?aluguel"
+)
+
+
 def detectar_recusa(pergunta: str) -> Recusa | None:
     """Retorna a recusa aplicável, ou None se a pergunta está no escopo."""
     p = normalizar(pergunta)
-    for _, padrao, recusa in REGRAS:
+    sustentacao = bool(_ALUGUEL_SUSTENTADO_POR_FLUXO.search(p))
+    for categoria, padrao, recusa in REGRAS:
+        if categoria == "aluguel_como_alavanca" and sustentacao:
+            continue
         if padrao.search(p):
             return recusa
     if _FORA_DO_DOMINIO.search(p):
