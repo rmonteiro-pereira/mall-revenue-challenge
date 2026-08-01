@@ -34,3 +34,9 @@ slides/slide.png
 powerbi/BUILD.md
 powerbi/VALORES-ESPERADOS.md
 dashboard/index.html
+
+# Pasta de entrega: renders sobre o dado REAL (model_card, CH2-ANALISE) quando
+# OFL_DIR_ENTREGA nao aponta para fora do repositorio. Ver CONTRATO-ISSUES #21:
+# a versao versionada de docs/model_card.md e docs/CH2-ANALISE.md e SEMPRE a
+# sintetica, e o CI compara o render do clone limpo com o commitado.
+entrega/

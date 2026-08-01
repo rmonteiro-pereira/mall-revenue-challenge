@@ -1,6 +1,6 @@
 """Mede o desempenho real do modelo local no roteiro da demo.
 
-    python -m src.agent.avaliar                  # 3 repetições, llama3.1
+    python -m src.agent.avaliar                  # 3 repetições, modelo padrão
     python -m src.agent.avaliar -r 5 -m qwen2.5:3b
 
 Responde a duas perguntas, e responde com número, não com impressão:

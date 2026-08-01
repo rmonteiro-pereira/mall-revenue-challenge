@@ -79,7 +79,15 @@ def painel_traco(turno) -> None:
                  f"{', '.join(repr(o.texto) for o in v.orfaos)}")
         st.caption("O verificador extraiu cada numeral da resposta e não achou respaldo "
                    "para estes nas saídas de ferramenta deste turno.")
-    if turno.tentativas > 1:
+    if v is not None and v.ok and turno.bloqueios:
+        # Intervenção no caminho: o guardrail barrou resposta(s) antes da final.
+        # Sem isto, o checkbox "plantar violação" no modo online terminaria num
+        # painel só verde, sem vestígio de que a camada 3 trabalhou.
+        orfaos = sorted({o for b in turno.bloqueios for o in b["orfaos"]})
+        st.warning(f"O guardrail bloqueou {len(turno.bloqueios)} resposta(s) no caminho "
+                   f"— números sem origem: {', '.join(repr(o) for o in orfaos)} — e "
+                   f"mandou o modelo refazer. A resposta exibida é a refeita, aprovada.")
+    elif turno.tentativas > 1:
         st.warning(f"O guardrail mandou o modelo refazer a resposta "
                    f"{turno.tentativas - 1}x.")
     if turno.recusa:
@@ -121,6 +129,8 @@ def main() -> None:
 
     st.sidebar.divider()
     st.sidebar.caption(f"**Modo ativo:** {agente.descricao_modo}")
+    if getattr(agente, "aviso_modo", None):
+        st.sidebar.warning(agente.aviso_modo)
     origem = agente.repo.procedencia.resumo()["origem"]
     st.sidebar.caption("**Dados:** " + ", ".join(f"`{k}`={v}" for k, v in sorted(origem.items())))
 

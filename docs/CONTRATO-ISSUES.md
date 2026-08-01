@@ -741,3 +741,36 @@ uv pip install statsmodels==0.14.6
 **Nota de higiene, não é da minha lane:** `.worktrees/` não está no `.gitignore` e já tem dois
 worktrees dentro. Qualquer lane que rode `git add -A` commita metadado de worktree. Não editei
 porque seria a terceira lane mexendo no mesmo arquivo.
+
+---
+
+## #21 — `docs/model_card.md` versionado oscilava conforme quem rodou por último (CH-2, empacotamento)
+
+**Lane:** CH-2 · **Severidade:** média · **Status:** resolvido · **Decisão:** `_kickoff/DECISAO-MODELCARD.md`
+
+O arquivo é gerado e rastreado, e o conteúdo dependia de **quem rodou por último**: nesta máquina,
+que tem `data/raw/`, renderizava `empregador`; no CI e em qualquer clone limpo, `sintetico`. O que
+estava commitado era uma afirmação sobre a máquina do último a rodar, não sobre a entrega — foi
+assim que a `main` congelou um banner obsoleto ("_fonte.json ainda não existe") por cima de um
+arquivo que existia.
+
+**Opção descartada: desversionar** (coerente com `reports/*.json`). Descartada porque o
+`model_card.md` é o documento que o avaliador mais leu — desversionar significa que quem clona não
+encontra o documento sem instalar e buildar, repetindo no artefato mais valioso o defeito de
+empacotamento que motivou esta revisão: o entregável deixa de existir como objeto.
+
+**A decisão: o CI é o dono, e a versão versionada é a sintética.**
+
+1. `docs/model_card.md` e `docs/CH2-ANALISE.md` versionados são **sempre** o render sobre o
+   substituto sintético — o único que qualquer pessoa reproduz, e o único honesto para um
+   repositório que não contém o dado do empregador.
+2. O render sobre o dado real **nunca toca `docs/`**: `src/ch2/run_all.py` o escreve na pasta de
+   entrega (`entrega/`, gitignored, ou `OFL_DIR_ENTREGA` quando ela mora fora do repositório).
+   Rodar localmente com `data/raw/` deixou de sujar a árvore.
+3. O CI **compara** o que o clone limpo renderiza com o que está commitado e falha se divergirem
+   (passo "O CI é o dono de docs/model_card.md e docs/CH2-ANALISE.md" no `ci.yml`). O arquivo não
+   consegue mais ficar obsoleto sem o gate reclamar — remove a causa, não o sintoma, e o documento
+   continua legível num clone.
+
+Para atualizar os dois docs depois de mudar o renderizador:
+`python -m src.pipeline --source synthetic && python -m src.ch2.run_all`, commite o diff.

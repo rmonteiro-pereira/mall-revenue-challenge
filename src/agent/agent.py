@@ -12,11 +12,12 @@ passar; se um dia não passar, é bug de template e o teste pega.
 from __future__ import annotations
 
 import json
+import os
 
 from . import offline, tools
 from .guardrail import (RESPOSTA_DEGRADADA, Veredito, VerificadorProveniencia,
                         instrucao_de_correcao)
-from .llm import ClienteLLM, SemCredencial, disponivel
+from .llm import ClienteLLM, SemCredencial
 from .loader import Repositorio
 from .policy import PROMPT_SISTEMA, detectar_recusa
 from .tipos import Passo, Turno
@@ -39,6 +40,9 @@ class Agente:
         self.repo = repo or Repositorio()
         self.verificador = VerificadorProveniencia()
         self.cliente: ClienteLLM | None = cliente
+        # Preenchido quando um backend pedido explicitamente (OFL_LLM) degrada
+        # para offline por falta de credencial — a interface imprime, não estoura.
+        self.aviso_modo: str | None = None
         self.modo = self._resolver_modo(modo, cliente)
 
     def _resolver_modo(self, modo: str, cliente: ClienteLLM | None) -> str:
@@ -49,13 +53,13 @@ class Agente:
         if modo == "online":
             self.cliente = ClienteLLM()          # deixa SemCredencial estourar: foi pedido
             return "online"
-        if disponivel():
-            try:
-                self.cliente = ClienteLLM()
-                return "online"
-            except SemCredencial:
-                pass
-        return "offline"
+        try:
+            self.cliente = ClienteLLM()
+            return "online"
+        except SemCredencial as e:
+            if (os.getenv("OFL_LLM") or "").strip():
+                self.aviso_modo = str(e)
+            return "offline"
 
     @property
     def descricao_modo(self) -> str:

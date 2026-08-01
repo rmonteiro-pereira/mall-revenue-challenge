@@ -111,11 +111,32 @@ def main() -> int:
         insights=insights,
     )
     _escrever_json(paths.MODEL_CARD_JSON, card)
-    paths.MODEL_CARD_MD.parent.mkdir(parents=True, exist_ok=True)
-    paths.MODEL_CARD_MD.write_text(renderizar_md(card), encoding="utf-8")
-    print(f"  escrito {paths.MODEL_CARD_MD.relative_to(paths.ROOT)}")
 
-    paths.ANALISE_MD.write_text(
+    # A versão versionada dos dois .md é SEMPRE a sintética (CONTRATO-ISSUES #21):
+    # o render sobre o dado do empregador nunca toca docs/ — vai para a pasta de
+    # entrega. Sem isto, o conteúdo commitado dependia de quem rodou por último, e
+    # foi assim que a main congelou um banner obsoleto. O CI compara docs/ com o
+    # que ele mesmo renderiza no clone limpo e falha se divergirem.
+    if proveniencia.get("rotulo") == "empregador":
+        destino_card = paths.DIR_ENTREGA / "model_card.md"
+        destino_analise = paths.DIR_ENTREGA / "CH2-ANALISE.md"
+        print("  proveniência 'empregador': docs/ fica com a versão sintética; "
+              "o render real vai para a pasta de entrega")
+    else:
+        destino_card = paths.MODEL_CARD_MD
+        destino_analise = paths.ANALISE_MD
+
+    def _relativo(p) -> str:
+        try:
+            return str(p.relative_to(paths.ROOT))
+        except ValueError:          # pasta de entrega fora do repositório
+            return str(p)
+
+    destino_card.parent.mkdir(parents=True, exist_ok=True)
+    destino_card.write_text(renderizar_md(card), encoding="utf-8")
+    print(f"  escrito {_relativo(destino_card)}")
+
+    destino_analise.write_text(
         renderizar_analise(
             fonte=proveniencia,
             pca=pca,
@@ -127,7 +148,7 @@ def main() -> int:
         ),
         encoding="utf-8",
     )
-    print(f"  escrito {paths.ANALISE_MD.relative_to(paths.ROOT)}")
+    print(f"  escrito {_relativo(destino_analise)}")
 
     print("\nresumo")
     print(f"  PCA agrupado PC1        {pca['agrupado']['var_explicada'][0]:.4f} "

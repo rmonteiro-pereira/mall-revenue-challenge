@@ -29,7 +29,11 @@ def montar(
             "claim": "Dentro de uma mesma loja, vendas/m² e fluxo se movem quase "
             f"proporcionalmente: elasticidade {elasticidade['elasticidade']:.2f} "
             f"(IC95% {elasticidade['ic95'][0]:.2f}–{elasticidade['ic95'][1]:.2f}, "
-            f"{elasticidade['ic95_metodo']}).",
+            f"{elasticidade['ic95_metodo']}). Agrupando por mês — a dependência "
+            "dominante, porque o fluxo é sinal do shopping — o IC alarga para "
+            f"[{elasticidade['ic95_cluster_mes'][0]:.2f}, "
+            f"{elasticidade['ic95_cluster_mes'][1]:.2f}]: a conclusão 'praticamente "
+            "unitária' sai reforçada (inclui 1,0); a precisão por loja não sobrevive.",
             "base": "modelo_elasticidade.json",
             "por_que_sustenta": "efeito fixo de loja compara cada loja com ela mesma; "
             "as 10 correlações por loja ficam entre "
@@ -74,7 +78,8 @@ def montar(
         {
             "claim": "O perfil sazonal é comum às lojas: sob leave-one-store-out o "
             f"modelo sazonal erra {validacao['sazonal']['linear']['mae_pct']:.2f}% "
-            "em média numa loja que nunca viu, contra "
+            "em média numa loja fora do ajuste, com o nível calibrado pela média "
+            "geométrica anual da própria loja retida, contra "
             f"{validacao['baseline_sem_sazonalidade']['mae_pct']:.2f}% do baseline sem "
             "sazonalidade.",
             "base": "validacao.json",
