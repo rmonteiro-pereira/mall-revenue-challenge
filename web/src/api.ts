@@ -1,0 +1,112 @@
+// Contrato com src/agent/api.py. Os nomes dos campos seguem o Turno do agente,
+// não uma tradução: quem ler o painel e o `tipos.py` vê a mesma coisa.
+
+export type Passo = {
+  ferramenta: string
+  argumentos: Record<string, unknown>
+  houve_erro: boolean
+  erro: string | null
+  resultado: unknown
+  ressalvas: string[]
+}
+
+export type Veredito = {
+  ok: boolean
+  mensagem: string
+  orfaos: string[]
+  numerais_conferidos: number
+}
+
+export type Bloqueio = { orfaos: string[]; tentativa: number | null }
+
+export type Turno = {
+  pergunta: string
+  resposta: string
+  modo: string
+  recusa: string | null
+  tentativas: number
+  erro: string | null
+  segundos: number | null
+  passos: Passo[]
+  veredito: Veredito | null
+  bloqueios: Bloqueio[]
+}
+
+/** Erro já traduzido pelo gateway. Nunca contém stack trace. */
+export type ErroAmigavel = {
+  codigo: string
+  titulo: string
+  detalhe: string
+  comofazer: string
+}
+
+export type Estado = {
+  ok: boolean
+  erro?: ErroAmigavel
+  modo_ativo?: string
+  aviso_modo?: string | null
+  origem_dados?: Record<string, string>
+  aviso_dados?: string | null
+  avisos_integridade?: string[]
+  roteiro: { rotulo: string; pergunta: string }[]
+  ferramentas?: { nome: string; o_que_faz: string }[]
+}
+
+const REDE_CAIU: ErroAmigavel = {
+  codigo: 'servidor_fora',
+  titulo: 'Não consegui falar com o servidor da demo',
+  detalhe:
+    'A página carregou, mas a API em /api não respondeu. Normalmente é o processo do ' +
+    'FastAPI que parou.',
+  comofazer: 'Suba de novo com `make demo`, que constrói o SPA e sobe o servidor num comando só.',
+}
+
+/** Toda falha vira ErroAmigavel — a tela nunca recebe exceção crua. */
+async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
+  let resposta: Response
+  try {
+    resposta = await fetch(url, init)
+  } catch {
+    throw REDE_CAIU
+  }
+
+  let corpo: unknown = null
+  try {
+    corpo = await resposta.json()
+  } catch {
+    throw {
+      codigo: 'resposta_ilegivel',
+      titulo: 'O servidor respondeu algo que não consegui ler',
+      detalhe: `HTTP ${resposta.status} sem corpo JSON válido.`,
+      comofazer: 'Verifique o terminal onde o servidor está rodando.',
+    } as ErroAmigavel
+  }
+
+  const comErro = corpo as { erro?: ErroAmigavel }
+  if (!resposta.ok || comErro?.erro) {
+    throw (comErro?.erro ?? REDE_CAIU)
+  }
+  return corpo as T
+}
+
+export function buscarEstado(modo: string, forcarFixture: boolean): Promise<Estado> {
+  const q = new URLSearchParams({ modo, forcar_fixture: String(forcarFixture) })
+  return pedir<Estado>(`api/estado?${q}`)
+}
+
+export function perguntar(body: {
+  pergunta: string
+  modo: string
+  forcar_fixture: boolean
+  violacao: boolean
+}): Promise<{ ok: boolean; turno: Turno }> {
+  return pedir(`api/perguntar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function ehErroAmigavel(e: unknown): e is ErroAmigavel {
+  return typeof e === 'object' && e !== null && 'titulo' in e && 'comofazer' in e
+}

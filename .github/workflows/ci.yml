@@ -51,6 +51,50 @@ jobs:
           fi
           echo "ok  sem data/raw; o pipeline vai usar data/synthetic/"
 
+      - name: O notebook COMMITADO não pode carregar saídas
+        run: |
+          # ANTES do `make all`, e isso é o ponto inteiro do passo.
+          #
+          # A checagem de execução lá embaixo roda DEPOIS da regeneração: ela lê
+          # o que este runner acabou de produzir, nunca o que foi commitado. Um
+          # notebook poluído sobrevivia ao gate inteiro — verificado, e a versão
+          # anterior deste arquivo tinha exatamente esse buraco.
+          #
+          # E não é teórico: com data/raw/ presente, `make eda` reescreve o
+          # notebook rastreado com valores brutos do empregador nas saídas. Um
+          # `git add` distraído publica dado do empregador, e o README oferecer
+          # `make clean-notebook` não é gate — é memória humana, que é
+          # exatamente o que a catraca do docs/ existe para não depender.
+          #
+          # stdlib só, para rodar antes de qualquer instalação.
+          python3 - <<'PY'
+          import json, sys
+
+          nb = json.load(open("notebooks/eda.ipynb", encoding="utf-8"))
+          celulas = nb.get("cells", [])
+          com_saida = [
+              (i, len(c.get("outputs", [])))
+              for i, c in enumerate(celulas)
+              if c.get("cell_type") == "code" and c.get("outputs")
+          ]
+          com_exec = [
+              i for i, c in enumerate(celulas)
+              if "execution" in (c.get("metadata") or {})
+          ]
+
+          if com_saida or com_exec:
+              print("::error::notebooks/eda.ipynb foi commitado com saídas. "
+                    "Saída de notebook executado sobre data/raw/ carrega valores "
+                    "brutos do empregador. Rode `make clean-notebook` e commite.")
+              for i, n in com_saida:
+                  print(f"  célula {i}: {n} saída(s)")
+              for i in com_exec:
+                  print(f"  célula {i}: metadata.execution presente")
+              sys.exit(1)
+
+          print(f"ok  {len(celulas)} células, nenhuma com saída commitada")
+          PY
+
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
@@ -122,6 +166,58 @@ jobs:
 
       - name: Suíte de testes
         run: uv run --no-sync python -m pytest tests/ -q -rs
+
+      # O SPA da demo. Um front-end que só constrói na máquina do autor é o mesmo
+      # defeito de empacotamento que já custou caro neste portfólio, então o build
+      # é gate: se quebrar, o PR reprova.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Construir o SPA
+        run: |
+          cd web
+          npm ci --no-audit --no-fund
+          npm run build
+          test -f dist/index.html || { echo "::error::build não produziu dist/index.html"; exit 1; }
+          echo "ok  dist/ construído"
+          ls -la dist dist/assets
+
+      - name: A demo sobe e responde sem chave de API
+        run: |
+          # Prova o caminho que o avaliador percorre: servidor no ar, SPA servido,
+          # e uma pergunta respondida de ponta a ponta no modo offline — sem
+          # Ollama, sem chave, sem rede.
+          uv run --no-sync python -m src.agent.api &
+          SERVIDOR=$!
+          trap 'kill $SERVIDOR 2>/dev/null || true' EXIT
+          for _ in $(seq 1 40); do
+            curl -sf http://127.0.0.1:8000/api/saude >/dev/null && break
+            sleep 0.5
+          done
+
+          curl -sf http://127.0.0.1:8000/api/saude | tee /tmp/saude.json
+          grep -q '"spa_construido":true' /tmp/saude.json \
+            || { echo "::error::a API não enxergou web/dist"; exit 1; }
+
+          curl -sf http://127.0.0.1:8000/ | grep -qi '<div id="root">' \
+            || { echo "::error::a raiz não serviu o index.html do SPA"; exit 1; }
+          echo "ok  SPA servido em /"
+
+          curl -sf -X POST http://127.0.0.1:8000/api/perguntar \
+            -H 'Content-Type: application/json' \
+            -d '{"pergunta":"Qual loja teve a maior venda por m² em dezembro?","modo":"offline"}' \
+            > /tmp/turno.json
+          uv run --no-sync python - <<'PY'
+          import json, sys
+          t = json.load(open("/tmp/turno.json", encoding="utf-8"))["turno"]
+          assert t["passos"], "o turno não registrou nenhuma chamada de ferramenta"
+          assert t["veredito"] is not None, "o guardrail não rodou"
+          print(f"ok  ferramentas={[p['ferramenta'] for p in t['passos']]} "
+                f"guardrail_ok={t['veredito']['ok']}")
+          PY
 
       - name: Guardar os entregáveis gerados
         if: always()

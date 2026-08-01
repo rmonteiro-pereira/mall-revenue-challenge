@@ -8,7 +8,7 @@
 
 UV := uv run --no-sync
 
-.PHONY: all setup pipeline pipeline-real synthetic eda verify analysis report check clean-notebook help
+.PHONY: all setup pipeline pipeline-real synthetic eda verify analysis report check clean-notebook help demo web-install web-build
 
 help:
 	@echo "make setup      - cria o ambiente (uma vez)"
@@ -20,6 +20,8 @@ help:
 	@echo "make analysis   - PCA + modelos -> reports/*.json (o agente depende disto)"
 	@echo "make report     - relatorio, slide e dashboard web a partir dos templates"
 	@echo "make eda        - constroi e executa notebooks/eda.ipynb"
+	@echo "make demo       - instala, constroi o SPA e sobe a demo em http://127.0.0.1:8000"
+	@echo "make web-build  - so constroi o SPA (web/dist)"
 	@echo "make check      - pipeline + verify, sem notebook (rapido)"
 	@echo "make clean-notebook - limpa as saidas do notebook (antes de commit publico)"
 
@@ -69,6 +71,26 @@ report:
 eda: pipeline
 	$(UV) python notebooks/build_eda.py
 	$(UV) jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
+
+# --- demo (React + FastAPI) ------------------------------------------------
+# Um comando: instala, constroi o SPA e sobe. Um processo, uma porta - o FastAPI
+# serve web/dist/ como estatico. Nao ha segundo servidor: a demo roda num
+# notebook, e dois processos e uma coisa a mais para dar errado na frente de uma
+# banca.
+#
+# `npm ci` e nao `npm install`: respeita o package-lock e falha se ele estiver
+# dessincronizado, em vez de resolver silenciosamente outra arvore.
+web-install:
+	cd web && npm ci --no-audit --no-fund
+
+web-build: web-install
+	cd web && npm run build
+
+demo: web-build
+	@echo ""
+	@echo "  Demo em http://127.0.0.1:8000  (Ctrl+C para parar)"
+	@echo ""
+	$(UV) python -m src.agent.api
 
 check: pipeline verify
 
