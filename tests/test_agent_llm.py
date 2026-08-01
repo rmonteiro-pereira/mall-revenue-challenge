@@ -172,7 +172,10 @@ def test_esquema_de_decisao_forca_forma():
     ramos = esq["oneOf"]
     assert len(ramos) == 2
     assert ramos[0]["properties"]["ferramenta"]["const"] == "event_effect"
-    assert ramos[0]["properties"]["argumentos"] == FERRAMENTAS[0]["parameters"]
+    # `argumentos` sai FECHADO: era o schema da ferramenta cru, e aí a gramática
+    # restringia qual ferramenta e não o que ia dentro dela (CONTRATO-ISSUES #26).
+    assert ramos[0]["properties"]["argumentos"] == {
+        **FERRAMENTAS[0]["parameters"], "additionalProperties": False}
     assert ramos[-1]["properties"]["acao"]["const"] == "responder"
     # sem ferramentas, só a forma 'responder' é amostrável
     assert llm.esquema_de_decisao([])["properties"]["acao"]["const"] == "responder"
@@ -353,3 +356,117 @@ def test_erro_que_nao_e_de_credencial_continua_erro_comum(monkeypatch):
     with pytest.raises(RuntimeError) as exc:
         llm.ClienteLLM(cfg).conversar([{"role": "user", "content": "oi"}], [])
     assert not isinstance(exc.value, SemCredencial)
+
+
+# --------------------------------------------------------------------------- #
+# A FORMA DO WIRE do caminho anthropic — CONTRATO-ISSUES #27
+#
+# O achado 6 do pente fino era uma hipótese: `esquema_estrito` não promove todas as
+# propriedades a `required`, e se o strict tool use do /v1/messages exigisse isso (como o
+# do OpenAI exige), a PRIMEIRA chamada de ferramenta voltaria 400. A suíte inteira mocka
+# `_post`, então a forma do corpo nunca tinha sido conferida contra o contrato publicado.
+#
+# Estes testes conferem a forma contra o contrato documentado, sem chave e sem rede. Isso
+# não substitui uma chamada real — só uma chave prova o servidor — mas fecha a parte que
+# era verificável e que ninguém estava verificando.
+# --------------------------------------------------------------------------- #
+
+def _corpo_anthropic(monkeypatch, modelo="claude-haiku-4-5"):
+    """Captura o corpo JSON que o cliente enviaria, sem tocar a rede."""
+    capturado = {}
+
+    def falso_post(self, url, headers, corpo):
+        capturado["url"], capturado["headers"], capturado["corpo"] = url, headers, corpo
+        return {"content": [{"type": "text", "text": "ok"}]}
+
+    monkeypatch.setattr(llm.ClienteLLM, "_post", falso_post)
+    cfg = llm.Config(provedor="anthropic", modelo=modelo,
+                     base_url="https://api.anthropic.com", api_key="sk-teste")
+    llm.ClienteLLM(cfg).conversar([{"role": "user", "content": "oi"}], FERRAMENTAS)
+    return capturado["corpo"]
+
+
+def test_strict_vai_no_topo_da_ferramenta_e_nao_no_tool_choice(monkeypatch):
+    """`strict: true` é campo da definição da ferramenta, ao lado de name/description/
+    input_schema — não uma opção de `tool_choice`."""
+    corpo = _corpo_anthropic(monkeypatch)
+    (ferramenta,) = corpo["tools"]
+    assert ferramenta["strict"] is True
+    assert set(ferramenta) == {"name", "description", "strict", "input_schema"}
+    assert "strict" not in (corpo.get("tool_choice") or {})
+
+
+def test_input_schema_cumpre_o_contrato_do_strict(monkeypatch):
+    """Todo objeto precisa de `additionalProperties: false` E de um campo `required`."""
+    corpo = _corpo_anthropic(monkeypatch)
+    schema = corpo["tools"][0]["input_schema"]
+
+    faltando = []
+
+    def conferir(no, caminho="input_schema"):
+        if isinstance(no, dict):
+            if no.get("type") == "object":
+                if no.get("additionalProperties") is not False:
+                    faltando.append(f"{caminho}: sem additionalProperties=false")
+                if "required" not in no:
+                    faltando.append(f"{caminho}: sem 'required'")
+            for k, v in no.items():
+                conferir(v, f"{caminho}.{k}")
+        elif isinstance(no, list):
+            for i, v in enumerate(no):
+                conferir(v, f"{caminho}[{i}]")
+
+    conferir(schema)
+    assert not faltando, faltando
+
+
+def test_required_nao_precisa_listar_todas_as_propriedades(monkeypatch):
+    """A hipótese do achado 6, fixada como resolvida.
+
+    O strict do OpenAI exige que `required` liste todas as propriedades; o da Anthropic
+    exige apenas que o campo exista. Se este teste um dia falhar porque alguém "consertou"
+    promovendo tudo a required, o argumento opcional deixou de ser opcional — e uma
+    ferramenta com argumento opcional obrigatório é pior que o problema hipotético."""
+    corpo = _corpo_anthropic(monkeypatch)
+    schema = corpo["tools"][0]["input_schema"]
+    assert "required" in schema
+    assert set(schema["required"]) <= set(schema["properties"])
+
+
+@pytest.mark.parametrize("chave", sorted(llm._SEM_SUPORTE_ESTRITO))
+def test_restricao_sem_suporte_e_removida(chave):
+    """Cada palavra-chave que o strict não aceita some do schema, em qualquer profundidade."""
+    entrada = {"type": "object",
+               "properties": {"a": {"type": "array", "items": {"type": "integer", chave: 3}}}}
+    saida = llm.esquema_estrito(entrada)
+    assert chave not in json.dumps(saida), saida
+
+
+def test_minimum_e_maximum_somem_do_schema_estrito():
+    """As ferramentas declaram `mes` com minimum/maximum 1..12; o strict não aceita, e a
+    ferramenta determinística re-valida de qualquer jeito."""
+    saida = llm.esquema_estrito(FERRAMENTAS[0]["parameters"])
+    assert "minimum" not in json.dumps(saida) and "maximum" not in json.dumps(saida)
+    assert saida["properties"]["mes"]["type"] == "integer"
+
+
+# ----------------------------------------- parâmetros de amostragem por família de modelo
+
+def test_haiku_recebe_temperature(monkeypatch):
+    """O modelo padrão desta lane aceita `temperature`, e temperatura 0 é o que dá
+    determinismo à demo."""
+    corpo = _corpo_anthropic(monkeypatch, modelo="claude-haiku-4-5")
+    assert corpo["temperature"] == 0.0
+
+
+@pytest.mark.parametrize("modelo", [
+    "claude-opus-5", "claude-opus-4-8", "claude-opus-4-7",
+    "claude-sonnet-5", "claude-fable-5",
+])
+def test_modelo_novo_nao_recebe_temperature(monkeypatch, modelo):
+    """Nos modelos novos os parâmetros de amostragem foram removidos e voltam 400.
+    `LLM_MODEL` é variável de ambiente: apontar para um modelo novo quebrava a primeira
+    chamada — a mesma classe de falha da hipótese do achado 6, em outro campo."""
+    corpo = _corpo_anthropic(monkeypatch, modelo=modelo)
+    assert "temperature" not in corpo
+    assert "top_p" not in corpo and "top_k" not in corpo

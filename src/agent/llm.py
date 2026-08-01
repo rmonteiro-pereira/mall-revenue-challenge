@@ -215,7 +215,7 @@ def esquema_de_decisao(ferramentas: list[dict]) -> dict:
             "properties": {
                 "acao": {"const": "chamar_ferramenta"},
                 "ferramenta": {"const": f["name"]},
-                "argumentos": f["parameters"],
+                "argumentos": _argumentos_fechados(f["parameters"]),
             },
             "required": ["acao", "ferramenta", "argumentos"],
             "additionalProperties": False,
@@ -223,6 +223,27 @@ def esquema_de_decisao(ferramentas: list[dict]) -> dict:
         for f in ferramentas
     ]
     return {"oneOf": ramos + [responder]}
+
+
+def _argumentos_fechados(parametros: dict) -> dict:
+    """Fecha o objeto de argumentos: chave que a ferramenta não declara não é amostrável.
+
+    O envelope da decisão sempre teve `additionalProperties: False`, mas `argumentos`
+    entrava **cru** — então a gramática restringia a decisão (qual ferramenta) e não os
+    argumentos, e uma chave inventada podia ser gerada. A ferramenta a rejeitaria depois,
+    como erro corrigível; fechar aqui é melhor, porque impede de amostrar em vez de
+    remediar — que é a razão de existir a decodificação restrita.
+
+    O que a gramática continua **não** expressando é faixa: GBNF não tem `minimum`/
+    `maximum`. Isso não é consertável aqui, e o conserto certo é na ferramenta, que é onde
+    "fora da faixa em que o modelo foi estimado" tem significado. Ver `scenario_impact`.
+
+    Copia em vez de mutar: `tools.ESPECIFICACOES` é compartilhado com o caminho nativo e
+    com o `protocolo_de_decisao`, e uma mutação aqui vazaria para os dois.
+    """
+    fechado = dict(parametros)
+    fechado.setdefault("additionalProperties", False)
+    return fechado
 
 
 def protocolo_de_decisao(ferramentas: list[dict]) -> str:
@@ -245,18 +266,40 @@ def protocolo_de_decisao(ferramentas: list[dict]) -> str:
 
 
 # Restrições que o strict tool use do Claude não aceita dentro do input_schema.
+# A lista documentada é: restrições numéricas, de comprimento de string, de array, e
+# schema recursivo. As de array entraram depois — nenhum schema desta lane usa `minItems`
+# hoje, e é justamente por isso que valia incluir: a lista existe para fechar a classe,
+# não para cobrir o que já se usa.
 _SEM_SUPORTE_ESTRITO = {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
-                        "multipleOf", "minLength", "maxLength"}
+                        "multipleOf", "minLength", "maxLength",
+                        "minItems", "maxItems", "uniqueItems", "minContains",
+                        "maxContains", "minProperties", "maxProperties", "pattern"}
+
+
+# Famílias em que `temperature`/`top_p`/`top_k` foram removidos e voltam 400.
+# Prefixo, não lista fechada: `claude-opus-5`, `claude-opus-5-...`, `claude-sonnet-5` etc.
+_PREFIXOS_SEM_AMOSTRAGEM = ("claude-opus-5", "claude-opus-4-7", "claude-opus-4-8",
+                            "claude-sonnet-5", "claude-fable-5", "claude-mythos-5")
+
+
+def _rejeita_amostragem(modelo: str) -> bool:
+    return (modelo or "").strip().lower().startswith(_PREFIXOS_SEM_AMOSTRAGEM)
 
 
 def esquema_estrito(schema: dict) -> dict:
     """Prepara um schema para `strict: true` no /v1/messages.
 
-    O strict tool use garante que `tool_use.input` valida exatamente contra o
-    schema — a mesma família de garantia da gramática no Ollama. Exige
-    `additionalProperties: false` em todo objeto e não aceita restrições
-    numéricas/de comprimento; estas são removidas (as ferramentas determinísticas
-    re-validam de qualquer forma e devolvem erro corrigível).
+    O strict tool use garante que `tool_use.input` valida exatamente contra o schema — a
+    mesma família de garantia da gramática no Ollama. O contrato documentado é: todo objeto
+    precisa de `additionalProperties: false` e de um campo `required`; restrições numéricas,
+    de comprimento, de array e schema recursivo não são aceitos e são removidos aqui (as
+    ferramentas determinísticas re-validam e devolvem erro corrigível de qualquer forma).
+
+    **`required` NÃO precisa listar todas as propriedades.** Isso foi levantado como risco —
+    o strict do OpenAI exige que sim, e se o da Anthropic exigisse também, a primeira chamada
+    de ferramenta do backend reserva voltaria 400. Não exige: o `setdefault("required", [])`
+    abaixo garante a presença do campo, que é o que o contrato pede, e `loja`/`mes` seguem
+    opcionais em `scenario_impact`. Ver CONTRATO-ISSUES #27.
     """
     def limpar(n):
         if isinstance(n, dict):
@@ -516,8 +559,16 @@ class ClienteLLM:
             "system": sistema,
             "messages": msgs,
             "max_tokens": self.config.max_tokens,
-            "temperature": self.config.temperatura,
         }
+        # `temperature` é aceito no haiku-4-5, que é o padrão desta lane, e REJEITADO com
+        # 400 nos modelos mais novos (Opus 5 / Fable 5 / Opus 4.8 / 4.7, Sonnet 5), onde os
+        # parâmetros de amostragem foram removidos. Como `LLM_MODEL` é variável de ambiente,
+        # um avaliador que apontasse para um modelo novo tomava 400 na primeira chamada —
+        # a mesma classe de falha que a hipótese do achado 6 levantou, só que num campo
+        # diferente. Mandar só onde é aceito preserva a determinismo (temperatura 0) no
+        # caminho padrão sem quebrar o outro. Ver CONTRATO-ISSUES #27.
+        if not _rejeita_amostragem(self.config.modelo):
+            corpo["temperature"] = self.config.temperatura
         if ferramentas:
             # strict: true — o servidor garante que tool_use.input valida exatamente
             # contra o schema. É o equivalente, no /v1/messages, da gramática que o

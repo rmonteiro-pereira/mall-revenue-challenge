@@ -228,3 +228,68 @@ def test_model_card_expoe_a_forma_da_base(repo):
     r = tools.executar(repo, "get_model_card", {})["resultado"]
     assert r["n_observacoes"] == 120
     assert r["n_lojas"] == 10 and r["n_meses"] == 12
+
+
+# --------------------------------------------------------------------------- #
+# A gramática restringe a decisão; a FAIXA é problema da ferramenta.
+# CONTRATO-ISSUES #26.
+# --------------------------------------------------------------------------- #
+
+def test_cenario_absurdo_e_recusado_em_vez_de_entregue_com_ressalva(repo):
+    """`variacao de fluxo 100000` produzia `variacao_vendas_pct=46585.95` e entregava,
+    com uma ressalva de extrapolação anexada — como se ressalva consertasse número que
+    não se sustenta. GBNF não expressa `minimum`/`maximum`, então o conserto é aqui."""
+    s = tools.executar(repo, "scenario_impact",
+                       {"mes": 3, "variacao_fluxo_pct": 100000})
+    assert s["erro"], "cenário absurdo tem de ser recusado"
+    assert s.get("resultado") is None
+    # O erro nomeia os dois números para o modelo poder se corrigir sozinho.
+    assert "100000" in s["erro"] and "%" in s["erro"]
+
+
+def test_cenario_ambicioso_mas_plausivel_continua_passando(repo):
+    """O contrapositivo. Recusar tudo seria tão errado quanto aceitar tudo — e sem este
+    teste o limite poderia ser apertado até matar a pergunta 3 da demo."""
+    for v in (15, 50, 100):
+        s = tools.executar(repo, "scenario_impact",
+                           {"mes": 3, "variacao_fluxo_pct": v})
+        assert not s.get("erro"), (v, s.get("erro"))
+        assert s["resultado"]["variacao_vendas_pct"] is not None
+
+
+def test_extrapolacao_dentro_do_limite_sai_com_ressalva(repo):
+    """Entre a faixa observada e o limite, o número sai — mas anunciado."""
+    s = tools.executar(repo, "scenario_impact",
+                       {"mes": 3, "variacao_fluxo_pct": 300})
+    assert not s.get("erro")
+    assert any("EXTRAPOLA" in r.upper() for r in s["ressalvas"])
+
+
+@pytest.mark.parametrize("v", [float("inf"), float("-inf"), float("nan")])
+def test_valor_nao_finito_e_recusado(repo, v):
+    """`inf` atravessava e virava `Infinity` no JSON do payload, que não é JSON válido."""
+    s = tools.executar(repo, "scenario_impact", {"mes": 3, "variacao_fluxo_pct": v})
+    assert s["erro"] and "finito" in s["erro"]
+
+
+def test_argumentos_da_gramatica_nao_aceitam_chave_extra():
+    """O envelope da decisão sempre teve `additionalProperties: False`, mas `argumentos`
+    entrava cru — a gramática restringia QUAL ferramenta e não o que ia dentro dela."""
+    from src.agent.llm import esquema_de_decisao
+
+    esquema = esquema_de_decisao(tools.ESPECIFICACOES)
+    ramos = [r for r in esquema["oneOf"] if "ferramenta" in r["properties"]]
+    assert ramos
+    for ramo in ramos:
+        assert ramo["properties"]["argumentos"]["additionalProperties"] is False, \
+            ramo["properties"]["ferramenta"]["const"]
+
+
+def test_fechar_argumentos_nao_muta_a_especificacao_compartilhada():
+    """`ESPECIFICACOES` é o mesmo objeto do caminho nativo e do protocolo de decisão;
+    mutar aqui vazaria para os dois."""
+    from src.agent.llm import esquema_de_decisao
+
+    esquema_de_decisao(tools.ESPECIFICACOES)
+    assert all("additionalProperties" not in f["parameters"]
+               for f in tools.ESPECIFICACOES)

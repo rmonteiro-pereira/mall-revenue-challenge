@@ -45,6 +45,14 @@ PREMISSA_MES_EVENTO = (
     "mês. Todo efeito mensal é 'mês COM evento' — nenhum evento é separável do seu mês."
 )
 
+# Até quantas vezes a maior amplitude de fluxo observada dentro de uma loja o cenário
+# aceita extrapolar. Dentro disso o resultado sai com a ressalva de EXTRAPOLAÇÃO; além
+# disso `scenario_impact` recusa, porque deixa de ser extrapolação e vira aritmética sobre
+# uma elasticidade que nada sustenta naquela faixa. 5x é generoso de propósito — o que se
+# quer barrar é `variacao de fluxo 100000`, não um "e se dobrar?" ambicioso.
+LIMITE_EXTRAPOLACAO = 5
+
+
 # Somar métricas por m² entre lojas não dá receita: falta a área (GLA) de cada loja.
 # Somar fluxo entre lojas conta a mesma pessoa várias vezes.
 _SEM_SOMA = {
@@ -384,9 +392,33 @@ def scenario_impact(repo: Repositorio, variacao_fluxo_pct: float,
         mes_r = repo.resolver_mes(mes)
     except (ValueError, TypeError) as e:
         return _envelope(repo, "scenario_impact", args, erro=str(e))
+    if not math.isfinite(v):
+        return _envelope(repo, "scenario_impact", args,
+                         erro="variação de fluxo precisa ser um número finito")
     if v <= -100:
         return _envelope(repo, "scenario_impact", args,
                          erro="variação de fluxo <= -100% não faz sentido")
+
+    # Faixa de variação de fluxo realmente observada dentro das lojas — é o que dá
+    # sentido a "dentro" e "fora" da faixa em que a elasticidade foi estimada.
+    ampl = repo.fato.groupby("loja")["fluxo_mil"].apply(lambda s: s.max() / s.min() - 1.0)
+    ampl_max = 100.0 * float(ampl.max())
+
+    # A gramática restringe a FORMA do argumento, não a faixa: GBNF não expressa
+    # `minimum`/`maximum`. Então `variacao de fluxo 100000` chegava até aqui e saía como
+    # `variacao_vendas_pct=46585.95` — um número absurdo, entregue ao usuário com uma
+    # ressalva de extrapolação anexada, como se ressalva consertasse. Além de um certo
+    # múltiplo da amplitude observada não existe extrapolação, existe nonsense; e a regra
+    # desta lane é recusar em vez de entregar número que não se sustenta. O erro nomeia os
+    # dois números para o modelo poder se corrigir sozinho. Ver CONTRATO-ISSUES #26.
+    if abs(v) > LIMITE_EXTRAPOLACAO * ampl_max:
+        return _envelope(
+            repo, "scenario_impact", args,
+            erro=(f"variação de fluxo de {_arredondar(v)}% está {LIMITE_EXTRAPOLACAO}x além "
+                  f"da maior amplitude de fluxo observada dentro de uma loja no ano "
+                  f"({_arredondar(ampl_max)}%). A elasticidade não sustenta um cenário "
+                  f"desse tamanho — o resultado seria aritmética, não estimativa. Use uma "
+                  f"variação até {_arredondar(LIMITE_EXTRAPOLACAO * ampl_max)}%."))
 
     modelo = repo.modelo_elasticidade
     e = float(modelo["elasticidade"])
@@ -423,10 +455,6 @@ def scenario_impact(repo: Repositorio, variacao_fluxo_pct: float,
         resultado["vendas_m2_no_cenario"] = _arredondar(novo)
         resultado["delta_vendas_m2"] = _arredondar(novo - base)
         resultado["base_observada_fluxo_mil"] = _arredondar(float(df["fluxo_mil"].mean()))
-
-    # Faixa de variação de fluxo realmente observada dentro das lojas.
-    ampl = repo.fato.groupby("loja")["fluxo_mil"].apply(lambda s: s.max() / s.min() - 1.0)
-    ampl_max = 100.0 * float(ampl.max())
 
     ressalvas = [
         f"A elasticidade de {_arredondar(e, 2)} é uma ASSOCIAÇÃO medida dentro da loja entre "

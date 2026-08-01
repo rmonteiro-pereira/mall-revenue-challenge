@@ -964,3 +964,75 @@ sem isso o avaliador veria "modo: online (anthropic:…)" no topo e uma resposta
 nada ligando as duas.
 
 Os testes cobrem os três consertos; com eles revertidos, 4 dos testes novos falham.
+
+## #26 — A gramática restringia a decisão, não os argumentos (CH-3, pente fino)
+
+**Lane:** CH-3 · **Severidade:** baixa · **Status:** resolvido
+
+Cobertura da gramática estava completa — 6 ramos, as 5 ferramentas. Dois furos dentro dela:
+
+**(a) `argumentos` entrava cru.** O envelope da decisão sempre teve `additionalProperties: false`,
+mas `esquema_de_decisao` embutia `f["parameters"]` sem fechar. A gramática restringia **qual**
+ferramenta e não **o que ia dentro** dela, então uma chave inventada era amostrável. Fechado em
+`_argumentos_fechados()`, que **copia** em vez de mutar: `tools.ESPECIFICACOES` é o mesmo objeto do
+caminho nativo e do `protocolo_de_decisao`, e mutar vazaria para os dois.
+
+**(b) Faixa não é expressável em GBNF.** `minimum`/`maximum` não existem na gramática, então
+`variacao de fluxo 100000` chegava até a ferramenta e saía como `variacao_vendas_pct=46585.95` —
+entregue ao usuário com uma ressalva de extrapolação anexada, como se ressalva consertasse número
+que não se sustenta.
+
+Isso **não é consertável na gramática**, e o conserto certo é na ferramenta, que é onde "fora da
+faixa em que o modelo foi estimado" tem significado: `scenario_impact` já calculava `ampl_max`, a
+maior amplitude de fluxo observada dentro de uma loja. Além de `LIMITE_EXTRAPOLACAO` (5x) disso,
+recusa com um erro que nomeia os dois números para o modelo se corrigir sozinho. Dentro do limite,
+o número sai — com a ressalva de EXTRAPOLAÇÃO, que continua sendo a resposta certa ali.
+
+5x é generoso de propósito: o que se quer barrar é `100000`, não um "e se dobrar?" ambicioso. Há
+teste dos dois lados — recusar tudo seria tão errado quanto aceitar tudo, e sem o contrapositivo o
+limite poderia ser apertado até matar a pergunta 3 da demo.
+
+Achado junto: `inf` e `nan` atravessavam e viravam `Infinity` no JSON do payload, que não é JSON
+válido. Agora recusam.
+
+## #27 — Hipótese do strict tool use: verificada, e não era o furo (CH-3, pente fino)
+
+**Lane:** CH-3 · **Severidade:** baixa · **Status:** hipótese descartada; outro furo achado no lugar
+
+O pente fino levantou: `esquema_estrito` faz `saida.setdefault("required", [])` e **não** promove
+todas as propriedades a `required`. Se o strict tool use do `/v1/messages` exigisse isso — como o do
+OpenAI exige — a **primeira** chamada de ferramenta do backend reserva voltaria 400.
+
+**Não exige.** O contrato documentado do strict tool use é: `strict: true` como campo de topo da
+definição da ferramenta (não em `tool_choice`), e todo objeto do `input_schema` com
+`additionalProperties: false` **e** um campo `required` presente. A exigência é a **presença** do
+campo, não que ele liste tudo — que é exatamente o que o `setdefault` garante. `loja` e `mes` seguem
+opcionais em `scenario_impact`, como devem.
+
+Promover tudo a `required` teria sido pior que o problema hipotético: um argumento opcional
+obrigatório é uma ferramenta quebrada. Há teste fixando isso, para o caso de alguém "consertar".
+
+### O que a hipótese acertou: a forma do wire nunca era conferida
+
+A suíte inteira mocka `_post`, então nada afirmava nada sobre o corpo que sai. Isso agora tem gate,
+sem chave e sem rede: `strict` no lugar certo, `additionalProperties: false` + `required` em todo
+objeto em qualquer profundidade, e cada palavra-chave sem suporte removida.
+
+**E aí apareceu um furo real da mesma família, em outro campo.** O corpo mandava `temperature`
+incondicionalmente. Isso é aceito no `claude-haiku-4-5`, o padrão desta lane — e **rejeitado com
+400** nos modelos em que os parâmetros de amostragem foram removidos (Opus 5, Fable 5, Opus 4.8/4.7,
+Sonnet 5). Como `LLM_MODEL` é variável de ambiente, apontar para um modelo novo quebrava a primeira
+chamada: exatamente o modo de falha que a hipótese descreveu, só que num campo diferente do
+suspeito. Agora só vai onde é aceito, o que preserva a temperatura 0 no caminho padrão.
+
+A lista `_SEM_SUPORTE_ESTRITO` também ganhou as restrições de array (`minItems`, `maxItems`,
+`uniqueItems`, …). Nenhum schema desta lane usa nenhuma delas hoje — e é por isso que valia
+incluir: a lista existe para fechar a classe, não para cobrir o que já se usa.
+
+### O que continua não verificado
+
+Uma chamada real. Só uma chave prova o servidor, e é o Rodrigo quem pode rodar:
+
+```
+ANTHROPIC_API_KEY=<real> OFL_LLM=anthropic uv run --no-sync python -m src.agent.cli -p "qual loja vendeu mais em dezembro?"
+```
