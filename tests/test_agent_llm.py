@@ -470,3 +470,27 @@ def test_modelo_novo_nao_recebe_temperature(monkeypatch, modelo):
     corpo = _corpo_anthropic(monkeypatch, modelo=modelo)
     assert "temperature" not in corpo
     assert "top_p" not in corpo and "top_k" not in corpo
+
+
+# ------------------------------------------------------- semente: medição vs entrega
+
+def test_seed_ausente_por_padrao(monkeypatch):
+    """Quem conversa com o agente não quer a mesma frase para sempre.
+
+    A semente é exigência de MEDIÇÃO, não de comportamento: ausente do ambiente,
+    nada é enviado e o padrão de entrega não muda.
+    """
+    monkeypatch.delenv("LLM_SEED", raising=False)
+    assert "seed" not in llm.opcoes_ollama(Config(provedor="ollama", modelo="m", base_url="", api_key=""))
+
+
+def test_seed_do_ambiente_vai_para_o_ollama(monkeypatch):
+    """Sem isto, 'rode este comando e reproduza os números' era promessa vazia.
+
+    Com temperatura 0 a amostragem é gulosa, mas o Ollama semeia o RNG por
+    requisição e o desempate entre logits quase iguais muda entre corridas. O
+    `bench` fixa a semente por repetição (`base + rep`) justamente para a corrida
+    inteira voltar igual sem que as três repetições virem uma só.
+    """
+    monkeypatch.setenv("LLM_SEED", "7")
+    assert llm.opcoes_ollama(Config(provedor="ollama", modelo="m", base_url="", api_key=""))["seed"] == 7

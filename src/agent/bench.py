@@ -38,6 +38,7 @@ import json
 import os
 import statistics
 import subprocess
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -75,6 +76,49 @@ def catalogo() -> dict[str, dict]:
     with httpx.Client(timeout=30) as c:
         dados = c.get(f"{_base_url()}/api/tags").json()
     return {m["name"]: m for m in dados.get("models", [])}
+
+
+def versao_ollama() -> str | None:
+    try:
+        with httpx.Client(timeout=10) as c:
+            return c.get(f"{_base_url()}/api/version").json().get("version")
+    except Exception:
+        return None
+
+
+def _git(*args: str) -> str | None:
+    """Saída de um comando git, ou None. Nunca levanta: isto é metadado, não medição."""
+    try:
+        r = subprocess.run(["git", *args], capture_output=True, text=True, timeout=15)
+        return r.stdout.strip() or None if r.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def procedencia_da_corrida(modelos: list[str], catalogo_local: dict[str, dict]) -> dict:
+    """Tudo que precisa ser igual para os números saírem iguais.
+
+    O protocolo já registrava o que o benchmark CONTROLA (num_ctx, temperatura,
+    teto de saída, repetições). Faltava o que ele HERDA — versão do Ollama, digest
+    de cada modelo, commit do repositório, versão do Python. Sem isso, "rode este
+    comando e reproduza" é uma promessa que ninguém pode conferir: um `ollama pull`
+    silencioso troca os pesos sob o mesmo nome e a tabela publicada passa a
+    descrever um modelo que não existe mais.
+
+    `arvore_suja` é o campo desconfortável e é o mais útil: uma corrida medida com
+    o worktree modificado não é reproduzível a partir do commit, e é melhor que o
+    JSON diga isso do que o leitor descubra sozinho.
+    """
+    return {
+        "ollama": versao_ollama(),
+        "python": sys.version.split()[0],
+        "commit": _git("rev-parse", "HEAD"),
+        "arvore_suja": bool(_git("status", "--porcelain")),
+        "comando": " ".join(sys.argv),
+        # O digest fixa os PESOS. O nome não: `qwen3.5:9b` hoje e amanhã podem ser
+        # arquivos diferentes, e o benchmark não teria como saber.
+        "digests": {m: (catalogo_local.get(m) or {}).get("digest") for m in modelos},
+    }
 
 
 def residentes() -> list[dict]:
@@ -334,7 +378,8 @@ def agregar(linhas: list[dict]) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: int,
                  casos: list[Caso], repo: Repositorio, verboso: bool = True,
-                 checkpoint: Callable[[dict], None] | None = None) -> dict[str, Any]:
+                 checkpoint: Callable[[dict], None] | None = None,
+                 semente_base: int = 0) -> dict[str, Any]:
     entrada = catalogo().get(modelo) or catalogo().get(f"{modelo}:latest")
     tamanho_gb = _bytes_gb((entrada or {}).get("size"))
     saida: dict[str, Any] = {
@@ -408,6 +453,13 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
         linhas: list[dict] = []
         t0 = time.perf_counter()
         for rep in range(1, repeticoes + 1):
+            # Semente POR REPETIÇÃO, não por corrida. Semente única deixaria as três
+            # repetições idênticas: a corrida seria reproduzível e a coluna de
+            # variância viraria decoração — três execuções medindo uma. Derivando da
+            # base, cada repetição é uma amostra diferente E o conjunto todo volta
+            # igual quando o comando é repetido. Reprodutibilidade e variância não
+            # são opostos; tratar como se fossem é que produz tabela bonita e falsa.
+            os.environ["LLM_SEED"] = str(semente_base + rep)
             for caso in casos:
                 linha = rodar_caso(caso, repo, cfg, rep)
                 linhas.append(linha)
@@ -463,6 +515,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--modos", nargs="+", default=list(MODOS), choices=list(MODOS))
     ap.add_argument("-r", "--repeticoes", type=int, default=1)
     ap.add_argument("--num-ctx", type=int, default=NUM_CTX_PADRAO)
+    ap.add_argument("--seed", type=int, default=0,
+                    help="semente do Ollama. Fixa por padrão: o benchmark tem que "
+                         "reproduzir. Troque para MEDIR a variância, não para fugir "
+                         "de um resultado.")
     ap.add_argument("--casos", nargs="+", default=[],
                     help="ids de suite.CASOS; vazio = a suíte inteira")
     ap.add_argument("--categorias", nargs="+", default=[], choices=list(suite.CATEGORIAS))
@@ -520,12 +576,19 @@ def main(argv: list[str] | None = None) -> int:
     os.environ["LLM_NUM_CTX"] = str(args.num_ctx)
     os.environ["LLM_KEEP_ALIVE"] = "-1"
     os.environ.setdefault("OFL_LLM", "ollama")
+    # A semente é do BENCHMARK, não do agente: quem conversa com o agente não quer a
+    # mesma frase para sempre. Aqui ela é obrigatória, porque sem ela o desempate
+    # entre logits quase iguais muda entre corridas e a tabela publicada deixa de ser
+    # reproduzível pelo comando que a acompanha.
+    os.environ["LLM_SEED"] = str(args.seed)
 
     relatorio: dict[str, Any] = {
         "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "fonte_dos_dados": fonte_dos_dados,
+        "procedencia": procedencia_da_corrida(list(args.modelos), catalogo()),
         "protocolo": {
             "num_ctx": args.num_ctx, "keep_alive": -1,
+            "seed": args.seed,
             "temperatura": float(os.getenv("LLM_TEMPERATURA", "0")),
             # teto de saída: o padrão de entrega do agente. Fixo para todos, e é
             # ele que separa "a gramática falhou" de "o orçamento acabou".
@@ -555,7 +618,7 @@ def main(argv: list[str] | None = None) -> int:
         # falhou" de "o orçamento acabou": juntar uma corrida de 1500 com uma de
         # 4000 produziria uma coluna de schema validity que não compara nada.
         comparaveis = ("num_ctx", "repeticoes", "modos", "casos", "dados",
-                       "temperatura", "max_tokens")
+                       "temperatura", "max_tokens", "seed")
         divergencias = [c for c in comparaveis
                         if anterior["protocolo"].get(c) != relatorio["protocolo"][c]]
         if divergencias:
@@ -594,7 +657,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             resultado = rodar_modelo(modelo, tuple(args.modos), args.repeticoes,
                                      args.num_ctx, casos, repo,
-                                     checkpoint=checkpoint)
+                                     checkpoint=checkpoint,
+                                     semente_base=args.seed)
         except Exception as e:                   # um modelo não derruba a bateria
             resultado = {"modelo": modelo, "erro": f"{type(e).__name__}: {e}"[:500],
                          "memoria": {"falha": {"vram": vram_agora(),

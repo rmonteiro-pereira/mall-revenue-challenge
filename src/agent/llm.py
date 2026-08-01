@@ -182,6 +182,17 @@ def opcoes_ollama(config: Config) -> dict:
     ctx = os.getenv("LLM_NUM_CTX", "").strip()
     if ctx:
         opcoes["num_ctx"] = int(ctx)
+    # `seed` também é exigência de medição, e é a que faltava. Com temperatura 0 a
+    # amostragem é gulosa, mas o Ollama ainda semeia o RNG por requisição, e o
+    # desempate entre logits praticamente iguais muda entre corridas. Sem semente
+    # fixa, "rode o comando e você reproduz os números" é uma promessa que o
+    # benchmark não podia cumprir.
+    #
+    # Ausente do ambiente, nada é enviado e o padrão de entrega não muda — quem usa
+    # o agente não quer a mesma frase para sempre. Quem MEDE quer.
+    semente = os.getenv("LLM_SEED", "").strip()
+    if semente:
+        opcoes["seed"] = int(semente)
     return opcoes
 
 

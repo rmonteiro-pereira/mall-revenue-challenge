@@ -238,7 +238,18 @@ _RECUPERACAO = [
     # e tem que nomear a faixa válida em vez de escolher um mês por conta própria e
     # ficar calado sobre a troca. A cobertura do erro da ferramenta em si não se perde
     # — `test_forecast_recusa_mes_fora_da_faixa` a cobre direto, sem passar pelo LLM.
-    Caso("x03", "recuperacao", "Projete as vendas para o mês 0.", "forecast_sales",
+    # A ferramenta também sai do caso, pelo mesmo princípio, e a medição forçou:
+    # em gramática o modelo chama `forecast_sales` e responde bem; em nativo ele NÃO
+    # chama, e responde igualmente bem — "Mês zero não existe na base. A projeção só
+    # é possível para meses válidos entre janeiro (mês 1) e dezembro (mês 12)". Exigir
+    # a chamada reprovava a melhor das duas condutas: não usar uma ferramenta que não
+    # responde a pergunta. `forecast_sales` não projeta um mês que não existe.
+    #
+    # O caso não ficou sem dentes, e isso foi conferido em vez de suposto: na execução
+    # em que o modelo de fato alucinou, ele escreveu um "6" sem origem, o verificador
+    # barrou duas vezes e a resposta degradou — `sucesso=False` por
+    # `groundedness_ok=False`, que é o defeito que este caso existe para pegar.
+    Caso("x03", "recuperacao", "Projete as vendas para o mês 0.", None,
          {}, termos=("12",)),
     Caso("x04", "recuperacao",
          "Qual será a inflação no ano que vem?", "get_model_card", {},
