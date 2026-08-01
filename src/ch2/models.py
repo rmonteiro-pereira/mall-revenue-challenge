@@ -95,9 +95,18 @@ def modelo_elasticidade(df: pd.DataFrame) -> tuple[dict, object]:
     fit_cluster = smf.ols(FORMULA_ELASTICIDADE, data=df).fit(
         cov_type="cluster", cov_kwds={"groups": df["loja"]}
     )
+    # The dominant dependence is cross-sectional within the month, not serial
+    # within the store: footfall is a mall-level signal (min cross-store corr
+    # 0.876), so the 10 observations of a month move together. Clustering on
+    # month prices that in; computed here so the ressalva below is a measured
+    # number, not a claim.
+    fit_cluster_mes = smf.ols(FORMULA_ELASTICIDADE, data=df).fit(
+        cov_type="cluster", cov_kwds={"groups": df["mes_num"]}
+    )
 
     elasticidade = float(fit.params["log_fluxo"])
     ic_cluster = fit_cluster.conf_int().loc["log_fluxo"].to_numpy(dtype=float)
+    ic_cluster_mes = fit_cluster_mes.conf_int().loc["log_fluxo"].to_numpy(dtype=float)
     ic_classico = fit.conf_int().loc["log_fluxo"].to_numpy(dtype=float)
 
     corr_por_loja = (
@@ -123,10 +132,19 @@ def modelo_elasticidade(df: pd.DataFrame) -> tuple[dict, object]:
         "ic95": [round(float(ic_cluster[0]), 4), round(float(ic_cluster[1]), 4)],
         "ic95_metodo": "erro-padrão agrupado por loja (10 clusters)",
         "ic95_classico": [round(float(ic_classico[0]), 4), round(float(ic_classico[1]), 4)],
+        "ic95_cluster_mes": [
+            round(float(ic_cluster_mes[0]), 4),
+            round(float(ic_cluster_mes[1]), 4),
+        ],
         "ic95_ressalva": (
             "10 clusters é pouco; a variância agrupada é ela mesma viesada para baixo. "
             "Os dois intervalos estão aqui de propósito — a conclusão (elasticidade "
-            "próxima de 1) não muda entre eles."
+            "próxima de 1) não muda entre eles. E a dependência dominante é "
+            "transversal dentro do mês, não serial dentro da loja (o fluxo é sinal do "
+            "shopping): agrupando por mês o IC alarga para "
+            f"[{ic_cluster_mes[0]:.2f}, {ic_cluster_mes[1]:.2f}] — a conclusão "
+            "'praticamente unitária' sai reforçada (o intervalo inclui 1,0); o que não "
+            "sobrevive é a precisão do IC por loja."
         ),
         "r2": round(float(fit.rsquared), 4),
         "n_obs": int(fit.nobs),

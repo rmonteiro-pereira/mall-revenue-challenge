@@ -19,7 +19,7 @@ Este documento é gerado por `src/ch2/model_card.py`. Cada número vem de um res
 
 ## O que este dado permite afirmar
 
-- **Dentro de uma mesma loja, vendas/m² e fluxo se movem quase proporcionalmente: elasticidade 0.93 (IC95% 0.89–0.97, erro-padrão agrupado por loja (10 clusters)).**  
+- **Dentro de uma mesma loja, vendas/m² e fluxo se movem quase proporcionalmente: elasticidade 0.93 (IC95% 0.89–0.97, erro-padrão agrupado por loja (10 clusters)). Agrupando por mês — a dependência dominante, porque o fluxo é sinal do shopping — o IC alarga para [0.83, 1.03]: a conclusão 'praticamente unitária' sai reforçada (inclui 1,0); a precisão por loja não sobrevive.**  
   *base:* `modelo_elasticidade.json` — efeito fixo de loja compara cada loja com ela mesma; as 10 correlações por loja ficam entre 0.92 e 0.97, então não é uma ou duas lojas puxando o ajuste
 - **Eventos trazem gente, não ticket. Novembro (0.970) e dezembro (0.962) têm vendas por visitante abaixo da média anual, apesar de serem os dois maiores meses em vendas.**  
   *base:* `insights.json → eventos_trazem_gente_nao_ticket` — é razão de duas colunas observadas; não depende de nenhuma suposição de identificação
@@ -29,7 +29,7 @@ Este documento é gerado por `src/ch2/model_card.py`. Cada número vem de um res
   *base:* `insights.json → cenario_marco` — descritivo, direto da tabela mensal
 - **O aluguel não é alavanca de vendas — três motivos independentes: varia 9.9x mais entre lojas que dentro da loja; roda 7.25%–10.10% das vendas (aluguel percentual, causalidade inversa); e tem um degrau contratual único de +3.43% em julho.**  
   *base:* `diagnostico_aluguel.json` — os três são independentes; derrubar um não salva o argumento de que aluguel move vendas
-- **O perfil sazonal é comum às lojas: sob leave-one-store-out o modelo sazonal erra 4.48% em média numa loja que nunca viu, contra 12.11% do baseline sem sazonalidade.**  
+- **O perfil sazonal é comum às lojas: sob leave-one-store-out o modelo sazonal erra 4.48% em média numa loja fora do ajuste, com o nível calibrado pela média geométrica anual da própria loja retida, contra 12.11% do baseline sem sazonalidade.**  
   *base:* `validacao.json` — a loja retida não entra no ajuste; só o nível dela é calibrado, e isso está explícito no protocolo
 - **Manter o modelo linear é decisão, não limitação: contra um gradient boosting sob o mesmo LOSO, no modelo sazonal deu empate (GBM +0,010 p.p. de MAE); no condicional, linear ganha por 0,142 p.p. de MAE.**  
   *base:* `validacao.json` — mesmo protocolo, mesmas dobras, mesma métrica

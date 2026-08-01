@@ -49,6 +49,7 @@ Essa sensibilidade à escala **é o achado**, não um detalhe técnico: o alugue
 `log_vendas ~ C(loja) + log_fluxo`
 
 - **elasticidade 0.9297** — IC95% [0.8923, 0.9671] (erro-padrão agrupado por loja (10 clusters)); clássico [0.8631, 0.9963]
+- ressalva do IC: a dependência dominante é transversal dentro do mês (o fluxo é sinal do shopping); agrupando por mês o IC alarga para [0.83, 1.03] — a conclusão "praticamente unitária" sai **reforçada** (o intervalo inclui 1,0); o que não sobrevive é a precisão do IC por loja
 - R² dentro da amostra 0.9675, n = 120
 - correlação vendas~fluxo por loja nas 10: 0.92–0.97
 

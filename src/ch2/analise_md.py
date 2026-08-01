@@ -127,6 +127,12 @@ def renderizar(
       f"[{elasticidade['ic95'][0]:.4f}, {elasticidade['ic95'][1]:.4f}] "
       f"({elasticidade['ic95_metodo']}); clássico "
       f"[{elasticidade['ic95_classico'][0]:.4f}, {elasticidade['ic95_classico'][1]:.4f}]")
+    a(f"- ressalva do IC: a dependência dominante é transversal dentro do mês (o fluxo é "
+      f"sinal do shopping); agrupando por mês o IC alarga para "
+      f"[{elasticidade['ic95_cluster_mes'][0]:.2f}, "
+      f"{elasticidade['ic95_cluster_mes'][1]:.2f}] — a conclusão \"praticamente "
+      f"unitária\" sai **reforçada** (o intervalo inclui 1,0); o que não sobrevive é a "
+      f"precisão do IC por loja")
     a(f"- R² dentro da amostra {elasticidade['r2']:.4f}, n = {elasticidade['n_obs']}")
     a(f"- correlação vendas~fluxo por loja nas 10: "
       f"{elasticidade['corr_por_loja_faixa'][0]:.2f}–{elasticidade['corr_por_loja_faixa'][1]:.2f}")
