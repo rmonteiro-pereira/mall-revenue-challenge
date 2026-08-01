@@ -1,17 +1,41 @@
 import { useEffect, useRef, useState } from 'react'
-import { buscarEstado, ehErroAmigavel, perguntar } from './api'
-import type { ErroAmigavel, Estado, Turno } from './api'
+import { buscarEstado, ehErroAmigavel, perguntarEmStream } from './api'
+import type { ErroAmigavel, Estado, Marco, Turno } from './api'
 import { Markdown } from './Markdown'
+import { Resposta } from './Resposta'
 import { Traco } from './Traco'
 
-// Etapas que o gateway realmente conhece. Não inclui "executando query_data"
-// porque `Agente.responder()` é síncrono e não expõe gancho de progresso — o
-// acoplamento está reportado no PR em vez de contornado aqui.
-const ETAPAS = [
-  'Montando o agente e carregando os dados…',
-  'Consultando o modelo e executando as ferramentas…',
-  'Verificando a proveniência de cada número…',
-]
+// Cada marco vira uma frase. Antes daqui existir, a tela girava três frases num
+// timer de 2,5s — parecia progresso e não sabia de nada. Com 30 a 50 segundos de
+// espera medidos no modelo local, isso é a diferença entre "está trabalhando" e
+// "travou". Agora cada linha corresponde a um evento que aconteceu de verdade.
+function frase(m: Marco): string {
+  switch (m.evento) {
+    case 'inicio':
+      return 'Carregando os dados e montando o agente…'
+    case 'recusa_detectada':
+      return `Pergunta fora de escopo (${m.categoria}) — buscando o motivo no model card…`
+    case 'intencao_classificada':
+      return `Intenção reconhecida: ${m.intencao}. Escolhendo a ferramenta…`
+    case 'consultando_modelo':
+      return m.ida === 1
+        ? 'Perguntando ao modelo qual ferramenta usar…'
+        : 'O modelo está redigindo a resposta a partir do que a ferramenta devolveu…'
+    case 'ferramenta':
+      return `${m.nome}(${Object.entries(m.argumentos ?? {})
+        .filter(([, v]) => v !== null && v !== undefined)
+        .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
+        .join(', ')}) respondeu.`
+    case 'verificando_proveniencia':
+      return 'Conferindo cada número da resposta contra as saídas de ferramenta…'
+    case 'guardrail_reprovou':
+      return `O guardrail barrou: ${(m.orfaos ?? []).join(', ')} sem origem. Mandando refazer…`
+    case 'erro_no_modelo':
+      return 'O modelo falhou — traduzindo o erro…'
+    default:
+      return 'Trabalhando…'
+  }
+}
 
 function Aviso({ erro, onFechar }: { erro: ErroAmigavel; onFechar?: () => void }) {
   return (
@@ -37,7 +61,7 @@ export default function App() {
   const [estado, setEstado] = useState<Estado | null>(null)
   const [turnos, setTurnos] = useState<Turno[]>([])
   const [ocupado, setOcupado] = useState(false)
-  const [etapa, setEtapa] = useState(ETAPAS[0])
+  const [marcos, setMarcos] = useState<Marco[]>([])
   const [erro, setErro] = useState<ErroAmigavel | null>(null)
   const [texto, setTexto] = useState('')
   const fimDoChat = useRef<HTMLDivElement>(null)
@@ -54,27 +78,19 @@ export default function App() {
     fimDoChat.current?.scrollIntoView({ behavior: 'smooth' })
   }, [turnos, ocupado])
 
-  // Nunca ficar em silêncio: se a resposta demora, a etapa avança sozinha.
-  useEffect(() => {
-    if (!ocupado) return
-    let i = 0
-    setEtapa(ETAPAS[0])
-    const id = setInterval(() => {
-      i = Math.min(i + 1, ETAPAS.length - 1)
-      setEtapa(ETAPAS[i])
-    }, 2500)
-    return () => clearInterval(id)
-  }, [ocupado])
-
   async function enviar(pergunta: string) {
     const p = pergunta.trim()
     if (!p || ocupado) return
     setErro(null)
     setTexto('')
+    setMarcos([])
     setOcupado(true)
     try {
-      const r = await perguntar({ pergunta: p, modo, forcar_fixture: forcarFixture, violacao })
-      setTurnos((ts) => [...ts, r.turno])
+      const turno = await perguntarEmStream(
+        { pergunta: p, modo, forcar_fixture: forcarFixture, violacao },
+        (m) => setMarcos((ms) => [...ms, m]),
+      )
+      setTurnos((ts) => [...ts, turno])
     } catch (e) {
       if (ehErroAmigavel(e)) setErro(e)
       else
@@ -90,6 +106,13 @@ export default function App() {
   }
 
   const ultimo = turnos.length ? turnos[turnos.length - 1] : null
+
+  // As premissas da sessão menos as que já têm faixa própria acima. Sem este filtro
+  // o aviso de fixture sairia duas vezes na mesma tela — que é exatamente o defeito
+  // que esta reorganização veio consertar dentro da resposta.
+  const premissasDaSessao = (estado?.ressalvas_sessao ?? []).filter(
+    (r) => r !== estado?.aviso_dados && !r.startsWith('Integridade dos dados:'),
+  )
 
   return (
     <div className="app">
@@ -163,6 +186,17 @@ export default function App() {
         {(estado?.avisos_integridade ?? []).map((a, i) => (
           <div key={i} className="faixa faixa-intervencao">Integridade dos dados: {a}</div>
         ))}
+        {premissasDaSessao.length > 0 && (
+          <details className="premissas-sessao">
+            <summary>
+              Premissas desta base — valem para todas as respostas{' '}
+              <span className="contagem">{premissasDaSessao.length}</span>
+            </summary>
+            <ul>
+              {premissasDaSessao.map((p, i) => <li key={i}>{p}</li>)}
+            </ul>
+          </details>
+        )}
         {estado && !estado.ok && estado.erro && <Aviso erro={estado.erro} />}
         {erro && <Aviso erro={erro} onFechar={() => setErro(null)} />}
 
@@ -174,7 +208,7 @@ export default function App() {
               </div>
               <div className="bolha agente"><span className="avatar">🤖</span>
                 <div>
-                  <Markdown texto={t.resposta} />
+                  <Resposta turno={t} />
                   {t.veredito && !t.veredito.ok && (
                     <p className="alerta-bloqueio">
                       ⚠️ Resposta bloqueada pelo verificador de proveniência numérica — veja o
@@ -187,7 +221,25 @@ export default function App() {
           ))}
           {ocupado && (
             <div className="bolha agente"><span className="avatar">🤖</span>
-              <div className="pensando"><span className="girando" /> {etapa}</div>
+              <div>
+                <div className="pensando">
+                  <span className="girando" />
+                  {marcos.length ? frase(marcos[marcos.length - 1]) : 'Começando…'}
+                </div>
+                {/* Os marcos anteriores ficam à vista, com o instante de cada um.
+                    Numa espera de 40 segundos, ver o que JÁ aconteceu vale tanto
+                    quanto saber o que está acontecendo agora. */}
+                {marcos.length > 1 && (
+                  <ol className="marcos">
+                    {marcos.slice(0, -1).map((m, i) => (
+                      <li key={i}>
+                        <span className="marco-t">+{m.em_segundos.toFixed(1)}s</span>
+                        {frase(m)}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
             </div>
           )}
           <div ref={fimDoChat} />
@@ -200,7 +252,8 @@ export default function App() {
         </form>
       </main>
 
-      <Traco turno={ultimo} ocupado={ocupado} etapa={etapa} />
+      <Traco turno={ultimo} ocupado={ocupado}
+             etapa={marcos.length ? frase(marcos[marcos.length - 1]) : 'Começando…'} />
     </div>
   )
 }

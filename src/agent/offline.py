@@ -12,8 +12,10 @@ verificador de proveniência passa por construção (e os testes conferem isso).
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from . import tools
+from .apresentacao import Composicao, compor
 from .loader import MESES_NOME, Repositorio
 from .policy import detectar_recusa, normalizar
 from .tipos import Passo, Turno
@@ -152,23 +154,11 @@ def classificar(pergunta: str) -> str:
 # --------------------------------------------------------------------------- #
 # renderização (só usa números do payload)
 # --------------------------------------------------------------------------- #
-def _bloco_ressalvas(passos: list[Passo], limite: int = 4) -> str:
-    vistas, linhas = set(), []
-    for p in passos:
-        for r in p.ressalvas:
-            if r not in vistas:
-                vistas.add(r)
-                linhas.append(f"- {r}")
-    if not linhas:
-        return ""
-    return "\n\n**Ressalvas**\n" + "\n".join(linhas[:limite])
+def _erro(saida: dict, passos: list[Passo]) -> Composicao:
+    return compor(f"Não consigo responder isso.\n\n{saida['erro']}", passos)
 
 
-def _erro(saida: dict) -> str:
-    return f"Não consigo responder isso.\n\n{saida['erro']}"
-
-
-def _resp_descritiva(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]]:
+def _resp_descritiva(repo: Repositorio, pergunta: str) -> tuple[Composicao, list[Passo]]:
     loja = extrair_loja(pergunta, repo)
     mes = extrair_mes(pergunta)
     metrica = extrair_metrica(pergunta)
@@ -178,7 +168,7 @@ def _resp_descritiva(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]
         "metrica": metrica, "agregacao": agregacao, "loja": loja, "mes": mes})
     passos = [Passo("query_data", saida["argumentos"], saida)]
     if "erro" in saida:
-        return _erro(saida) + _bloco_ressalvas(passos), passos
+        return _erro(saida, passos), passos
 
     r = saida["resultado"]
     rotulo = tools.METRICAS[metrica]
@@ -212,17 +202,17 @@ def _resp_descritiva(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]
         texto = (f"A {agregacao} de {curto}{recorte} para {escopo} é "
                  f"**{fmt(r['valor'])}** ({r['n_observacoes']} observações).")
 
-    return texto + _bloco_ressalvas(passos), passos
+    return compor(texto, passos), passos
 
 
-def _resp_projecao(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]]:
+def _resp_projecao(repo: Repositorio, pergunta: str) -> tuple[Composicao, list[Passo]]:
     loja = extrair_loja(pergunta, repo)
     mes = extrair_mes(pergunta)
     args = {"loja": loja, "mes": mes, "horizonte": 1 if mes else 12}
     saida = tools.executar(repo, "forecast_sales", args)
     passos = [Passo("forecast_sales", saida["argumentos"], saida)]
     if "erro" in saida:
-        return _erro(saida) + _bloco_ressalvas(passos), passos
+        return _erro(saida, passos), passos
 
     r = saida["resultado"]
     projs = r["projecoes"]
@@ -248,16 +238,18 @@ def _resp_projecao(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]]:
         texto = (f"Projeção de vendas/m² para {escopo}, pelo padrão sazonal do ano "
                  f"observado:\n\n" + "\n".join(linhas))
 
-    texto += "\n\n**Premissas — leia antes de usar o número**\n"
-    texto += "\n".join(f"- {p}" for p in r["premissas"])
-    return texto + _bloco_ressalvas(passos, limite=2), passos
+    # A premissa que muda a decisão sobe para a linha de destaque; as outras cinco ficam
+    # no bloco subordinado. Nenhuma sai — a projeção sem premissa é que seria enganosa.
+    return compor(texto, passos, destaque=r.get("premissa_principal"),
+                  premissas=r["premissas"]), passos
 
 
-def _resp_cenario(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]]:
+def _resp_cenario(repo: Repositorio, pergunta: str) -> tuple[Composicao, list[Passo]]:
     v = extrair_pct(pergunta)
     if v is None:
-        return ("Para simular um cenário eu preciso da variação de fluxo em %. "
-                "Por exemplo: 'e se uma campanha aumentar o fluxo em 15% em março?'"), []
+        return Composicao(
+            "Para simular um cenário eu preciso da variação de fluxo em %. "
+            "Por exemplo: 'e se uma campanha aumentar o fluxo em 15% em março?'"), []
 
     loja = extrair_loja(pergunta, repo)
     mes = extrair_mes(pergunta)
@@ -265,7 +257,7 @@ def _resp_cenario(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]]:
         "variacao_fluxo_pct": v, "loja": loja, "mes": mes})
     passos = [Passo("scenario_impact", saida["argumentos"], saida)]
     if "erro" in saida:
-        return _erro(saida) + _bloco_ressalvas(passos), passos
+        return _erro(saida, passos), passos
 
     r = saida["resultado"]
     onde = f" em {r['mes']}" if r.get("mes") else ""
@@ -284,10 +276,10 @@ def _resp_cenario(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]]:
         texto += (f" Sobre a base observada de {fmt(r['base_observada_vendas_m2'])} por m², "
                   f"isso são {fmt(r['vendas_m2_no_cenario'])} — um delta de "
                   f"{fmt(r['delta_vendas_m2'])}.")
-    return texto + _bloco_ressalvas(passos), passos
+    return compor(texto, passos), passos
 
 
-def _resp_evento(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]]:
+def _resp_evento(repo: Repositorio, pergunta: str) -> tuple[Composicao, list[Passo]]:
     mes = extrair_mes(pergunta)
     if mes is None:
         t = normalizar(pergunta)
@@ -297,13 +289,13 @@ def _resp_evento(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]]:
                 mes = m
                 break
     if mes is None:
-        return ("Qual mês ou evento? Esta base tem um evento por mês, de Janeiro a "
-                "Dezembro."), []
+        return Composicao("Qual mês ou evento? Esta base tem um evento por mês, de "
+                          "Janeiro a Dezembro."), []
 
     saida = tools.executar(repo, "event_effect", {"mes": mes})
     passos = [Passo("event_effect", saida["argumentos"], saida)]
     if "erro" in saida:
-        return _erro(saida) + _bloco_ressalvas(passos), passos
+        return _erro(saida, passos), passos
 
     r = saida["resultado"]
     obs = r.get("observado", {})
@@ -319,15 +311,16 @@ def _resp_evento(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]]:
             f"média do ano. As vendas por visitante ficam em "
             f"{fmt(obs['indice_vendas_por_visitante'], 4)} da média anual."
         )
-    texto += _bloco_ressalvas(passos, limite=4)
-    return texto, passos
+    # Aqui o confundimento NÃO é ruído de rodapé: a pergunta é sobre o evento, e a
+    # resposta honesta é que ele não se separa do mês. É a ressalva que vira manchete.
+    return compor(texto, passos), passos
 
 
-def _resp_model_card(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]]:
+def _resp_model_card(repo: Repositorio, pergunta: str) -> tuple[Composicao, list[Passo]]:
     saida = tools.executar(repo, "get_model_card", {})
     passos = [Passo("get_model_card", {}, saida)]
     if "erro" in saida:
-        return _erro(saida), passos
+        return _erro(saida, passos), passos
     r = saida["resultado"]
     linhas = ["**O que eu posso afirmar**"]
     linhas += [f"- {x}" for x in r["pode_afirmar"]]
@@ -336,7 +329,7 @@ def _resp_model_card(repo: Repositorio, pergunta: str) -> tuple[str, list[Passo]
     linhas.append("\n**Dados que eu pediria para ir além**")
     linhas += [f"- {x}" for x in r["dados_que_eu_pediria"]]
     linhas.append(f"\n{r['escopo_do_agente']}")
-    return "\n".join(linhas), passos
+    return Composicao("\n".join(linhas)), passos
 
 
 _ROTEADOR = {
@@ -349,18 +342,41 @@ _ROTEADOR = {
 
 
 # --------------------------------------------------------------------------- #
-def responder(repo: Repositorio, pergunta: str) -> Turno:
-    """Responde sem LLM. Sempre devolve o traço de ferramentas."""
+def responder(repo: Repositorio, pergunta: str, prog: Any = None) -> Turno:
+    """Responde sem LLM. Sempre devolve o traço de ferramentas.
+
+    `prog` é o emissor de marcos do `agent.py`, opcional. Aqui ele quase não muda a
+    experiência — o caminho offline responde em milissegundos —, mas emitir os mesmos
+    eventos mantém a tela com um contrato só, e é o que faz o modo offline servir de
+    ensaio confiável para o online.
+    """
+    def marco(evento: str, **campos) -> None:
+        if prog is not None:
+            prog.emitir(evento, **campos)
+
     recusa = detectar_recusa(pergunta)
     if recusa is not None:
+        marco("recusa_detectada", categoria=recusa.categoria)
         saida = tools.executar(repo, "get_model_card", {})
         passos = [Passo("get_model_card", {}, saida)]
-        return Turno(pergunta=pergunta, resposta=recusa.texto(), passos=passos,
-                     modo="offline", recusa=recusa.categoria)
+        marco("ferramenta", nome="get_model_card", argumentos={},
+              houve_erro="erro" in saida)
+        # Passa por `compor` como qualquer outra: a recusa também carrega procedência,
+        # e montar a Composicao à mão aqui fazia o aviso de fixture não ficar alcançável
+        # por lugar nenhum do turno.
+        comp = compor(recusa.texto(), passos)
+        return Turno(pergunta=pergunta, resposta=comp.texto(), passos=passos,
+                     modo="offline", recusa=recusa.categoria, apresentacao=comp)
 
     intent = classificar(pergunta)
-    texto, passos = _ROTEADOR[intent](repo, pergunta)
-    aviso = repo.procedencia.aviso
-    if aviso:
-        texto = f"> {aviso}\n\n{texto}"
-    return Turno(pergunta=pergunta, resposta=texto, passos=passos, modo="offline")
+    marco("intencao_classificada", intencao=intent)
+    comp, passos = _ROTEADOR[intent](repo, pergunta)
+    for p in passos:
+        marco("ferramenta", nome=p.ferramenta, argumentos=p.argumentos,
+              houve_erro=p.houve_erro)
+    # O aviso de procedência NÃO é prefixado aqui. Ele já vinha como primeiro item da
+    # lista de ressalvas (`_envelope` o insere), então prefixá-lo imprimia a mesma frase
+    # de 200 caracteres duas vezes em toda resposta. Agora ele é ressalva de sessão: a
+    # tela mostra uma vez, no cabeçalho, e o CLI imprime uma vez, no início da sessão.
+    return Turno(pergunta=pergunta, resposta=comp.texto(), passos=passos,
+                 modo="offline", apresentacao=comp)

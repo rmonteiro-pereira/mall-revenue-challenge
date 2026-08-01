@@ -17,16 +17,19 @@ português. Ver `_TRADUCAO_ERROS`.
 
 from __future__ import annotations
 
+import json
+import queue
 import threading
 import time
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from src.agent import tools
 from src.agent.agent import Agente
 from src.agent.cli import ROTEIRO
 from src.agent.loader import ArtefatoAusente, Repositorio
@@ -168,6 +171,12 @@ def _serializar_turno(t: Any) -> dict[str, Any]:
         "segundos": t.segundos,
         "passos": [_serializar_passo(p) for p in t.passos],
         "veredito": veredito,
+        # A mesma resposta separada em pesos, para a tela dar hierarquia sem reparsear
+        # markdown. `resposta` acima continua sendo o texto inteiro — nada vive só aqui.
+        "apresentacao": t.apresentacao.como_json() if t.apresentacao is not None else None,
+        # Onde o tempo foi. Sem isto, "demorou 40s" é uma reclamação; com isto, é um
+        # diagnóstico — e foi assim que se descobriu que 100% do tempo é geração.
+        "marcos": list(t.marcos),
         # A evidência de que a camada 3 trabalhou: respostas que o guardrail
         # reprovou antes da final. Sem isto, uma violação plantada terminaria
         # num painel verde, sem vestígio.
@@ -210,6 +219,9 @@ def estado(modo: str = "auto", forcar_fixture: bool = False) -> dict[str, Any]:
         "origem_dados": proc.resumo()["origem"],
         "aviso_dados": proc.aviso,
         "avisos_integridade": list(agente.repo.avisos_integridade),
+        # O que vale antes de qualquer pergunta. A tela mostra isto UMA vez, no topo, em
+        # vez de deixar cada resposta repetir — era o que afogava o número perguntado.
+        "ressalvas_sessao": tools.ressalvas_de_sessao(agente.repo),
         "roteiro": [{"rotulo": r, "pergunta": p} for r, p in ROTEIRO],
         "ferramentas": [
             {"nome": "query_data", "o_que_faz": "descritivas sobre o observado"},
@@ -230,6 +242,61 @@ def perguntar(req: Pergunta) -> dict[str, Any]:
     if dados["segundos"] is None:
         dados["segundos"] = round(time.perf_counter() - inicio, 2)
     return {"ok": True, "turno": dados}
+
+
+@app.post("/api/perguntar/stream")
+def perguntar_em_stream(req: Pergunta) -> StreamingResponse:
+    """O mesmo turno, com os marcos chegando enquanto o modelo ainda escreve.
+
+    Medido em 01/08 sobre `qwen3.6:27b`: 30 a 50 segundos por pergunta, **todo** em
+    geração — as ferramentas somam 0,05s e o guardrail não mandou refazer nenhuma vez.
+    Não há laço a enxugar; o que dá para consertar é a tela ficar muda durante isso.
+
+    O que este endpoint NÃO é: streaming de token. `ClienteLLM` fixa `stream: False`
+    nos quatro backends, e `llm.py` é arquivo declarado de outra lane nesta run — a
+    mudança está registrada na FILA-HUMANA em vez de feita por cima. O que ele entrega
+    é o progresso REAL do turno, que substitui a rotação de frases num timer que a tela
+    fazia antes: aquilo parecia progresso e não sabia de nada.
+
+    Server-Sent Events porque é unidirecional, sobrevive a proxy e não precisa de
+    biblioteca no cliente — `EventSource` é do navegador. WebSocket seria outra peça
+    para dar errado na frente de uma banca.
+    """
+    fila: queue.Queue = queue.Queue()
+    FIM = object()
+
+    def trabalhar() -> None:
+        inicio = time.perf_counter()
+        try:
+            agente = _montar_agente(req.modo, req.forcar_fixture)
+            turno = agente.responder(req.pergunta, injetar_violacao=req.violacao,
+                                     ao_progredir=fila.put)
+            dados = _serializar_turno(turno)
+            if dados["segundos"] is None:
+                dados["segundos"] = round(time.perf_counter() - inicio, 2)
+            fila.put({"evento": "turno", "turno": dados})
+        except Exception as exc:
+            # Mesma tradução do caminho síncrono: nem aqui vaza stack trace.
+            fila.put({"evento": "erro", "erro": _traduzir(exc).payload()})
+        finally:
+            fila.put(FIM)
+
+    threading.Thread(target=trabalhar, daemon=True).start()
+
+    def eventos():
+        while True:
+            item = fila.get()
+            if item is FIM:
+                return
+            yield f"data: {json.dumps(item, ensure_ascii=False, default=str)}\n\n"
+
+    return StreamingResponse(
+        eventos(),
+        media_type="text/event-stream",
+        # Sem isto o buffer de um proxy segura os marcos e devolve tudo junto no fim —
+        # que é exatamente a tela muda que este endpoint existe para acabar.
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @app.get("/api/saude")

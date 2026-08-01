@@ -198,3 +198,151 @@ fieldset label, .check {
   .traco { position: static; height: auto; }
   .lateral { border-right: 0; border-bottom: 1px solid var(--borda); }
 }
+
+/* ------------------------------------------------------------------ hierarquia
+   da resposta
+
+   O problema que isto resolve não era de conteúdo, era de peso: o agente
+   respondia certo e o número perguntado sumia no meio das ressalvas. A ordem
+   visual aqui é a mesma do dashboard — o número primeiro, a premissa que o
+   qualifica depois, numa caixa que se lê em segundo lugar. */
+
+.manchete p {
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+/* A manchete é a resposta. Ela ganha o negrito e o resto da bolha cede. */
+.manchete strong { font-weight: 700; }
+
+.destaque {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--tinta);
+  background: var(--ambar-fundo);
+  border-left: 3px solid var(--ambar);
+  border-radius: 3px;
+}
+.destaque-marca {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ambar);
+}
+
+/* Recolhido, não escondido: fica a um clique e o resumo diz quantos itens tem. */
+.subordinado {
+  margin-top: 10px;
+  border-top: 1px solid var(--borda);
+  padding-top: 8px;
+}
+.subordinado > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tinta-fraca);
+  list-style: none;
+}
+.subordinado > summary::-webkit-details-marker { display: none; }
+.subordinado > summary::before {
+  content: '▸';
+  display: inline-block;
+  width: 1em;
+  color: var(--tinta-fraca);
+}
+.subordinado[open] > summary::before { content: '▾'; }
+.subordinado > summary:hover { color: var(--tinta); }
+.subordinado ul {
+  margin: 8px 0 2px;
+  padding-left: 24px;
+}
+.subordinado li {
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tinta-fraca);
+}
+
+.contagem {
+  display: inline-block;
+  min-width: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--fundo-fraco);
+  border: 1px solid var(--borda);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--tinta-fraca);
+}
+
+/* Premissas da base: ditas UMA vez, no topo da conversa. Antes elas eram
+   reimpressas embaixo de toda resposta, e ensinavam o leitor a pular ressalva. */
+.premissas-sessao {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border: 1px dashed var(--borda);
+  border-radius: 8px;
+  background: var(--fundo-fraco);
+}
+.premissas-sessao > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tinta-fraca);
+}
+.premissas-sessao ul { margin: 8px 0 2px; padding-left: 22px; }
+.premissas-sessao li {
+  margin: 6px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--tinta-fraca);
+}
+
+/* Tabela de ranking. Rola dentro da própria caixa: a bolha não pode empurrar a
+   coluna do chat para o lado. */
+.tabela-rolavel { overflow-x: auto; margin: 10px 0; }
+.tabela-rolavel table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+.tabela-rolavel th, .tabela-rolavel td {
+  padding: 5px 12px 5px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--borda);
+  white-space: nowrap;
+}
+.tabela-rolavel th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tinta-fraca);
+}
+
+/* Marcos do turno já ocorridos. Numa espera de 40 segundos, ver o que JÁ
+   aconteceu vale tanto quanto saber o que está acontecendo agora. */
+.marcos {
+  margin: 8px 0 0;
+  padding-left: 0;
+  list-style: none;
+  border-left: 2px solid var(--borda);
+}
+.marcos li {
+  display: flex;
+  gap: 8px;
+  margin: 3px 0;
+  padding-left: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tinta-fraca);
+}
+.marco-t {
+  flex: 0 0 auto;
+  min-width: 44px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  color: var(--tinta-fraca);
+  opacity: 0.75;
+}

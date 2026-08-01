@@ -58,13 +58,23 @@ class Procedencia:
 
     @property
     def aviso(self) -> str | None:
+        """Frase **estável**: não enumera artefatos e não se refere a uma posição.
+
+        Enumerar era um defeito de dois lados. O texto crescia a cada artefato que
+        carregava sob demanda ('para fato_loja_mes' virava '...,  modelo_sazonal' na
+        pergunta seguinte), então o cabeçalho da sessão e a resposta do turno traziam
+        variantes quase iguais do mesmo aviso — e o leitor via duas. E 'os números
+        abaixo' só é verdade quando o aviso está colado em cima de uma resposta, o que
+        deixou de ser o caso quando ele virou ressalva de sessão.
+
+        Qual artefato veio de fixture continua exposto em `resumo()['origem']`, que é o
+        que o painel de traço já mostra — o detalhe não se perdeu, saiu da frase.
+        """
         if not self.usando_fixture:
             return None
         return (
-            "ATENÇÃO: rodando com dados de exemplo (fixture) para "
-            + ", ".join(self.artefatos_fixture)
-            + ". Os números abaixo NÃO são medições do shopping e servem só para "
-            "demonstrar o funcionamento do agente."
+            "ATENÇÃO: esta sessão roda com dados de exemplo (fixture), não com a base do "
+            "shopping. Os números demonstram o funcionamento do agente e NÃO são medições."
         )
 
     def resumo(self) -> dict[str, Any]:

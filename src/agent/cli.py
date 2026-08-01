@@ -15,6 +15,7 @@ import json
 import sys
 import time
 
+from . import tools
 from .agent import Agente
 from .loader import ArtefatoAusente, Repositorio
 from .tipos import Turno
@@ -235,10 +236,12 @@ def main(argv: list[str] | None = None) -> int:
         print(AMARELO(f"  {agente.aviso_modo}"))
     origem = repo.procedencia.resumo()["origem"]
     print(CINZA(f"  dados: {', '.join(f'{k}={v}' for k, v in sorted(origem.items()))}"))
-    if repo.procedencia.aviso:
-        print(AMARELO(f"  {repo.procedencia.aviso}"))
-    for aviso in repo.avisos_integridade:
-        print(AMARELO(f"  integridade: {aviso}"))
+    # O cabeçalho da sessão, dito UMA vez. Estas ressalvas valem antes da pergunta —
+    # repeti-las embaixo de cada resposta era o que afogava o número perguntado, e
+    # aqui o aviso de procedência já saía duas vezes: nesta abertura e dentro da
+    # resposta. A mesma lista alimenta o topo da tela do SPA.
+    for ressalva in tools.ressalvas_de_sessao(repo):
+        print(AMARELO(f"  {ressalva}"))
 
     if args.violacao:
         return rodar_violacao(agente, traco)
