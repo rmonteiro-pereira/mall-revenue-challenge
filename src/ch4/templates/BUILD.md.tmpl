@@ -61,6 +61,27 @@ concordar entre si sobre nomes de página, de visual e de campo. O gerador termi
 **toda referência de campo do relatório existe no TMDL** — renomear uma medida e esquecer o visual
 deixa de ser um visual em branco e passa a ser erro de build.
 
+Não edite `powerbi/**.json` à mão: o conserto é no gerador, e há teste que reprova a divergência
+entre o que está commitado e o que o gerador emite hoje.
+
+### O gate que faltava — `make pbip`
+
+A conferência acima é contra o **nosso** invariante, e não lê o schema da Microsoft. Foi por essa
+fresta que `report.json` foi commitado sem `layoutOptimization` e sem
+`themeCollection.baseTheme.reportVersionAtImport`, ambos no `required` do schema que o próprio
+arquivo declara na primeira linha. O sintoma não é visual em branco nem número errado: **o Power BI
+Desktop recusa abrir o projeto**. A entrega do dashboard não existia, e nenhuma checagem ficava
+vermelha por causa disso.
+
+```
+make pbip     # valida os 27 arquivos de metadata contra o schema declarado por cada um
+```
+
+Os schemas ficam vendorizados em `src/ch4/pbir_schemas/`, sob o caminho da própria URL — o gate não
+usa rede, roda num clone limpo, e uma mudança de schema aparece como diff revisável em vez de um
+veredito que muda sozinho. Um `$schema` sem cópia vendorizada é **reprovação**, não "nada a
+validar": é assim que um arquivo novo não consegue escapar da validação em silêncio.
+
 ---
 
 ## A armadilha que corrompe os dados em silêncio — já resolvida, não desfaça

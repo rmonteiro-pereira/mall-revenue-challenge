@@ -774,3 +774,58 @@ empacotamento que motivou esta revisão: o entregável deixa de existir como obj
 
 Para atualizar os dois docs depois de mudar o renderizador:
 `python -m src.pipeline --source synthetic && python -m src.ch2.run_all`, commite o diff.
+
+## #22 — O PBIP não abria: `report.json` viola o schema que ele mesmo declara (CH-4, pente fino)
+
+**Lane:** CH-4 · **Severidade:** **alta** · **Status:** resolvido
+
+O sintoma não é visual em branco nem número errado. **O Power BI Desktop recusa abrir o projeto.**
+A entrega do dashboard não existia, e nenhum gate ficava vermelho por causa disso.
+
+`powerbi/MallRevenue.Report/definition/report.json` estava commitado sem duas propriedades que o
+schema declarado na **primeira linha do próprio arquivo** lista como `required`:
+
+| faltando | onde | required em |
+|---|---|---|
+| `layoutOptimization` | raiz | `report/1.0.0` → `required: ["$schema", "layoutOptimization", "themeCollection"]` |
+| `reportVersionAtImport` | `themeCollection.baseTheme` | `ThemeMetadata` → `required: ["name", "reportVersionAtImport", "type"]` |
+
+### Por que passou
+
+Havia conferência de PBIP — `pbip_report.conferir_referencias()` — e ela **passava**. Ela confere
+que toda referência de campo do relatório existe no TMDL, que é o *nosso* invariante. Ela nunca lê
+o schema da Microsoft, então não podia ver isto. A URL do `$schema` era escrita em cada um dos 27
+arquivos como documentação, e nada jamais validava contra ela.
+
+É o mesmo formato de defeito do #21 e do achado do notebook: a checagem existia, era razoável, e
+media a coisa ao lado da que quebrava.
+
+### O conserto
+
+O valor foi ao gerador, não ao arquivo: `src/ch4/pbip_report.py` emite as duas propriedades.
+`reportVersionAtImport: "5.61"` é o que o Desktop escreve para este mesmo tema base (`CY24SU10`),
+conferido contra PBIP reais publicados pela Microsoft — não foi inventado. `layoutOptimization:
+"None"` declara ausência de layout de celular, que é o caso.
+
+### O gate — `src/ch4/pbip_schema.py`, `make pbip`
+
+Valida os 27 arquivos de metadata contra o schema que **cada um** declara. Três propriedades
+importam mais que o conserto em si:
+
+1. **Fecha a classe, não o caso.** A cobertura é por descoberta em disco, não por lista. Um
+   `$schema` sem cópia vendorizada é **reprovação**, não "nada a validar" — um arquivo novo não
+   consegue escapar da validação em silêncio.
+2. **É offline.** Os schemas ficam em `src/ch4/pbir_schemas/`, sob o caminho da própria URL (ver
+   `PROVENIENCIA.md`). A primeira versão do gate resolvia os `$ref` cruzados baixando da internet,
+   avisando só num `DeprecationWarning`; a suíte levava 27 s. Um gate que precisa de rede não roda
+   no clone limpo do avaliador, e um gate cujo veredito muda sem ninguém commitar nada não é gate.
+3. **Foi provado que morde.** `tests/test_pbip_schema.py` reintroduz cada defeito (as duas
+   propriedades, separadas e juntas; valor fora do enum; propriedade desconhecida; `$ref` quebrado
+   dentro de um `visual.json`) e exige a reprovação. Com o `report.json` como estava commitado,
+   6 dos 14 testes falham.
+
+Roda em três lugares: no fim do gerador, no `pytest`, e num passo próprio do `ci.yml` — **antes**
+do `make all`, sobre o que está no índice, não sobre o que o runner acabou de gerar.
+
+`jsonschema` virou dependência declarada (extra `dev`). Chegava de carona pelo `jupyter`, e um gate
+que depende de dependência transitiva de outro extra some no dia em que aquele extra sair.

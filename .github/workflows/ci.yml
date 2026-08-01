@@ -102,6 +102,15 @@ jobs:
       - name: uv sync --all-extras
         run: uv sync --all-extras
 
+      - name: O PBIP commitado abre no Power BI Desktop
+        run: |
+          # Roda ANTES do `make all` e valida o que está no índice, não o que o runner
+          # acabou de gerar. `report.json` já foi commitado sem duas propriedades que o
+          # schema declarado nele mesmo exige, e o Desktop recusava abrir o projeto: a
+          # entrega do dashboard não existia, e nenhum job ficava vermelho por isso.
+          # Os schemas são vendorizados em src/ch4/pbir_schemas/ — este passo não usa rede.
+          uv run --no-sync python -m src.ch4.pbip_schema
+
       - name: make all
         run: make all
 

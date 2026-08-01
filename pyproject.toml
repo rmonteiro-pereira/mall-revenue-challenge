@@ -34,6 +34,13 @@ agent = [
 qa = [
     "playwright>=1.48",
 ]
+# O gate do PBIP valida powerbi/**.json contra os schemas da Microsoft vendorizados em
+# src/ch4/pbir_schemas/. jsonschema já chegava aqui de carona pelo jupyter (analysis), e um gate
+# que depende de dependência transitiva de outro extra some no dia em que o jupyter sair.
+# `referencing` vem com jsonschema e é o que resolve os $ref entre schemas sem tocar a rede.
+dev = [
+    "jsonschema==4.26.0",
+]
 
 [build-system]
 requires = ["hatchling"]

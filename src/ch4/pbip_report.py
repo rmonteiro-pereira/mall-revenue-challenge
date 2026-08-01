@@ -258,7 +258,18 @@ def main() -> int:
     escrever(DEF / "version.json", {"$schema": S_VERSION, "version": "1.0.0"})
     escrever(DEF / "report.json", {
         "$schema": S_REPORT,
-        "themeCollection": {"baseTheme": {"name": "CY24SU10", "type": "SharedResources"}},
+        # `reportVersionAtImport` e `layoutOptimization` NÃO são decoração: os dois estão no
+        # `required` do schema acima, e sem eles o Power BI Desktop não abre o projeto — não é
+        # visual em branco, é a entrega inteira não abrindo. Saíram daqui uma vez; o que impede a
+        # reincidência é `pbip_schema.py`, que roda no fim deste main() e no pytest.
+        # "5.61" é o valor que o Desktop escreve para este mesmo tema base (CY24SU10); "None"
+        # declara que o relatório não tem layout de celular, que é o caso.
+        "themeCollection": {"baseTheme": {
+            "name": "CY24SU10",
+            "reportVersionAtImport": "5.61",
+            "type": "SharedResources",
+        }},
+        "layoutOptimization": "None",
         "annotations": [{"name": "defaultPage", "value": paginas[0][0]["name"]}],
     })
     escrever(DEF / "pages" / "pages.json", {
@@ -285,7 +296,13 @@ def main() -> int:
             print(f"  - {p}")
         return 1
     print("Todas as referências de campo resolvem contra o modelo TMDL.")
-    return 0
+
+    # A conferência acima é contra o *nosso* invariante (campo existe no modelo). Ela não sabe
+    # nada do que a Microsoft exige, porque não lê o schema. Foi exatamente por essa fresta que
+    # `report.json` saiu daqui sem duas propriedades obrigatórias.
+    from .pbip_schema import main as conferir_schema
+
+    return conferir_schema()
 
 
 if __name__ == "__main__":

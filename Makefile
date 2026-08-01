@@ -8,7 +8,7 @@
 
 UV := uv run --no-sync
 
-.PHONY: all setup pipeline pipeline-real synthetic eda verify analysis report check clean-notebook help demo web-install web-build
+.PHONY: all setup pipeline pipeline-real synthetic eda verify analysis report check clean-notebook pbip help demo web-install web-build
 
 help:
 	@echo "make setup      - cria o ambiente (uma vez)"
@@ -24,6 +24,7 @@ help:
 	@echo "make web-build  - so constroi o SPA (web/dist)"
 	@echo "make check      - pipeline + verify, sem notebook (rapido)"
 	@echo "make clean-notebook - limpa as saidas do notebook (antes de commit publico)"
+	@echo "make pbip       - valida o projeto Power BI contra os schemas da Microsoft"
 
 # `analysis` entra antes de `eda` de proposito: reports/*.json e gitignored, entao
 # num clone limpo ele nao existe, e sem ele o agente cai nas fixtures e anuncia que
@@ -93,6 +94,12 @@ demo: web-build
 	$(UV) python -m src.agent.api
 
 check: pipeline verify
+
+# Valida powerbi/**.json contra os schemas da Microsoft vendorizados em src/ch4/pbir_schemas/.
+# Nao usa rede. Um PBIP que viola o schema nao ABRE no Desktop - e foi assim que report.json
+# ficou commitado sem `layoutOptimization` e sem `reportVersionAtImport`, sem nada acusar.
+pbip:
+	$(UV) python -m src.ch4.pbip_schema
 
 # O notebook executado sobre dado real contem numeros do empregador nas saidas.
 # Limpe antes de publicar. Ver a nota de confidencialidade no README.
