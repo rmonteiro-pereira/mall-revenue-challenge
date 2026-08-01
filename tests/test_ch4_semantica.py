@@ -120,6 +120,27 @@ def test_o_template_cita_o_modelo_semantico():
         assert token in tmpl, token
 
 
+def test_o_readme_cita_o_sem_soma_sem_divergir():
+    """O README **copia** a frase — ele não é renderizado por template como o relatório.
+
+    Isso reintroduz exatamente o risco que a extração por AST existe para eliminar, então
+    a cópia precisa de guarda-corpo próprio. O trecho abaixo é o miolo da razão que o
+    agente dá; se `_SEM_SOMA['fluxo_mil']` mudar, este teste reprova e o README é
+    corrigido junto — em vez de seguir descrevendo uma recusa que o sistema não faz mais.
+    """
+    from src.ch4.sources import REPO_ROOT
+
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    razao = semantica.modelo_semantico()["_SEM_SOMA"]["fluxo_mil"]
+
+    # A citação no README quebra linha em blockquote, então compara-se por sentença.
+    miolo = "a mesma pessoa entra em várias lojas"
+    assert miolo in razao, "a frase de referência mudou em tools.py"
+    assert miolo in readme, (
+        "o README cita _SEM_SOMA['fluxo_mil'] e a citação divergiu do código. "
+        "Atualize a seção 'O modelo semântico' junto com a ontologia.")
+
+
 def test_o_template_tem_grafico():
     """Item 3: o relatório tinha 0 imagens e 0 SVG, e o dashboard tinha 5 gráficos."""
     from src.ch4.sources import REPO_ROOT
