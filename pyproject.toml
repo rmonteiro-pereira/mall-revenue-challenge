@@ -24,10 +24,15 @@ analysis = [
     "ipykernel==6.29.5",
 ]
 agent = [
+    "fastapi>=0.115",
     "httpx>=0.28.1",
     "pytest>=9.1.1",
     "python-dotenv>=1.2.2",
     "streamlit>=1.60.0",
+    "uvicorn[standard]>=0.32",
+]
+qa = [
+    "playwright>=1.48",
 ]
 
 [build-system]
