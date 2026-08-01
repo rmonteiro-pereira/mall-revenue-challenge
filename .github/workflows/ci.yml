@@ -1,0 +1,123 @@
+name: CI
+
+# Roda exatamente o que o avaliador roda, na situação em que ele roda:
+# um clone limpo, sem data/raw/, portanto sobre o substituto sintético.
+#
+# Até agora o "verde" deste repositório era verificação manual por clone limpo.
+# Isso não é gate: depende de alguém lembrar de rodar. Este arquivo transforma
+# aquela checagem no que ela precisava ser.
+#
+# Sem docker e sem chave de API por construção: o agente da CH-3 tem caminho
+# offline, e `make all` não chama serviço externo nenhum.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reproduz:
+    name: Clone limpo reproduz a entrega
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dado do empregador não pode estar versionado
+        run: |
+          # Regra 1 do contrato. Um gate barato para a falha mais cara: o
+          # .gitignore protege data/raw/, mas nada impedia um `git add -f`.
+          if [ -n "$(git ls-files data/raw)" ]; then
+            echo "::error::data/raw/ está versionado - é dado do empregador"
+            git ls-files data/raw
+            exit 1
+          fi
+          echo "ok  data/raw/ não está no índice"
+
+      - name: O runner não tem data/raw (é a situação do avaliador)
+        run: |
+          if [ -e data/raw/base_shopping.csv ]; then
+            echo "::error::o runner tem data/raw - este job existe para provar o caminho sintético"
+            exit 1
+          fi
+          echo "ok  sem data/raw; o pipeline vai usar data/synthetic/"
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: uv sync --all-extras
+        run: uv sync --all-extras
+
+      - name: make all
+        run: make all
+
+      - name: A procedência diz sintético, e chegou nos entregáveis
+        run: |
+          uv run --no-sync python - <<'PY'
+          import glob, json, sys
+
+          fonte = json.load(open("data/processed/_fonte.json", encoding="utf-8"))
+          assert fonte["rotulo"] == "sintetico", fonte["rotulo"]
+          print(f"ok  _fonte.json rotulo={fonte['rotulo']} sha256={fonte['sha256'][:12]}...")
+
+          # O ponto que motivou o _fonte.json: sem isto, um número lido no
+          # relatório não diz de qual das duas bases ele veio.
+          faltando = []
+          for p in sorted(glob.glob("reports/*.json")):
+              bloco = json.load(open(p, encoding="utf-8")).get("fonte_dos_dados")
+              if not isinstance(bloco, dict) or bloco.get("rotulo") != fonte["rotulo"] \
+                 or not bloco.get("origem"):
+                  faltando.append(p)
+          if faltando:
+              sys.exit(f"reports sem procedência propagada: {faltando}")
+          print(f"ok  {len(glob.glob('reports/*.json'))} reports com rotulo e origem")
+
+          for artefato in ("reports/RELATORIO.md", "slides/slide.html"):
+              texto = open(artefato, encoding="utf-8").read().lower()
+              if "sintétic" not in texto and "sintetic" not in texto:
+                  sys.exit(f"{artefato} não declara a procedência")
+              print(f"ok  {artefato} declara a procedência")
+          PY
+
+      - name: O notebook executou sem erro
+        run: |
+          uv run --no-sync python - <<'PY'
+          import sys
+          import nbformat
+
+          nb = nbformat.read("notebooks/eda.ipynb", as_version=4)
+          erros = [o for c in nb.cells if c.cell_type == "code"
+                   for o in c.get("outputs", []) if o.output_type == "error"]
+          graficos = sum(1 for c in nb.cells for o in c.get("outputs", [])
+                         if "image/png" in o.get("data", {}))
+          print(f"celulas={len(nb.cells)} erros={len(erros)} graficos={graficos}")
+          if erros:
+              sys.exit(f"notebook com {len(erros)} erro(s): {erros[0].get('ename')}")
+          if graficos == 0:
+              sys.exit("notebook executou sem produzir gráfico - make eda rodou?")
+          PY
+
+      - name: Suíte de testes
+        run: uv run --no-sync python -m pytest tests/ -q -rs
+
+      - name: Guardar os entregáveis gerados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: entregaveis-sinteticos
+          path: |
+            reports/
+            slides/
+            data/processed/
+          if-no-files-found: warn
+          retention-days: 14
