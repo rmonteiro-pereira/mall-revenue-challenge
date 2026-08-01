@@ -139,6 +139,77 @@ def test_tabela_ausente_nao_derruba_nada(fonte_json, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("chave", ["rotulo", "rótulo", "label", "fonte"])
 def test_aceita_as_grafias_plausiveis_da_chave(fonte_json, chave):
-    """CH-1 has not shipped the file; the key name is not settled yet."""
+    """The key name was not settled when this was written."""
     _escrever(fonte_json, {chave: "sintetico"})
     assert prov.resolver(FONTE_PROCESSED)["rotulo"] == "sintetico"
+
+
+# ------------------------------------------------ o arquivo que a CH-1 entregou
+
+# Copied verbatim from data/processed/_fonte.json. The first version of this
+# module missed `arquivo_origem` — the tolerance covered six spellings and not
+# the one that shipped — so the real shape is pinned here.
+FONTE_CH1 = {
+    "rotulo": "empregador",
+    "nota": (
+        "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública "
+        "roda sobre o substituto sintético e produz valores próximos, não idênticos."
+    ),
+    "arquivo_origem": "data/raw/base_shopping.csv",
+    "sha256": "b6510f5c69c45976dca5c1b682d5be51c9a28d42eb2ffeda01cf136f9460cc1e",
+    "linhas": 120,
+    "gerado_em": "2026-07-31T23:11:13+00:00",
+    "aviso": "Nao propague 'gerado_em' ...",
+}
+
+
+def test_le_todos_os_campos_que_a_ch1_entrega(fonte_json):
+    _escrever(fonte_json, FONTE_CH1)
+    bloco = prov.resolver(FONTE_PROCESSED, n_linhas=120)
+
+    assert bloco["rotulo"] == "empregador"
+    assert bloco["origem"] == "data/raw/base_shopping.csv"
+    assert bloco["hash_origem"] == FONTE_CH1["sha256"]
+    assert bloco["descricao"] == FONTE_CH1["nota"]
+    assert bloco["descricao_por"] == "CH-1, campo 'nota'"
+    assert bloco["linhas_conferidas"] == 120
+    assert "problema" not in bloco
+
+
+def test_gerado_em_nao_vaza_para_os_reports(fonte_json):
+    """CH-1 asks for this explicitly: it would churn on every run."""
+    _escrever(fonte_json, FONTE_CH1)
+    bloco = prov.resolver(FONTE_PROCESSED, n_linhas=120)
+
+    # Check keys, not a substring of the whole blob: pytest names its tmp dir
+    # after the test, so "gerado_em" appears inside the path recorded in
+    # `declarado_por` and a naive `in` check fails on its own fixture.
+    for proibido in prov._NAO_PROPAGAR:
+        assert proibido not in bloco
+
+    # What actually matters: the timestamp value must not travel.
+    assert FONTE_CH1["gerado_em"] not in json.dumps(bloco, ensure_ascii=False)
+
+
+def test_resolver_e_reproduzivel(fonte_json):
+    """Same inputs, byte-identical block — reports/*.json must not churn."""
+    _escrever(fonte_json, FONTE_CH1)
+    a = prov.resolver(FONTE_PROCESSED, n_linhas=120)
+    b = prov.resolver(FONTE_PROCESSED, n_linhas=120)
+    assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+def test_contagem_de_linhas_divergente_e_denunciada(fonte_json):
+    """The label must describe the same run as the numbers."""
+    _escrever(fonte_json, FONTE_CH1)
+    bloco = prov.resolver(FONTE_PROCESSED, n_linhas=119)
+
+    assert "problema" in bloco
+    assert "119" in bloco["problema"] and "120" in bloco["problema"]
+
+
+def test_nota_da_ch1_nao_duplica_o_aviso_de_reproducao(fonte_json):
+    _escrever(fonte_json, FONTE_CH1)
+    linha = prov.uma_linha(prov.resolver(FONTE_PROCESSED, n_linhas=120))
+
+    assert linha.lower().count("sintétic") == 1, "o aviso não pode sair duas vezes"

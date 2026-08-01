@@ -620,6 +620,34 @@ Cobertura: `tests/ch2/test_proveniencia.py`, 12 testes. As verificações da CH-
 execução (mesmo rótulo e mesmo hash), porque um relatório montado com metade dos números de uma
 execução e metade de outra é pior que um sem rótulo nenhum.
 
+### Integrado com o `_fonte.json` real da CH-1 — e a tolerância tinha um furo
+
+A CH-1 entregou. Rodei contra o arquivo real **antes** de mexer em qualquer coisa, e o resultado
+justifica ter rodado: `rotulo` e `sha256` casaram, mas a chave do caminho que ela usou é
+**`arquivo_origem`**, que não estava nas seis grafias que eu havia previsto. O campo `origem` saía
+vazio em silêncio. Adicionado, com o teste `test_le_todos_os_campos_que_a_ch1_entrega` fixando a
+forma exata do arquivo entregue para isso não regredir.
+
+Três pedidos da CH-1 agora atendidos:
+
+| pedido dela | o que a CH-2 faz |
+|---|---|
+| "Propague `rotulo`" | é o campo `rotulo` do bloco |
+| "Imprima `nota`" | a `nota` dela **substitui** o texto genérico desta lane e vira `descricao`; `descricao_por` diz de quem é a frase. Quem escreve o ingest sabe melhor que eu qual fonte foi lida |
+| "Não propague `gerado_em` — mudaria a cada execução" | atendido e testado. Já era a política desta lane: nenhum timestamp entra em `reports/`, senão os seis artefatos mudam de bytes a cada rodada e a saída deixa de ser reprodutível |
+
+**Uma conferência de integridade a mais.** A CH-1 declara `linhas: 120`. A CH-2 compara com a
+contagem da tabela que efetivamente leu; divergência vira `problema` explícito, porque um rótulo
+que descreve uma execução diferente dos números é pior que rótulo nenhum. Quando batem, sai
+`linhas_conferidas`.
+
+**Sem duplicar o aviso.** A `nota` da CH-1 já termina com a frase sobre a reprodução sintética, e
+esta lane também a mantém em `aviso_reproducao`. O `uma_linha()` detecta e não imprime duas vezes.
+
+Estado final, verificado nesta execução: rótulo **`empregador`**, `verify` **72/72**,
+`tests/ch2` **18 testes**, `src.ch4 build` com os 123 números com fonte nos quatro entregáveis,
+`src.ch4 conferir` sem divergência, e a saída **idêntica byte a byte entre duas execuções**.
+
 ---
 
 ## #19 — O pipeline não registra de qual base os processados vieram (CH-4)
@@ -684,3 +712,32 @@ como os CSVs ao lado. Num clone limpo ele aparece depois do `make all`, e até l
 do fallback de comparação, com o mesmo rótulo.
 
 **Não mudei nada da CH-1 nem da CH-2** — o pipeline é dela, os JSONs são da outra.
+
+---
+
+## #20 — O `#9` (statsmodels × scipy) está resolvido na entrega, mas o `.venv` local não (CH-2, proveniência)
+
+**Lane:** CH-2 · **Severidade:** baixa agora · **Afeta:** quem rodar no venv compartilhado
+
+> Aberto como `#19` na branch da CH-2 e renumerado para `#20` ao integrar a `main`: a CH-4 já havia
+> publicado um `#19` (o de cima) e os dois números colidiram no merge. Só o número mudou.
+
+Fechando o meu `#9`: a CH-1 corrigiu o `pyproject.toml` **e** regenerou o `uv.lock`
+(`statsmodels 0.14.6` com `scipy 1.18.0`). **Um clone limpo pega o par que funciona** — que é o que
+importa para a entrega e para o teste de clone limpo.
+
+O que sobrou é local: o `.venv` compartilhado ainda tem **0.14.4 instalado**, então
+`import statsmodels.formula.api` continua morrendo com `_lazywhere` nesta máquina. O pin está
+declarado, não aplicado. Cuidado ao conferir: `import statsmodels` sozinho responde "OK" porque a
+falha está no subpacote — foi isso que quase me fez dar o problema por resolvido.
+
+Não apliquei: é o ambiente da CH-1 e ela estava rodando o pipeline no momento. O comando é aditivo,
+não roda `sync` e não poda dependência de ninguém (protocolo do `#3`):
+
+```
+uv pip install statsmodels==0.14.6
+```
+
+**Nota de higiene, não é da minha lane:** `.worktrees/` não está no `.gitignore` e já tem dois
+worktrees dentro. Qualquer lane que rode `git add -A` commita metadado de worktree. Não editei
+porque seria a terceira lane mexendo no mesmo arquivo.

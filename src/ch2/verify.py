@@ -222,7 +222,7 @@ def checar_schema() -> Checador:
 
 def main() -> int:
     df, fonte = load_fato()
-    proc = resolver_proveniencia(fonte)
+    proc = resolver_proveniencia(fonte, n_linhas=len(df))
     sintetico = e_sintetico(proc)
 
     print(f"arquivo lido:  {proc['arquivo_lido']}")
