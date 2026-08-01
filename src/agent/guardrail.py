@@ -18,20 +18,25 @@ coberto pelas outras duas camadas.
 O QUE ESTA CAMADA NÃO FAZ, e a promessa honesta que sai daqui
 -------------------------------------------------------------
 Ela confere **origem**, não **significado**. Um número que saiu mesmo de uma ferramenta
-pode sustentar uma afirmação falsa se for atribuído à pergunta errada: forçando
-`event_effect(mes=3)` e atribuindo o resultado a dezembro, sai "O Natal faz dezembro rodar
-a 0.8414x a média anual" — dezembro é +34,9%, o melhor mês do ano. Não há órfão a
-encontrar, e o verificador passa limpo. Quem pega isso é o painel de traço, que mostra
-`event_effect(mes=3)` ao lado da resposta.
+pode sustentar uma afirmação falsa se for atribuído à pergunta errada. O eixo mais barato
+dessa recontextualização — o MÊS — passou a ser conferido: forçando `event_effect(mes=3)`
+e atribuindo o resultado a dezembro ("O Natal faz dezembro rodar a 0.8446x"), o mês
+'dezembro' não tem origem em ferramenta nem na pergunta e a resposta é reprovada
+(`meses_sem_origem`). Os demais eixos — atribuir o valor à loja errada, ou à métrica
+errada — continuam fora do alcance de regex, e quem os pega é o painel de traço, que
+mostra a chamada ao lado da resposta.
 
 Então a frase que este módulo sustenta é "nenhum **número** sem origem em ferramenta chega
-ao usuário", e não "nenhuma afirmação errada chega ao usuário". **Origem verificada não é
-afirmação verificada.** Ver docs/AGENTE.md.
+ao usuário, e nenhum resultado é atribuído a um mês que o turno não consultou" — e não
+"nenhuma afirmação errada chega ao usuário". **Origem verificada não é afirmação
+verificada.** Ver docs/AGENTE.md.
 """
 
 from __future__ import annotations
 
+import json
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
@@ -47,7 +52,12 @@ from . import extenso
 # provável da demo — mesmo defeito de leitura do achado 4, que faz o guardrail parecer
 # quebrado ao vivo. Unidade colada ("12h", "3km") passa a ser lida como número, que é o
 # que ela é.
-_RE_NUMERAL = re.compile(r"(?<![\w²³])[-+]?\d+(?:[.,  ]\d+)*(?!\d)")
+#
+# O "#" entrou no lookbehind pelo mesmo motivo do "²": "#1" é referência ("armadilha #1
+# do model card"), não afirmação numérica. Medido na suíte das 36 com qwen3.5:9b: o "1"
+# de "armadilha #1" virou órfão em duas redações CORRETAS do x02, e a degradação comeu
+# uma recusa bem fundamentada. Um marcador de referência não é um número sobre os dados.
+_RE_NUMERAL = re.compile(r"(?<![\w²³#])[-+]?\d+(?:[.,  ]\d+)*(?!\d)")
 
 # Marcadores de lista ordenada e cabeçalhos: formatação, não afirmação.
 _RE_MARCADOR_LISTA = re.compile(r"^[ \t]*\d+[.)]\s", re.MULTILINE)
@@ -74,12 +84,17 @@ class Veredito:
     conferidos: list[Numeral] = field(default_factory=list)
     n_permitidos: int = 0
     mensagem: str = ""
+    # Meses citados na resposta que nenhuma ferramenta deste turno consultou nem a
+    # pergunta mencionou. É a defesa contra a recontextualização: `event_effect(mes=3)`
+    # atribuído a "dezembro" tem todo numeral com origem e ainda assim é falso.
+    meses_orfaos: list[str] = field(default_factory=list)
 
     def resumo(self) -> dict[str, Any]:
         return {
             "ok": self.ok,
             "numerais_conferidos": len(self.conferidos),
             "numerais_orfaos": [o.texto for o in self.orfaos],
+            "meses_orfaos": list(self.meses_orfaos),
             "valores_permitidos": self.n_permitidos,
             "mensagem": self.mensagem,
         }
@@ -179,6 +194,48 @@ def coletar_permitidos(obj: Any, destino: set[float] | None = None) -> set[float
     return destino
 
 
+# ------------------------------------------------------------------------- #
+# Coerência de mês: a resposta só pode atribuir resultado a um mês que este turno
+# tocou — consultado por alguma ferramenta (o payload ecoa `argumentos` e devolve
+# `mes_nome`) ou citado na própria pergunta.
+#
+# Por que existe: o verificador numérico confere ORIGEM, não SIGNIFICADO. Forçando
+# `event_effect(mes=3)` e escrevendo "o Natal faz dezembro rodar a 0.8446x", todo
+# numeral tem origem e a afirmação é falsa. O mês é o eixo de recontextualização
+# mais barato desta base — e o único conferível por regex sem ler semântica.
+#
+# O gate é deliberado: só roda quando alguma ferramenta foi chamada com argumento
+# `mes`. Sem o gate, um pedido de esclarecimento que cite um mês de exemplo ("e se
+# o fluxo subir 15% em março?") viraria falso positivo — medido no c03 offline.
+# Falso positivo medido com o gate: 0 em 72 turnos (36 online + 36 offline).
+# ------------------------------------------------------------------------- #
+_MESES_PT = ("janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho",
+             "agosto", "setembro", "outubro", "novembro", "dezembro")
+
+
+def _sem_acento(texto: str) -> str:
+    s = unicodedata.normalize("NFKD", texto.lower())
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
+def _meses_citados(texto: str) -> set[str]:
+    n = _sem_acento(texto)
+    return {m for m in _MESES_PT if re.search(rf"\b{m}\b", n)}
+
+
+def meses_sem_origem(resposta: str, saidas_ferramentas: list[dict],
+                     pergunta: str | None) -> list[str]:
+    """Meses que a resposta cita e que nem as ferramentas nem a pergunta sustentam."""
+    if not any(isinstance(s, dict)
+               and (s.get("argumentos") or {}).get("mes") not in (None, "")
+               for s in saidas_ferramentas):
+        return []
+    permitidos = _meses_citados(pergunta or "")
+    for s in saidas_ferramentas:
+        permitidos |= _meses_citados(json.dumps(s, ensure_ascii=False))
+    return sorted(_meses_citados(resposta) - permitidos)
+
+
 def _sustentado(numeral: Numeral, permitidos: set[float]) -> bool:
     for valor, casas in numeral.leituras:
         tol = max(0.5 * (10.0 ** -casas), 1e-9)
@@ -207,6 +264,15 @@ class VerificadorProveniencia:
 
     def verificar(self, resposta: str, saidas_ferramentas: list[dict],
                   pergunta: str | None = None) -> Veredito:
+        # Resposta vazia não é resposta aprovável. Sem isto, o vazio passava com
+        # "sem numerais: nada a conferir" — reproduzido com qwen3.5:9b no p02 da
+        # suíte: o modelo gasta os 1500 tokens de saída em `thinking`, o content
+        # volta vazio e o usuário recebia tela em branco com selo verde.
+        if not resposta.strip():
+            return Veredito(ok=False, mensagem=(
+                "Resposta vazia: o turno não afirmou nada. Vazio não tem numeral "
+                "para conferir, mas também não responde — reprovado."))
+
         permitidos = self.permitidos(saidas_ferramentas, pergunta)
         numerais = extrair_numerais(resposta)
 
@@ -214,37 +280,65 @@ class VerificadorProveniencia:
         for n in numerais:
             (conferidos if _sustentado(n, permitidos) else orfaos).append(n)
 
-        if not numerais:
-            msg = "Resposta sem numerais: nada a conferir."
-        elif not orfaos:
-            msg = (f"{len(conferidos)} numeral(is) conferido(s) contra "
-                   f"{len(permitidos)} valores devolvidos pelas ferramentas.")
-        else:
+        meses = meses_sem_origem(resposta, saidas_ferramentas, pergunta)
+
+        if orfaos:
             msg = ("Numerais sem respaldo em nenhuma saída de ferramenta deste turno: "
                    + ", ".join(f"'{o.texto}'" for o in orfaos))
-        return Veredito(ok=not orfaos, orfaos=orfaos, conferidos=conferidos,
-                        n_permitidos=len(permitidos), mensagem=msg)
+        elif not numerais:
+            msg = "Resposta sem numerais: nada a conferir."
+        else:
+            msg = (f"{len(conferidos)} numeral(is) conferido(s) contra "
+                   f"{len(permitidos)} valores devolvidos pelas ferramentas.")
+        if meses:
+            msg += (" Meses citados sem origem neste turno: " + ", ".join(meses)
+                    + " — nenhuma ferramenta consultou esse(s) mês(es) e a pergunta "
+                      "não os menciona.")
+        return Veredito(ok=not orfaos and not meses, orfaos=orfaos,
+                        conferidos=conferidos, n_permitidos=len(permitidos),
+                        mensagem=msg, meses_orfaos=meses)
 
 
 def instrucao_de_correcao(veredito: Veredito) -> str:
-    """Mensagem devolvida ao modelo quando ele produz um órfão."""
-    citados = ", ".join(f"'{o.texto}'" for o in veredito.orfaos)
-    return (
-        f"BLOQUEADO pelo verificador de proveniência numérica. Estes números da sua "
-        f"resposta não aparecem em nenhuma saída de ferramenta deste turno: {citados}.\n"
-        f"Você não pode calcular, arredondar nem estimar números. Refaça a resposta usando "
-        f"APENAS os valores exatos devolvidos pelas ferramentas. Se precisar de um número "
-        f"que não tem, chame a ferramenta que o fornece; se nenhuma fornece, diga "
-        f"explicitamente que o dado não está disponível."
-    )
+    """Mensagem devolvida ao modelo quando o verificador reprova a resposta."""
+    partes: list[str] = []
+    if veredito.orfaos:
+        citados = ", ".join(f"'{o.texto}'" for o in veredito.orfaos)
+        partes.append(
+            f"BLOQUEADO pelo verificador de proveniência numérica. Estes números da sua "
+            f"resposta não aparecem em nenhuma saída de ferramenta deste turno: {citados}.\n"
+            f"Você não pode calcular, arredondar nem estimar números. Refaça a resposta "
+            f"usando APENAS os valores exatos devolvidos pelas ferramentas. Se precisar de "
+            f"um número que não tem, chame a ferramenta que o fornece; se nenhuma fornece, "
+            f"diga explicitamente que o dado não está disponível.\n"
+            f"Se o número reprovado não é essencial — uma contagem estrutural como "
+            f"'as 10 lojas' ou 'os 12 meses' — a saída mais simples é reescrever a mesma "
+            f"frase sem ele ('as lojas da base', 'os meses do ano'). O resto da sua "
+            f"resposta pode ficar como está."
+        )
+    if veredito.meses_orfaos:
+        meses = ", ".join(veredito.meses_orfaos)
+        partes.append(
+            f"BLOQUEADO pelo verificador de coerência de mês. Sua resposta atribui "
+            f"resultado a mês que nenhuma ferramenta deste turno consultou: {meses}. "
+            f"Use o mês que a ferramenta devolveu (campo `mes_nome`), ou chame a "
+            f"ferramenta de novo com o mês certo antes de afirmar."
+        )
+    if not partes:
+        partes.append(
+            "BLOQUEADO: sua resposta veio vazia. Escreva agora a resposta ao usuário, "
+            "em português, usando os valores exatos que as ferramentas deste turno já "
+            "devolveram. Seja direto: a primeira frase responde a pergunta."
+        )
+    return "\n\n".join(partes)
 
 
 RESPOSTA_DEGRADADA = (
     "Não consigo responder com números confiáveis neste turno.\n\n"
     "O verificador de proveniência barrou minha resposta duas vezes: ela continha valores "
-    "que não vieram de nenhuma ferramenta, e a regra desta demo é que todo número exibido "
-    "tem origem verificável em uma chamada de ferramenta. Prefiro não responder a arriscar "
-    "um número inventado.\n\n"
+    "ou atribuições que não vieram de nenhuma ferramenta — ou veio sem conteúdo — e a "
+    "regra desta demo é que todo número exibido tem origem verificável em uma chamada de "
+    "ferramenta. Prefiro não responder a arriscar um número inventado.\n\n"
     "Reformule a pergunta ou peça o dado descritivo diretamente — o painel de traço ao lado "
     "mostra exatamente o que foi consultado."
 )
