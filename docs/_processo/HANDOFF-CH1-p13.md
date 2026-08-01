@@ -103,7 +103,12 @@ Comecei e não terminei. O objetivo é provar visualmente o requisito nº 1 da t
 exceção vira stack trace** — que hoje só está provado por código (`_TRADUCAO_ERROS` em
 `src/agent/api.py`) e não por imagem.
 
-### 2.3 Pente-fino — itens 2 a 6 (`_kickoff/ACHADOS-PENTE-FINO-DESAFIO.md`)
+### 2.3 Pente-fino — itens 2 a 6
+
+> O relatório de origem, `ACHADOS-PENTE-FINO-DESAFIO.md`, é **externo a este repositório** —
+> vive no diretório de orquestração, não aqui. Não confundir com
+> [`ACHADOS-CLONE-LIMPO.md`](ACHADOS-CLONE-LIMPO.md), que é outro documento e está nesta pasta.
+> Os cinco itens estão resumidos inline abaixo, então nada se perde por não alcançá-lo.
 
 O item 1 (ALTO, vazamento pelo notebook) **está fechado** — foi o PR #15. Os cinco restantes
 **não foram tocados**. Reconferi 2, 3(a) e 6 no código da main de hoje: continuam de pé.
@@ -223,8 +228,9 @@ explícito e `Csv.Document` precisa de `Encoding=65001`. Está em `docs/POWERBI-
 
 ## 4. Como continuar em cinco minutos
 
+A partir da raiz do repositório — em qualquer máquina, não só na que escreveu isto:
+
 ```powershell
-Set-Location E:\Projetos\Portifolio\mall-revenue-challenge\.worktrees\ch1
 git fetch origin; git checkout -B ch1/fundacao origin/main
 uv run --no-sync python -m pytest tests/ -q
 uv run --no-sync python -m src.pipeline --source synthetic
