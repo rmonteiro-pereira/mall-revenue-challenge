@@ -164,11 +164,23 @@ def correlacoes(livro: Livro) -> str:
     def y(v: float) -> float:
         return mt + ph - v * ph
 
+    # O aria-label sai dos MESMOS fatos que desenham as barras. Estava digitado à mão, e
+    # errado: dizia 0,86/0,53/0,51/0,95 enquanto as barras do próprio SVG mostravam
+    # 0,881/0,497/0,478/0,967. Um gráfico que se contradiz internamente já seria ruim; o
+    # que torna isto grave é que quem usa leitor de tela recebe SÓ o rótulo — para essa
+    # pessoa, o número errado não é uma segunda opinião, é o dado. E a §8 do relatório
+    # afirma que nenhum número dele foi digitado.
+    def _texto(token: str) -> str:
+        return livro.get(token).texto
+
+    descricoes = "; ".join(
+        f"{rotulo}: {_texto(tok_pooled)} agrupado contra {_texto(tok_within)} dentro da loja"
+        for rotulo, tok_pooled, tok_within in pares
+    )
     out = [
         f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" '
-        f'aria-label="Correlação com as vendas sob dois estimadores. Vendas e aluguel: 0,86 '
-        f'agrupado contra 0,53 dentro da loja. Vendas e fluxo: 0,51 agrupado contra 0,95 dentro '
-        f'da loja. As duas leituras trocam de lugar." xmlns="http://www.w3.org/2000/svg">',
+        f'aria-label="Correlação com as vendas sob dois estimadores. {descricoes}. '
+        f'As duas leituras trocam de lugar." xmlns="http://www.w3.org/2000/svg">',
         f'<rect width="{W}" height="{H}" fill="{SURF}"/>',
     ]
 

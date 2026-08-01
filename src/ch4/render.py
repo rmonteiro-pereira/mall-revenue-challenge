@@ -63,6 +63,31 @@ def render_text(template: str, livro: Livro) -> tuple[str, list[Fato]]:
     return saida, [usados[k] for k in sorted(usados)]
 
 
+LARGURA_MAX_CELULA = 120
+
+
+def _celula(texto: str) -> str:
+    """Deixa qualquer valor de fato caber numa célula, sem quebrar a tabela.
+
+    Nasceu de um defeito real e caro: os fatos de gráfico devolvem SVG e o de métricas
+    devolve uma tabela markdown inteira. Postos crus aqui, o SVG abria dentro do `<td>`
+    e o pandoc **fechava a `<table>` naquela linha** — metade dos 63 fatos virava texto
+    cru com pipes literais no corpo do documento —, e a tabela de métricas injetava
+    cinco linhas falsas de token com a coluna "fonte" vazia.
+
+    Isso corrompia justamente a tabela que existe para provar que todo número tem fonte,
+    e nenhum gate via: `render_text` só confere que cada token resolveu, e conferia.
+    """
+    achatado = " ".join(texto.split())
+    if achatado.lower().startswith("<svg"):
+        return f"(SVG, {len(texto.splitlines())} linhas — o gráfico está no corpo)"
+    if len(achatado) > LARGURA_MAX_CELULA:
+        achatado = achatado[:LARGURA_MAX_CELULA - 1].rstrip() + "…"
+    # Pipe dentro da célula fecha a coluna cedo. Escapar **por último**: truncar depois
+    # do escape poderia cortar a barra invertida e reabrir o mesmo defeito.
+    return achatado.replace("|", "\\|")
+
+
 def tabela_proveniencia(fatos: list[Fato]) -> str:
     linhas = [
         "| token | valor | estimador | fonte |",
@@ -70,7 +95,7 @@ def tabela_proveniencia(fatos: list[Fato]) -> str:
     ]
     for f in fatos:
         estimador = f.estimador or "—"
-        linhas.append(f"| `{f.nome}` | {f.texto} | {estimador} | {f.fonte} |")
+        linhas.append(f"| `{f.nome}` | {_celula(f.texto)} | {estimador} | {f.fonte} |")
     return "\n".join(linhas)
 
 

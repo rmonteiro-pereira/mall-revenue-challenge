@@ -58,6 +58,12 @@ respostas opostas:
 | vendas ~ **aluguel** | **{{corr_aluguel_pooled}}** | {{corr_aluguel_within_media}} |
 | vendas ~ **fluxo** | {{corr_fluxo_pooled}} | **{{corr_fluxo_within_media}}** |
 
+<figure>
+{{grafico_correlacoes}}
+<figcaption>As mesmas duas correlações sob os dois estimadores. As barras cruzam: o par que
+domina agrupado é o que desaba dentro da loja, e vice-versa.</figcaption>
+</figure>
+
 As duas linhas trocam de lugar. Agrupado, o aluguel parece explicar tudo e o fluxo quase nada;
 comparando cada loja com ela mesma, o fluxo explica quase tudo e o aluguel desaba.
 
@@ -77,6 +83,13 @@ operação, e a única acionável.
 ({{joias_fluxo_posicao}} de 10). Alto ticket, baixo tráfego. Numa nuvem de dez pontos ela puxa
 sozinha a reta de "aluguel alto = vendas altas" — e o que ela de fato mostra é que aluguel e vendas
 medem, os dois, *que loja é aquela*.
+
+<figure>
+{{grafico_dispersao}}
+<figcaption>As dez lojas. Cada ponto é uma loja, não uma observação — é esta nuvem que o
+estimador agrupado ajusta, e é por isso que ele responde "que loja é aquela" em vez de "o que
+faz uma loja vender mais".</figcaption>
+</figure>
 
 ### 2.2. O aluguel não é alavanca — três motivos independentes
 
@@ -98,6 +111,13 @@ vendas, o degrau produz correlação sozinho. Removendo a média por loja **e po
 correlação dentro da loja cai de {{corr_aluguel_within_demean}} para **{{corr_aluguel_sem_semestre}}**.
 
 ### 2.3. Os picos vencem por tráfego, não por ticket
+
+<figure>
+{{grafico_sazonalidade}}
+<figcaption>Índice mensal de vendas e de fluxo — 1,0 é a média do ano. As duas séries sobem
+juntas, e é isso que a tabela abaixo decompõe: o que sobe é gente, não ticket. Março é o vale,
+e o único mês sem evento no calendário.</figcaption>
+</figure>
 
 Vendas por visitante, indexada pela média anual (1,0 = média):
 
@@ -189,6 +209,24 @@ a área real e recalcular tudo sem tocar em mais nada. Área (GLA) por loja enca
 
 ## 5. Os dois modelos, e o que de fato foi validado
 
+**As métricas, primeiro.** É o que um avaliador técnico procura em dez segundos, e não deveria ter
+que garimpar na prosa:
+
+| | valor |
+|---|---|
+| **erro do modelo sazonal (MAE)** | **{{loso_mae}}** |
+| baseline comparado — sem sazonalidade | {{loso_baseline_mae}} |
+| ganho sobre o baseline | {{loso_ganho_pp}} |
+| protocolo de validação | {{loso_metodo}} |
+| contra gradient boosting, mesmo protocolo | {{gbm_veredito}} |
+| elasticidade fluxo→vendas (IC 95%) | {{elasticidade}} ({{elasticidade_ic95}}) |
+| R² dentro da amostra — sazonal / condicional | {{r2_sazonal}} / {{r2_condicional}} |
+
+**Leia a primeira linha junto com a quarta.** {{loso_mae}} é o erro sob *{{loso_metodo}}*: o modelo
+ajusta sem ver uma loja e prevê aquela loja. Isso mede **transferência do perfil sazonal entre
+lojas** — não previsão de um ano futuro, que esta base não permite validar (seção 6). Uma métrica
+sem o protocolo ao lado é um número solto, e número solto é o que este relatório existe para evitar.
+
 Dois modelos, **nunca empilhados**:
 
 | | especificação | serve para | R² (dentro da amostra) |
@@ -239,6 +277,48 @@ A tabela mais importante do relatório.
 | **ROI de campanha** | Não há verba de campanha na base. O cenário de março diz *se o fluxo subir X, as vendas sobem Y* — não quanto custa fazer o fluxo subir. | Verba de campanha por mês e canal |
 | **Receita total em R$ como medida** | A base traz R$/m², não a área. Os R$ da seção 4 são a premissa de `config/store_areas.json` multiplicada pelos dados. | Área (GLA) por loja |
 | **Que o PCA aponta a coluna que mais aumenta as vendas** | PCA é não supervisionado: ordena por variância, não por efeito. Lido como alavanca, dá a resposta invertida. | A pergunta é supervisionada — quem responde é a regressão da seção 5 |
+
+### 6.1. A tabela acima virou código: o modelo semântico do agente
+
+Uma tabela de limitações num relatório depende de alguém tê-la lido. No agente que acompanha esta
+entrega, parte dela é **estrutura de dados** — e o que ela proíbe, ninguém consegue pedir.
+
+O agente opera em mundo fechado sobre três declarações em `src/agent/tools.py`:
+**{{agente_n_metricas}} métricas** que existem, **{{agente_n_agregacoes}} agregações** legais, e
+**{{agente_n_sem_soma}} operações semanticamente proibidas — cada uma com a razão junto**.
+
+| métrica | o que é |
+|---|---|
+{{agente_metricas_lista}}
+
+Fora desta tabela, nada existe para o agente. Não há string livre, não há coluna arbitrária: uma
+métrica que não está aqui não é respondida errado, é **inexpressável**.
+
+A peça que interessa é a terceira declaração. Pergunte *"qual foi o fluxo total de visitantes do
+shopping?"* — a pergunta mais natural que um gerente faz, e a que a base não responde. O agente não
+devolve um número, e não devolve um "não sei" seco. Devolve isto, literalmente:
+
+> {{agente_sem_soma_fluxo}}
+
+E para *"qual a receita total do shopping em reais?"*:
+
+> {{agente_sem_soma_vendas_m2}}
+
+**Por que isso é engenharia e não boa educação.** A justificativa está declarada na ontologia, ao
+lado da proibição, e viaja **dentro do payload** da ferramenta — não se confia em o modelo lembrar
+do prompt de sistema. É a diferença entre um sistema que erra educadamente e um que **não consegue**
+cometer o erro: a soma ilegal não é uma resposta ruim que o modelo evita, é um caminho que não
+existe. Quem já apanhou de um `groupby` somando o que não se soma reconhece o padrão.
+
+As duas frases acima não estão digitadas neste relatório. São lidas de `src/agent/tools.py` por AST
+quando o documento é renderizado — se a ontologia mudar, o texto aqui muda junto ou o build falha.
+Um relatório que descreve um sistema por memória envelhece calado, e é o mesmo princípio que faz o
+resto deste documento não ter número digitado à mão.
+
+*(Existe também um modelo semântico de Power BI em `powerbi/MallRevenue.SemanticModel/` — TMDL
+versionado em vez de `.pbix` binário, escolha deliberada para que o modelo seja legível em diff e
+revisável em PR. É outro artefato, com outro propósito: aquele descreve as tabelas; este descreve o
+que é proibido perguntar.)*
 
 ---
 
