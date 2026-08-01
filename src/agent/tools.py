@@ -53,6 +53,25 @@ PREMISSA_MES_EVENTO = (
 LIMITE_EXTRAPOLACAO = 5
 
 
+# Ressalvas endereçadas ao MODELO, não ao leitor. **Lista fechada, e o fechamento é a
+# peça de segurança.**
+#
+# Das três classificações, esta é a única que tira texto da tela sem pôr em outro lugar:
+# `de_sessao` move para o cabeçalho, `resposta` fica junto do número, e `de_instrucao`
+# some. Enquanto ela foi aberta, reclassificar uma ressalva de conteúdo como instrução a
+# apagava da entrega inteira — e o teste que existia para impedir isso passava, porque ele
+# perguntava ao próprio payload se aquilo era instrução. Tautologia: a declaração que
+# removia era a mesma que autorizava a remoção.
+#
+# Uma revisão adversarial provou o furo três vezes, sempre com a suíte verde: a ressalva
+# "o multiplicador vem de UMA observação por mês, não há erro-padrão temporal" sumia de
+# toda superfície visível. Agora acrescentar instrução exige editar esta constante, que é
+# um ato visível em diff — e `_envelope` recusa qualquer string que não esteja aqui.
+RESSALVAS_DE_INSTRUCAO = frozenset({
+    "OBRIGATÓRIO verbalizar as premissas: uma projeção sem elas é enganosa.",
+})
+
+
 # Somar métricas por m² entre lojas não dá receita: falta a área (GLA) de cada loja.
 # Somar fluxo entre lojas conta a mesma pessoa várias vezes.
 _SEM_SOMA = {
@@ -118,7 +137,18 @@ def _envelope(repo: Repositorio, ferramenta: str, argumentos: dict,
         payload["ressalvas"].extend(avisos)
         sessao.extend(avisos)
     payload["ressalvas_de_sessao"] = sessao
-    payload["ressalvas_de_instrucao"] = list(de_instrucao or [])
+    instrucao = list(de_instrucao or [])
+    fora_da_lista = [r for r in instrucao if r not in RESSALVAS_DE_INSTRUCAO]
+    if fora_da_lista:
+        # Erro de programação, e o único que apaga conteúdo da entrega sem deixar rastro.
+        # Estourar aqui é barato; descobrir na banca que uma ressalva sumiu, não.
+        raise ValueError(
+            "ressalva classificada como instrução sem estar em RESSALVAS_DE_INSTRUCAO. "
+            "Instrução é a única classe que some da tela — se isto é conteúdo para o "
+            "leitor, não a classifique; se é ordem para o modelo, declare na constante, "
+            f"onde a mudança aparece em diff. Fora da lista: {fora_da_lista}"
+        )
+    payload["ressalvas_de_instrucao"] = instrucao
     return payload
 
 
