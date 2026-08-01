@@ -31,6 +31,15 @@ from src.pipeline.provenance import read_provenance
 # tolerance = half a unit of the last decimal the contract prints
 CHECKS: list[tuple[str, float | int, float]] = []
 
+# Facts about the SHAPE of the problem, not about the employer's measured values.
+# The synthetic substitute reproduces these by construction, so they gate even
+# when data/processed/ was built from it. Everything else only gates on the
+# employer's data, where the expected score is 36/36.
+ESTRUTURAIS = {
+    "120 linhas", "10 lojas", "12 meses", "0 nulos", "0 duplicatas",
+    "evento ≡ mês: 12 pares",
+}
+
 
 def load() -> pd.DataFrame:
     return pd.read_csv(PROCESSED_DIR / "fato_loja_mes.csv")
@@ -187,12 +196,23 @@ def main() -> int:
             )
         elif origem is not None:
             print("\n  Rodando sobre dado do empregador: registre em docs/CONTRATO-ISSUES.md.")
-        else:
-            print(
-                "\n  Sem data/processed/_fonte.json nao da para dizer se estas divergencias\n"
-                "  sao esperadas. Rode o pipeline para gerar a proveniencia."
-            )
-    return 0
+
+    # The exit code is the gate the Makefile promises ("falha visivel se algo
+    # divergir"). Until this returned 0 unconditionally - 30 [DIVERGE] and no
+    # _fonte.json still exited green, so `make verify` was a printer, not a gate.
+    if origem is None:
+        print(
+            "\n  GATE: sem data/processed/_fonte.json nao da para dizer se divergencias\n"
+            "  sao esperadas. Rode o pipeline para gerar a proveniencia."
+        )
+        return 2
+    if origem["rotulo"] == "sintetico":
+        estruturais = [r for r in fails if r[0] in ESTRUTURAIS]
+        if estruturais:
+            print("\n  GATE: checagem ESTRUTURAL divergiu sobre o sintetico - isso nunca e esperado.")
+            return 1
+        return 0
+    return 1 if fails else 0
 
 
 if __name__ == "__main__":

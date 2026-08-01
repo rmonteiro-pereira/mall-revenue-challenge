@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -20,10 +21,23 @@ import httpx
 
 TIMEOUT = float(os.getenv("LLM_TIMEOUT", "180"))
 
+# Modelo padrão do backend local. A decisão (DECISAO-MODELO-AGENTE.md) fechou:
+# qwen2.5:3b aposentado (3B não tem tool calling confiável — o próprio Qwen3.5-4B
+# cai para 0,503 no BFCL); Qwen3.6 descartado apesar de mais novo (regressões
+# ABERTAS de tool calling, Ollama #16383, cujo modo de falha é a chamada ser
+# descartada em silêncio); Qwen3.7 não tem pesos abertos (ollama.com → 404,
+# HF → 401). O qwen3.5:9b fica: ~6 GB em Q4, roda em CPU, cabe em notebook de
+# 16 GB, BFCL-V4 0,661 vs 0,685 do 27B — 3,5% de tool calling por um terço da
+# memória. O 27B (~19-20 GB com KV) é upgrade oportunista via LLM_MODEL para quem
+# tem 24 GB de VRAM livres, nunca requisito: a VRAM desta máquina oscilou
+# 20,8 → 11,6 → 8,0 GB em meia hora. Com o tool calling por gramática (abaixo),
+# a troca de modelo não afeta a correção — só a fluência.
+MODELO_OLLAMA_PADRAO = "qwen3.5:9b"
+
 PADROES = {
-    "ollama": {"base_url": "http://localhost:11434", "model": "llama3.1:latest"},
+    "ollama": {"base_url": "http://localhost:11434", "model": MODELO_OLLAMA_PADRAO},
     "openai": {"base_url": "https://api.openai.com/v1", "model": "gpt-4o"},
-    "anthropic": {"base_url": "https://api.anthropic.com", "model": "claude-sonnet-5"},
+    "anthropic": {"base_url": "https://api.anthropic.com", "model": "claude-haiku-4-5"},
 }
 CHAVES_CONHECIDAS = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}
 
@@ -62,6 +76,10 @@ class Config:
     api_key: str
     max_tokens: int = 1500
     temperatura: float = 0.0
+    # "gramatica" (padrão): decodificação restrita por JSON schema — o sampler não
+    # consegue produzir uma chamada malformada. "nativo": o tool calling do backend,
+    # mantido como válvula de escape para depurar diferenças de comportamento.
+    tool_calling: str = "gramatica"
 
     @property
     def descricao(self) -> str:
@@ -82,11 +100,15 @@ def ollama_no_ar(base_url: str | None = None, timeout: float = 2.0) -> bool:
 def detectar_config() -> Config:
     """Monta a configuração a partir do ambiente.
 
-    Ordem: LLM_PROVIDER explícito > chave de API presente > Ollama local.
-    O local é o último da fila mas é o que roda de fábrica, porque é o único que não
-    depende de credencial.
+    Ordem: OFL_LLM explícito > LLM_PROVIDER explícito > chave de API presente >
+    Ollama local. O local é o último da fila mas é o que roda de fábrica, porque é
+    o único que não depende de credencial.
+
+    OFL_LLM é o switch de backend da entrega: `ollama` (padrão) ou `anthropic`
+    (Claude Haiku 4.5). O caminho anthropic sem chave levanta SemCredencial com
+    mensagem clara — no modo auto o agente degrada para offline, nunca estoura.
     """
-    provedor = (os.getenv("LLM_PROVIDER") or "auto").strip().lower()
+    provedor = (os.getenv("OFL_LLM") or os.getenv("LLM_PROVIDER") or "auto").strip().lower()
     chave = (os.getenv("LLM_API_KEY") or "").strip()
 
     if provedor == "auto":
@@ -106,7 +128,7 @@ def detectar_config() -> Config:
             raise SemCredencial(
                 "Ollama não respondeu em "
                 f"{os.getenv('LLM_BASE_URL') or PADROES['ollama']['base_url']}. "
-                "Suba com `ollama serve` (e `ollama pull llama3.1`), ou use o modo "
+                "Suba com `ollama serve` (e `ollama pull qwen3.5:9b`), ou use o modo "
                 "offline (`--offline`), que chama as ferramentas direto sem LLM."
             )
         chave = "nao-usada"
@@ -115,7 +137,8 @@ def detectar_config() -> Config:
         if not chave:
             raise SemCredencial(
                 f"Provedor '{provedor}' selecionado mas sem chave. Defina LLM_API_KEY ou "
-                f"{CHAVES_CONHECIDAS.get(provedor, 'a variável do provedor')}."
+                f"{CHAVES_CONHECIDAS.get(provedor, 'a variável do provedor')}. Sem chave, "
+                "o agente segue no modo offline (ferramentas determinísticas, sem LLM)."
             )
 
     return Config(
@@ -126,7 +149,100 @@ def detectar_config() -> Config:
         api_key=chave,
         max_tokens=int(os.getenv("LLM_MAX_TOKENS", "1500")),
         temperatura=float(os.getenv("LLM_TEMPERATURA", "0")),
+        tool_calling=(os.getenv("OFL_TOOL_CALLING", "gramatica").strip().lower()
+                      or "gramatica"),
     )
+
+
+# ------------------------------------------------------------------------- #
+# Tool calling por decodificação restrita.
+#
+# Em vez de confiar no parser de tool calling do backend — cujo modo de falha
+# conhecido (Qwen3.6, Ollama #16383) é descartar a chamada em silêncio quando o
+# modelo emite XML malformado — o modelo é obrigado, POR GRAMÁTICA no sampler, a
+# produzir um único objeto JSON que casa com o esquema abaixo. Um output
+# sintaticamente inválido é impossível de amostrar; não é validação posterior.
+#
+# O que a gramática NÃO resolve: ela garante a FORMA, não a ESCOLHA. O modelo
+# ainda pode chamar a ferramenta errada ou passar argumentos semanticamente
+# ruins — é por isso que o score de tool calling continua importando na escolha
+# do modelo, e por isso as outras duas camadas (ferramentas determinísticas e
+# guardrail de proveniência) existem.
+# ------------------------------------------------------------------------- #
+def esquema_de_decisao(ferramentas: list[dict]) -> dict:
+    """JSON schema da decisão do modelo: chamar UMA ferramenta, ou responder."""
+    responder = {
+        "type": "object",
+        "properties": {
+            "acao": {"const": "responder"},
+            "resposta": {"type": "string"},
+        },
+        "required": ["acao", "resposta"],
+        "additionalProperties": False,
+    }
+    if not ferramentas:
+        return responder
+    ramos = [
+        {
+            "type": "object",
+            "properties": {
+                "acao": {"const": "chamar_ferramenta"},
+                "ferramenta": {"const": f["name"]},
+                "argumentos": f["parameters"],
+            },
+            "required": ["acao", "ferramenta", "argumentos"],
+            "additionalProperties": False,
+        }
+        for f in ferramentas
+    ]
+    return {"oneOf": ramos + [responder]}
+
+
+def protocolo_de_decisao(ferramentas: list[dict]) -> str:
+    """Instrução de sistema que descreve o protocolo que a gramática impõe."""
+    linhas = [
+        "PROTOCOLO DE RESPOSTA: responda SEMPRE com um único objeto JSON, em um "
+        "destes dois formatos:",
+        '1) chamar uma ferramenta: {"acao": "chamar_ferramenta", "ferramenta": '
+        '"<nome>", "argumentos": {...}}',
+        '2) resposta final ao usuário: {"acao": "responder", "resposta": "<texto>"}',
+        "Chame UMA ferramenta por vez; o resultado volta na mensagem seguinte como "
+        "'RESULTADO da ferramenta <nome>: ...'. Quando tiver o que precisa, use "
+        '"responder". Ferramentas disponíveis:',
+    ]
+    for f in ferramentas:
+        linhas.append(f"- {f['name']}: {f['description']}")
+        linhas.append(f"  parâmetros (JSON schema): "
+                      f"{json.dumps(f['parameters'], ensure_ascii=False)}")
+    return "\n".join(linhas)
+
+
+# Restrições que o strict tool use do Claude não aceita dentro do input_schema.
+_SEM_SUPORTE_ESTRITO = {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
+                        "multipleOf", "minLength", "maxLength"}
+
+
+def esquema_estrito(schema: dict) -> dict:
+    """Prepara um schema para `strict: true` no /v1/messages.
+
+    O strict tool use garante que `tool_use.input` valida exatamente contra o
+    schema — a mesma família de garantia da gramática no Ollama. Exige
+    `additionalProperties: false` em todo objeto e não aceita restrições
+    numéricas/de comprimento; estas são removidas (as ferramentas determinísticas
+    re-validam de qualquer forma e devolvem erro corrigível).
+    """
+    def limpar(n):
+        if isinstance(n, dict):
+            saida = {k: limpar(v) for k, v in n.items() if k not in _SEM_SUPORTE_ESTRITO}
+            if saida.get("type") == "object":
+                saida["additionalProperties"] = False
+                saida.setdefault("required", [])
+            return saida
+        if isinstance(n, list):
+            return [limpar(x) for x in n]
+        return n
+
+    return limpar(schema)
 
 
 class ClienteLLM:
@@ -145,12 +261,83 @@ class ClienteLLM:
         if self.config.provedor == "anthropic":
             return self._anthropic(mensagens, ferramentas)
         if self.config.provedor == "ollama":
-            return self._ollama(mensagens, ferramentas)
+            if self.config.tool_calling == "nativo":
+                return self._ollama(mensagens, ferramentas)
+            return self._ollama_gramatica(mensagens, ferramentas)
         return self._openai(mensagens, ferramentas)
 
     # ------------------------------------------------------------------ #
+    def _ollama_gramatica(self, mensagens: list[dict],
+                          ferramentas: list[dict]) -> RespostaLLM:
+        """Tool calling por gramática no Ollama: `format` = JSON schema no /api/chat.
+
+        O Ollama converte o schema em gramática (GBNF no llama.cpp) e restringe o
+        sampler — a resposta é sempre um objeto que casa com esquema_de_decisao().
+        Nenhum parser de <tool_call> envolvido, então o modo de falha 'chamada
+        descartada em silêncio' não existe neste caminho. Funciona inclusive com
+        modelos sem suporte nativo a ferramentas.
+        """
+        msgs: list[dict] = []
+        for m in mensagens:
+            if m["role"] == "assistant" and m.get("tool_calls"):
+                decisoes = [
+                    json.dumps({"acao": "chamar_ferramenta", "ferramenta": c.nome,
+                                "argumentos": c.argumentos}, ensure_ascii=False)
+                    for c in m["tool_calls"]
+                ]
+                msgs.append({"role": "assistant", "content": "\n".join(decisoes)})
+            elif m["role"] == "tool":
+                msgs.append({
+                    "role": "user",
+                    "content": (f"RESULTADO da ferramenta {m.get('name', '')}: "
+                                f"{m['content']}"),
+                })
+            else:
+                msgs.append({"role": m["role"], "content": m.get("content", "")})
+
+        if ferramentas:
+            # O protocolo entra depois do último system inicial, antes da conversa.
+            pos = 0
+            while pos < len(msgs) and msgs[pos]["role"] == "system":
+                pos += 1
+            msgs.insert(pos, {"role": "system",
+                              "content": protocolo_de_decisao(ferramentas)})
+
+        corpo = {
+            "model": self.config.modelo,
+            "messages": msgs,
+            "stream": False,
+            "format": esquema_de_decisao(ferramentas),
+            "options": {"temperature": self.config.temperatura,
+                        "num_predict": self.config.max_tokens},
+        }
+        dados = self._post(f"{self.config.base_url}/api/chat",
+                           {"Content-Type": "application/json"}, corpo)
+        conteudo = (dados.get("message", {}) or {}).get("content") or ""
+        try:
+            decisao = json.loads(conteudo)
+        except json.JSONDecodeError:
+            # Só alcançável se o backend ignorar `format`; degrada para texto.
+            return RespostaLLM(conteudo, [], dados)
+        if isinstance(decisao, dict) and decisao.get("acao") == "chamar_ferramenta":
+            args = decisao.get("argumentos")
+            chamada = ChamadaFerramenta(
+                f"gram_{uuid.uuid4().hex[:8]}",
+                str(decisao.get("ferramenta") or ""),
+                args if isinstance(args, dict) else {},
+            )
+            return RespostaLLM("", [chamada], dados)
+        if isinstance(decisao, dict):
+            return RespostaLLM(str(decisao.get("resposta") or ""), [], dados)
+        return RespostaLLM(conteudo, [], dados)
+
+    # ------------------------------------------------------------------ #
     def _ollama(self, mensagens: list[dict], ferramentas: list[dict]) -> RespostaLLM:
-        """Dialeto nativo do Ollama (`/api/chat`).
+        """Dialeto nativo do Ollama (`/api/chat`) — válvula de escape.
+
+        Caminho legado, acionado só com OFL_TOOL_CALLING=nativo: depende do parser
+        de tool calling do backend, exatamente o que a gramática elimina. Mantido
+        para depurar diferenças de comportamento entre os dois caminhos.
 
         Difere do OpenAI em três pontos que quebram silenciosamente se ignorados:
           * `tool_calls` não têm `id` — o laço do agente precisa de um, então geramos;
@@ -286,8 +473,13 @@ class ClienteLLM:
             "temperature": self.config.temperatura,
         }
         if ferramentas:
+            # strict: true — o servidor garante que tool_use.input valida exatamente
+            # contra o schema. É o equivalente, no /v1/messages, da gramática que o
+            # caminho Ollama impõe no sampler.
             corpo["tools"] = [{"name": f["name"], "description": f["description"],
-                               "input_schema": f["parameters"]} for f in ferramentas]
+                               "strict": True,
+                               "input_schema": esquema_estrito(f["parameters"])}
+                              for f in ferramentas]
 
         dados = self._post(f"{self.config.base_url}/v1/messages",
                            {"x-api-key": self.config.api_key,
