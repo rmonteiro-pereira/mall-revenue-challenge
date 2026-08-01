@@ -138,12 +138,24 @@ jobs:
 
           # O ponto que motivou o _fonte.json: sem isto, um número lido no
           # relatório não diz de qual das duas bases ele veio.
+          #
+          # Os JSON do benchmark do roster nao saem do pipeline: eles medem o LLM sobre a
+          # fixture do agente (src/agent/fixtures/), que nao e nem a base do empregador nem
+          # data/synthetic/. A obrigacao de declarar a origem e a mesma; o rotulo legitimo
+          # e que e outro. O esperado e fixado POR ARQUIVO de proposito - aceitar "qualquer
+          # rotulo conhecido" deixaria um report do pipeline passar mal rotulado, e ai o
+          # gate teria parado de morder.
+          esperado_por_arquivo = {
+              "reports/benchmark-roster.json": "fixture-agente",
+              "reports/benchmark-teto-saida.json": "fixture-agente",
+          }
           faltando = []
           for p in sorted(glob.glob("reports/*.json")):
               bloco = json.load(open(p, encoding="utf-8")).get("fonte_dos_dados")
-              if not isinstance(bloco, dict) or bloco.get("rotulo") != fonte["rotulo"] \
+              esperado = esperado_por_arquivo.get(p.replace("\\", "/"), fonte["rotulo"])
+              if not isinstance(bloco, dict) or bloco.get("rotulo") != esperado \
                  or not bloco.get("origem"):
-                  faltando.append(p)
+                  faltando.append(f"{p} (esperado rotulo={esperado!r})")
           if faltando:
               sys.exit(f"reports sem procedência propagada: {faltando}")
           print(f"ok  {len(glob.glob('reports/*.json'))} reports com rotulo e origem")

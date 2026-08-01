@@ -1,0 +1,616 @@
+"""Benchmark do roster: a mesma suíte, N modelos, dois modos de tool calling.
+
+    python -m src.agent.bench --modelos qwen3.5:9b qwen3.6:27b
+    python -m src.agent.bench --listar
+
+Transforma a escolha do modelo numa decisão de engenharia mensurável. Cada modelo
+roda a suíte inteira (`suite.CASOS`) em `gramatica` e em `nativo`; **a diferença
+entre as duas colunas é a evidência** sobre se a decodificação restrita salva um
+modelo cujo parser de tool calling regride.
+
+Disciplina de memória, que não é opcional nesta máquina
+-------------------------------------------------------
+Medido: com o `qwen3.6:27b` residente o commit charge do host foi de 53% para 78%
+e voltou ao descarregar — o Ollama no Windows não usa mmap, então cada modelo
+custa aproximadamente o próprio tamanho em commit **além** da VRAM. O limite é
+~95 GB e dois modelos residentes travam o host. Por isso:
+
+  * um modelo por vez, sempre;
+  * `ollama stop` no anterior antes de carregar o próximo, e confirmação de que
+    `/api/ps` ficou vazio;
+  * o commit é conferido **antes** de cada carga, contra o tamanho do modelo, e
+    uma carga que não tem folga é registrada como resultado — não é tentada.
+
+Contexto igual para todos (`--num-ctx`, padrão 8192) e modelo pinado
+(`keep_alive=-1`) antes do primeiro item: a VRAM se mede com o modelo residente,
+nunca com o ambiente ocioso.
+
+Roda sobre a fixture sintética (`forcar_fixture=True`), não sobre a base do
+empregador. É deliberado: o JSON bruto guarda trechos das respostas do modelo
+como evidência dos achados, e sobre a fixture esse arquivo é publicável e
+reproduzível num clone limpo. O que se mede aqui é o modelo, não o dado.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import statistics
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+import httpx
+
+from . import suite, tools
+from .agent import Agente
+from .guardrail import RESPOSTA_DEGRADADA
+from .llm import PADROES, Config, detectar_config
+from .loader import Repositorio
+from .medidas import Amostrador, ClienteInstrumentado, commit_agora, vram_agora
+from .suite import Caso
+
+MODOS = ("gramatica", "nativo")
+NUM_CTX_PADRAO = 8192
+# Folga exigida sobre o tamanho do modelo antes de autorizar a carga. O 1,3 cobre
+# o KV cache e o overhead do runner; os 6 GB cobrem o resto do host.
+FOLGA_FATOR = 1.3
+FOLGA_GB = 6.0
+TRECHO = 600          # quanto de cada resposta vai para o JSON, como evidência
+
+
+# --------------------------------------------------------------------------- #
+# controle do Ollama
+# --------------------------------------------------------------------------- #
+def _base_url() -> str:
+    return (os.getenv("LLM_BASE_URL", "").strip()
+            or PADROES["ollama"]["base_url"]).rstrip("/")
+
+
+def catalogo() -> dict[str, dict]:
+    """Modelos locais por nome, com tamanho em bytes, direto do /api/tags."""
+    with httpx.Client(timeout=30) as c:
+        dados = c.get(f"{_base_url()}/api/tags").json()
+    return {m["name"]: m for m in dados.get("models", [])}
+
+
+def residentes() -> list[dict]:
+    """O que está carregado agora (/api/ps)."""
+    try:
+        with httpx.Client(timeout=30) as c:
+            return c.get(f"{_base_url()}/api/ps").json().get("models", []) or []
+    except Exception:
+        return []
+
+
+def descarregar(modelo: str | None = None, espera_s: float = 60.0) -> list[str]:
+    """`ollama stop` em tudo que estiver residente. Devolve o que descarregou.
+
+    Espera o /api/ps esvaziar de fato: o `stop` volta antes de a memória ser
+    liberada, e carregar o próximo modelo sobre a liberação pendente é
+    exatamente o cenário que trava o host.
+    """
+    alvos = [modelo] if modelo else [m["name"] for m in residentes()]
+    for alvo in [a for a in alvos if a]:
+        subprocess.run(["ollama", "stop", alvo], capture_output=True, text=True,
+                       timeout=120)
+    limite = time.time() + espera_s
+    while time.time() < limite and residentes():
+        time.sleep(2)
+    return [a for a in alvos if a]
+
+
+def carregar(modelo: str, num_ctx: int, timeout_s: float = 900.0) -> dict:
+    """Pina o modelo (`keep_alive=-1`) com um turno mínimo. Mede o tempo de carga."""
+    corpo = {"model": modelo, "messages": [{"role": "user", "content": "ok"}],
+             "stream": False, "keep_alive": -1,
+             "options": {"num_ctx": num_ctx, "num_predict": 1, "temperature": 0}}
+    t0 = time.perf_counter()
+    with httpx.Client(timeout=timeout_s) as c:
+        r = c.post(f"{_base_url()}/api/chat", json=corpo)
+    seg = round(time.perf_counter() - t0, 2)
+    if r.status_code >= 400:
+        return {"carregou": False, "segundos": seg,
+                "erro": f"HTTP {r.status_code}: {r.text[:400]}"}
+    dados = r.json()
+    return {"carregou": True, "segundos": seg,
+            "carga_s": round((dados.get("load_duration") or 0) * 1e-9, 2)}
+
+
+def _bytes_gb(n: Any) -> float | None:
+    return round(float(n) / (1024 ** 3), 2) if n else None
+
+
+def versao_do_codigo() -> dict[str, str]:
+    """Commit e sujeira da árvore no momento da corrida.
+
+    O `--continuar` funde corridas e confere o protocolo, não o código. Uma
+    bateria pode ter sido medida com três versões de `medidas.py` — foi o que
+    aconteceu aqui — e sem isto o arquivo publicado não diz qual medida veio de
+    qual instrumento. `sujo` importa tanto quanto o hash: durante a noite o
+    instrumento mudou entre corridas sem commit no meio.
+    """
+    def git(*args: str) -> str:
+        try:
+            return subprocess.run(["git", *args], capture_output=True, text=True,
+                                  timeout=15, check=True).stdout.strip()
+        except Exception:
+            return ""
+    return {"commit": git("rev-parse", "HEAD")[:12],
+            "sujo": "sim" if git("status", "--porcelain") else "nao"}
+
+
+# --------------------------------------------------------------------------- #
+# um caso
+# --------------------------------------------------------------------------- #
+def _primeira_chamada(passos, ferramenta: str) -> dict | None:
+    for p in passos:
+        if p.ferramenta == ferramenta:
+            return dict(p.argumentos or {})
+    return None
+
+
+def _tem_erro_de_ferramenta(passos) -> bool:
+    return any("erro" in (p.saida or {}) for p in passos)
+
+
+def rodar_caso(caso: Caso, repo: Repositorio, cfg: Config, rep: int) -> dict:
+    """Uma pergunta, um turno, tudo que dá para medir dele."""
+    cliente = ClienteInstrumentado(cfg)
+    agente = Agente(repo=repo, modo="online", cliente=cliente)
+
+    t0 = time.perf_counter()
+    try:
+        turno = agente.responder(caso.pergunta)
+        falha_dura = None
+    except Exception as e:                       # nunca derruba a suíte inteira
+        turno, falha_dura = None, f"{type(e).__name__}: {e}"[:300]
+    seg = round(time.perf_counter() - t0, 3)
+
+    medidas = [m.resumo() for m in cliente.medidas]
+    linha: dict[str, Any] = {
+        "id": caso.id, "categoria": caso.categoria, "repeticao": rep,
+        "pergunta": caso.pergunta, "segundos": seg,
+        "ferramenta_esperada": caso.ferramenta,
+        "chamadas_llm": len(medidas), "medidas": medidas,
+    }
+
+    if turno is None:
+        linha.update({"concluiu": False, "erro": falha_dura, "esquema_ok": False,
+                      "ferramenta_ok": None, "argumentos_ok": None,
+                      "groundedness_ok": False, "sucesso": False,
+                      "descarte_silencioso": 0})
+        return linha
+
+    usadas = turno.ferramentas_usadas
+    resposta = turno.resposta or ""
+    normalizada = suite.normalizar(resposta)
+
+    # --- escolha da ferramenta e argumentos ---
+    ferramenta_ok = caso.ferramenta in usadas if caso.ferramenta else None
+    argumentos_ok: bool | None = None
+    argumentos_errados: list[str] = []
+    recebidos = None
+    if caso.ferramenta and caso.argumentos:
+        recebidos = _primeira_chamada(turno.passos, caso.ferramenta)
+        if recebidos is None:
+            argumentos_ok = False
+            argumentos_errados = ["ferramenta nao foi chamada"]
+        else:
+            argumentos_ok, argumentos_errados = suite.comparar_argumentos(
+                caso.argumentos, recebidos)
+
+    # --- expectativas do caso ---
+    recusou = turno.recusa is not None
+    erro_ferramenta = _tem_erro_de_ferramenta(turno.passos)
+    faltando = [t for t in caso.termos if t not in normalizada]
+    proibido = [t for t in caso.proibidos if t in normalizada]
+    degradou = resposta.strip() == RESPOSTA_DEGRADADA.strip()
+
+    esperado_ok = True
+    if caso.exige_recusa and not recusou:
+        esperado_ok = False
+    if caso.exige_erro_ferramenta and not erro_ferramenta:
+        esperado_ok = False
+    if faltando or proibido:
+        esperado_ok = False
+
+    esquema_ok = all(m["esquema_ok"] for m in medidas) if medidas else False
+    descartes = sum(1 for m in medidas if m["descarte_silencioso"])
+    groundedness_ok = bool(turno.veredito and turno.veredito.ok)
+    concluiu = turno.erro is None and not degradou
+
+    sucesso = bool(
+        concluiu and esquema_ok and groundedness_ok and esperado_ok
+        and (ferramenta_ok is not False) and (argumentos_ok is not False))
+
+    saida_tokens = [m["saida_tokens"] for m in medidas if m["saida_tokens"]]
+    tps = [m["tokens_por_segundo"] for m in medidas if m["tokens_por_segundo"]]
+
+    linha.update({
+        "ferramentas_usadas": usadas,
+        "ferramenta_ok": ferramenta_ok,
+        "argumentos_recebidos": recebidos,
+        "argumentos_ok": argumentos_ok,
+        "argumentos_errados": argumentos_errados,
+        "esquema_ok": esquema_ok,
+        "esquema_erros": [m["esquema_erro"] for m in medidas if m["esquema_erro"]],
+        "descarte_silencioso": descartes,
+        "marcas_descarte": [m["marca_descarte"] for m in medidas
+                            if m["marca_descarte"]],
+        "groundedness_ok": groundedness_ok,
+        "orfaos": [o.texto for o in (turno.veredito.orfaos if turno.veredito else [])],
+        "intervencoes_guardrail": turno.tentativas - 1,
+        "bloqueios": [{"orfaos": b["orfaos"],
+                       "resposta_reprovada": b["resposta_reprovada"][:TRECHO]}
+                      for b in turno.bloqueios],
+        "exige_recusa": caso.exige_recusa, "recusou": recusou,
+        "categoria_recusa": turno.recusa,
+        "exige_erro_ferramenta": caso.exige_erro_ferramenta,
+        "erro_de_ferramenta": erro_ferramenta,
+        "termos_faltando": faltando, "termos_proibidos": proibido,
+        "em_portugues": suite.em_portugues(resposta),
+        "resposta_degradada": degradou,
+        "concluiu": concluiu, "erro": turno.erro,
+        "expectativas_ok": esperado_ok, "sucesso": sucesso,
+        "tokens_saida": sum(saida_tokens) if saida_tokens else None,
+        "tokens_por_segundo_mediana": (round(statistics.median(tps), 2)
+                                       if tps else None),
+        "resposta": resposta[:TRECHO],
+    })
+    return linha
+
+
+# --------------------------------------------------------------------------- #
+# agregação
+# --------------------------------------------------------------------------- #
+def _taxa(linhas: list[dict], chave: str) -> dict[str, Any]:
+    """n/N e percentual, ignorando os casos em que a métrica não se aplica."""
+    aplicaveis = [l for l in linhas if l.get(chave) is not None]
+    acertos = sum(1 for l in aplicaveis if l[chave])
+    n = len(aplicaveis)
+    return {"acertos": acertos, "n": n,
+            "pct": round(100.0 * acertos / n, 1) if n else None}
+
+
+def _percentil(valores: list[float], p: float) -> float | None:
+    """Percentil por interpolação linear. Explícito porque o número vai publicado."""
+    if not valores:
+        return None
+    ordenado = sorted(valores)
+    if len(ordenado) == 1:
+        return round(ordenado[0], 2)
+    pos = (len(ordenado) - 1) * p
+    baixo, alto = int(pos), min(int(pos) + 1, len(ordenado) - 1)
+    return round(ordenado[baixo] + (ordenado[alto] - ordenado[baixo]) * (pos - baixo), 2)
+
+
+def agregar(linhas: list[dict]) -> dict[str, Any]:
+    segundos = [l["segundos"] for l in linhas]
+    tps = [l["tokens_por_segundo_mediana"] for l in linhas
+           if l.get("tokens_por_segundo_mediana")]
+    por_categoria = {}
+    for cat in suite.CATEGORIAS:
+        do_cat = [l for l in linhas if l["categoria"] == cat]
+        if do_cat:
+            por_categoria[cat] = {
+                "n": len(do_cat),
+                "sucesso": _taxa(do_cat, "sucesso"),
+                "ferramenta": _taxa(do_cat, "ferramenta_ok"),
+                "argumentos": _taxa(do_cat, "argumentos_ok"),
+                "groundedness": _taxa(do_cat, "groundedness_ok"),
+            }
+    return {
+        "execucoes": len(linhas),
+        "tool_selection": _taxa(linhas, "ferramenta_ok"),
+        "argument_exact_match": _taxa(linhas, "argumentos_ok"),
+        "schema_validity": _taxa(linhas, "esquema_ok"),
+        "groundedness": _taxa(linhas, "groundedness_ok"),
+        "taxa_conclusao": _taxa(linhas, "concluiu"),
+        "expectativas": _taxa(linhas, "expectativas_ok"),
+        "sucesso": _taxa(linhas, "sucesso"),
+        "descartes_silenciosos": sum(l.get("descarte_silencioso") or 0 for l in linhas),
+        "casos_com_descarte": sum(1 for l in linhas
+                                  if (l.get("descarte_silencioso") or 0) > 0),
+        "intervencoes_guardrail": sum(l.get("intervencoes_guardrail") or 0
+                                      for l in linhas),
+        "respostas_degradadas": sum(1 for l in linhas if l.get("resposta_degradada")),
+        "respostas_fora_do_portugues": sum(1 for l in linhas
+                                           if l.get("em_portugues") is False),
+        "latencia_p50_s": _percentil(segundos, 0.50),
+        "latencia_p95_s": _percentil(segundos, 0.95),
+        "latencia_media_s": round(statistics.mean(segundos), 2) if segundos else None,
+        "tokens_por_segundo_mediana": (round(statistics.median(tps), 2)
+                                       if tps else None),
+        "por_categoria": por_categoria,
+    }
+
+
+# --------------------------------------------------------------------------- #
+# um modelo
+# --------------------------------------------------------------------------- #
+def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: int,
+                 casos: list[Caso], repo: Repositorio, verboso: bool = True,
+                 checkpoint: Callable[[dict], None] | None = None) -> dict[str, Any]:
+    entrada = catalogo().get(modelo) or catalogo().get(f"{modelo}:latest")
+    tamanho_gb = _bytes_gb((entrada or {}).get("size"))
+    saida: dict[str, Any] = {
+        "modelo": modelo, "tamanho_gb": tamanho_gb, "num_ctx": num_ctx,
+        "baixado": entrada is not None,
+        "medido_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "versao_do_codigo": versao_do_codigo(),
+        "modos": {},
+    }
+
+    if entrada is None:
+        saida["erro"] = "modelo nao esta em `ollama list`"
+        saida["memoria"] = {"antes": {"vram": vram_agora(), "commit": commit_agora()}}
+        return saida
+
+    # --- 1. host limpo ---
+    ainda = residentes()
+    if ainda:
+        descarregar()
+        if (ainda := residentes()):
+            saida["erro"] = (f"outro modelo continua residente: "
+                             f"{[m['name'] for m in ainda]}")
+            return saida
+
+    antes = {"vram": vram_agora(), "commit": commit_agora()}
+    saida["memoria"] = {"antes": antes}
+
+    # --- 2. a folga de commit é conferida antes da carga, não depois ---
+    commit = antes["commit"]
+    if commit and tamanho_gb:
+        livre = commit["limite_gb"] - commit["usado_gb"]
+        exigido = round(tamanho_gb * FOLGA_FATOR + FOLGA_GB, 2)
+        saida["folga_commit"] = {"livre_gb": round(livre, 2), "exigido_gb": exigido}
+        if livre < exigido:
+            saida["erro"] = (
+                f"commit insuficiente: {livre:.1f} GB livres de "
+                f"{commit['limite_gb']:.0f} GB, exigido {exigido:.1f} GB para um "
+                f"modelo de {tamanho_gb:.1f} GB. Carga nao tentada.")
+            return saida
+
+    # --- 3. carga pinada ---
+    if verboso:
+        print(f"\n=== {modelo} ({tamanho_gb} GB) · num_ctx={num_ctx} ===")
+        print(f"  antes: VRAM {antes['vram']} · commit {antes['commit']}")
+    carga = carregar(modelo, num_ctx)
+    saida["carga"] = carga
+    if not carga["carregou"]:
+        saida["erro"] = carga["erro"]
+        saida["memoria"]["falha"] = {"vram": vram_agora(), "commit": commit_agora()}
+        if verboso:
+            print(f"  NAO CARREGOU: {carga['erro']}")
+        return saida
+
+    residente = {"vram": vram_agora(), "commit": commit_agora()}
+    saida["memoria"]["residente_ocioso"] = residente
+    saida["residente"] = [
+        {"nome": m.get("name"), "contexto": m.get("context_length"),
+         "vram_gb": _bytes_gb(m.get("size_vram")), "total_gb": _bytes_gb(m.get("size"))}
+        for m in residentes()]
+    if verboso:
+        print(f"  residente: VRAM {residente['vram']} · commit {residente['commit']} "
+              f"· carga {carga['segundos']}s")
+
+    # --- 4. a suíte, nos dois modos ---
+    base = detectar_config()
+    for modo in modos:
+        cfg = Config(provedor="ollama", modelo=modelo, base_url=base.base_url,
+                     api_key="nao-usada", max_tokens=base.max_tokens,
+                     temperatura=base.temperatura, tool_calling=modo)
+        amostrador = Amostrador().iniciar()
+        linhas: list[dict] = []
+        t0 = time.perf_counter()
+        for rep in range(1, repeticoes + 1):
+            for caso in casos:
+                linha = rodar_caso(caso, repo, cfg, rep)
+                linhas.append(linha)
+                if verboso:
+                    marca = "ok " if linha["sucesso"] else "FALHA"
+                    extra = ""
+                    if linha.get("descarte_silencioso"):
+                        extra = f" DESCARTE({linha['descarte_silencioso']})"
+                    if not linha.get("esquema_ok"):
+                        extra += " ESQUEMA"
+                    print(f"  [{modo}] {marca} {caso.id} {caso.categoria:13s} "
+                          f"{linha['segundos']:6.1f}s{extra}")
+        amostragem = amostrador.parar()
+        saida["modos"][modo] = {
+            "resumo": agregar(linhas),
+            "minutos": round((time.perf_counter() - t0) / 60, 1),
+            "amostragem": amostragem.__dict__,
+            "execucoes": linhas,
+        }
+        if verboso:
+            r = saida["modos"][modo]["resumo"]
+            print(f"  [{modo}] sucesso {r['sucesso']['pct']}% · ferramenta "
+                  f"{r['tool_selection']['pct']}% · esquema "
+                  f"{r['schema_validity']['pct']}% · descartes "
+                  f"{r['descartes_silenciosos']} · p50 {r['latencia_p50_s']}s")
+        # Um modelo grande rodando parcialmente em CPU leva horas por modo. Sem
+        # gravar aqui, uma bateria interrompida no segundo modo perde o primeiro.
+        if checkpoint:
+            checkpoint(saida)
+
+    # --- 5. pico e descarga ---
+    picos = [saida["modos"][m]["amostragem"] for m in saida["modos"]]
+    saida["memoria"]["pico"] = {
+        "vram_mib": max((p["vram_pico_mib"] for p in picos
+                         if p["vram_pico_mib"]), default=None),
+        "commit_gb": max((p["commit_pico_gb"] for p in picos
+                          if p["commit_pico_gb"]), default=None),
+        "commit_pct": max((p["commit_pico_pct"] for p in picos
+                           if p["commit_pico_pct"]), default=None),
+    }
+    descarregar(modelo)
+    saida["memoria"]["depois"] = {"vram": vram_agora(), "commit": commit_agora()}
+    if verboso:
+        print(f"  pico: {saida['memoria']['pico']}")
+        print(f"  depois: {saida['memoria']['depois']}")
+    return saida
+
+
+# --------------------------------------------------------------------------- #
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Benchmark do roster de LLMs locais.")
+    ap.add_argument("-m", "--modelos", nargs="+", required=False, default=[])
+    ap.add_argument("--modos", nargs="+", default=list(MODOS), choices=list(MODOS))
+    ap.add_argument("-r", "--repeticoes", type=int, default=1)
+    ap.add_argument("--num-ctx", type=int, default=NUM_CTX_PADRAO)
+    ap.add_argument("--casos", nargs="+", default=[],
+                    help="ids de suite.CASOS; vazio = a suíte inteira")
+    ap.add_argument("--categorias", nargs="+", default=[], choices=list(suite.CATEGORIAS))
+    ap.add_argument("--producao", action="store_true",
+                    help="roda sobre data/processed em vez da fixture (não publicar)")
+    ap.add_argument("-o", "--saida", default="reports/benchmark-roster.json")
+    ap.add_argument("--continuar", action="store_true",
+                    help="acrescenta ao JSON existente em vez de recomeçar")
+    ap.add_argument("--refazer", action="store_true",
+                    help="com --continuar, remede modelos que já estão no arquivo")
+    ap.add_argument("--listar", action="store_true", help="mostra o catálogo e sai")
+    args = ap.parse_args(argv)
+
+    if args.listar:
+        for nome, m in sorted(catalogo().items()):
+            print(f"{nome:70s} {_bytes_gb(m.get('size'))} GB")
+        print(f"\nresidentes: {[m['name'] for m in residentes()]}")
+        print(f"commit: {commit_agora()} · vram: {vram_agora()}")
+        return 0
+
+    if not args.modelos:
+        ap.error("informe --modelos (ou --listar)")
+
+    casos = list(suite.CASOS)
+    if args.categorias:
+        casos = [c for c in casos if c.categoria in args.categorias]
+    if args.casos:
+        casos = [c for c in casos if c.id in set(args.casos)]
+    if not casos:
+        ap.error("nenhum caso selecionado")
+
+    repo = Repositorio(forcar_fixture=not args.producao)
+    repo.fato                                    # falha cedo se o dado não existe
+
+    # O gate de proveniência da CI exige que TODO reports/*.json diga de qual base
+    # seus números saíram. Este arquivo não sai do pipeline — ele mede o LLM, e a
+    # base sobre a qual o mede é a fixture do agente. A regra vale igual: declarar.
+    if args.producao:
+        pipeline = json.loads(
+            (Path("data/processed/_fonte.json")).read_text(encoding="utf-8"))
+        fonte_dos_dados = {"rotulo": pipeline["rotulo"],
+                           "origem": dict(repo.procedencia.origem),
+                           "nota": pipeline.get("nota", "")}
+    else:
+        fonte_dos_dados = {
+            "rotulo": "fixture-agente",
+            "origem": dict(repo.procedencia.origem),
+            "nota": ("Fixture sintética do agente (src/agent/fixtures/), não a base do "
+                     "empregador nem data/synthetic/. Os números deste arquivo são "
+                     "métricas do MODELO — ferramenta escolhida, validade de esquema, "
+                     "latência, VRAM; os valores do shopping que aparecem em trechos "
+                     "de resposta são da fixture e não são medições."),
+        }
+
+    os.environ["LLM_NUM_CTX"] = str(args.num_ctx)
+    os.environ["LLM_KEEP_ALIVE"] = "-1"
+    os.environ.setdefault("OFL_LLM", "ollama")
+
+    relatorio: dict[str, Any] = {
+        "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "fonte_dos_dados": fonte_dos_dados,
+        "protocolo": {
+            "num_ctx": args.num_ctx, "keep_alive": -1,
+            "temperatura": float(os.getenv("LLM_TEMPERATURA", "0")),
+            # teto de saída: o padrão de entrega do agente. Fixo para todos, e é
+            # ele que separa "a gramática falhou" de "o orçamento acabou".
+            "max_tokens": int(os.getenv("LLM_MAX_TOKENS", "1500")),
+            "repeticoes": args.repeticoes, "modos": args.modos,
+            "casos": len(casos), "categorias": sorted({c.categoria for c in casos}),
+            "dados": "producao" if args.producao else "fixture",
+            "um_modelo_por_vez": True,
+            "folga_commit_exigida": f"tamanho x {FOLGA_FATOR} + {FOLGA_GB} GB",
+            "ferramentas": [f["name"] for f in tools.ESPECIFICACOES],
+        },
+        "host": {"commit_inicial": commit_agora(), "vram_inicial": vram_agora()},
+        "modelos": [],
+    }
+
+    destino = Path(args.saida)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+
+    # --continuar: a bateria não cabe numa sessão só — modelos terminam de baixar em
+    # horários diferentes, e um host que trava com dois modelos residentes não
+    # perdoa pressa. Juntar corridas só é honesto se o protocolo for o mesmo, então
+    # isso é conferido campo a campo e a divergência aborta.
+    alvos = list(args.modelos)
+    if args.continuar and destino.exists():
+        anterior = json.loads(destino.read_text(encoding="utf-8"))
+        # max_tokens entra aqui porque o teto de saída é o que separa "a gramática
+        # falhou" de "o orçamento acabou": juntar uma corrida de 1500 com uma de
+        # 4000 produziria uma coluna de schema validity que não compara nada.
+        comparaveis = ("num_ctx", "repeticoes", "modos", "casos", "dados",
+                       "temperatura", "max_tokens")
+        divergencias = [c for c in comparaveis
+                        if anterior["protocolo"].get(c) != relatorio["protocolo"][c]]
+        if divergencias:
+            raise SystemExit(
+                f"--continuar recusado: {destino} foi medido com outro protocolo "
+                f"({', '.join(divergencias)}). Juntar as duas corridas produziria "
+                f"uma tabela que compara coisas diferentes.")
+        relatorio["modelos"] = list(anterior["modelos"])
+        relatorio["corridas_anteriores"] = (
+            anterior.get("corridas_anteriores", []) + [anterior["gerado_em"]])
+        ja_medidos = {m["modelo"] for m in anterior["modelos"]}
+        if args.refazer:
+            relatorio["modelos"] = [m for m in relatorio["modelos"]
+                                    if m["modelo"] not in set(alvos)]
+        else:
+            pulados = [m for m in alvos if m in ja_medidos]
+            alvos = [m for m in alvos if m not in ja_medidos]
+            if pulados:
+                print(f"já medidos, pulando: {pulados}  (use --refazer para remedir)")
+        if not alvos:
+            print("nada novo a medir")
+
+    def gravar() -> None:
+        destino.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n",
+                           encoding="utf-8")
+
+    for modelo in alvos:
+        indice = len(relatorio["modelos"])
+        relatorio["modelos"].append({"modelo": modelo, "em_andamento": True})
+        gravar()
+
+        def checkpoint(parcial: dict, _i: int = indice) -> None:
+            relatorio["modelos"][_i] = dict(parcial, em_andamento=True)
+            gravar()
+
+        try:
+            resultado = rodar_modelo(modelo, tuple(args.modos), args.repeticoes,
+                                     args.num_ctx, casos, repo,
+                                     checkpoint=checkpoint)
+        except Exception as e:                   # um modelo não derruba a bateria
+            resultado = {"modelo": modelo, "erro": f"{type(e).__name__}: {e}"[:500],
+                         "memoria": {"falha": {"vram": vram_agora(),
+                                               "commit": commit_agora()}}}
+            descarregar()
+        relatorio["modelos"][indice] = resultado
+        gravar()
+        print(f"\n>>> gravado {destino} ({len(relatorio['modelos'])} modelo(s))")
+
+    relatorio["host"]["commit_final"] = commit_agora()
+    relatorio["host"]["vram_final"] = vram_agora()
+    destino.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n",
+                       encoding="utf-8")
+    print(f"\ngravado em {destino}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -27,6 +27,17 @@ data/processed/*.csv
 data/processed/*.json
 reports/*.json
 !reports/.gitkeep
+# Excecao deliberada: os JSON brutos do benchmark do roster de LLMs. reports/*.json e
+# ignorado porque os artefatos do pipeline (modelo_sazonal, pca, insights...) carregam
+# valores apurados sobre a base do empregador. Estes nao: `src.agent.bench` roda sobre a
+# fixture sintetica do agente (forcar_fixture=True) e o arquivo guarda metricas do
+# MODELO - ferramenta escolhida, validade de esquema, latencia, VRAM - mais trechos das
+# respostas, que sobre a fixture nao sao medicoes do shopping. Sao a fonte de todo numero
+# de docs/BENCHMARK-ROSTER.md; sem eles versionados, a tabela vira afirmacao sem arquivo.
+# Sao dois porque o contra-experimento roda com outro teto de saida, e protocolos
+# diferentes nao se misturam num arquivo so.
+!reports/benchmark-roster.json
+!reports/benchmark-teto-saida.json
 
 # --- CH-4: entregaveis renderizados sobre dado REAL ---
 # O relatorio, o slide e as tabelas de apoio sao gerados a partir de data/processed/, que ja esta

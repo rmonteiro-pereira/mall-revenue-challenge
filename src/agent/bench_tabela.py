@@ -1,0 +1,419 @@
+"""Renderiza as tabelas de `docs/BENCHMARK-ROSTER.md` a partir do JSON bruto.
+
+    python -m src.agent.bench_tabela
+
+Existe para que a regra de proveniência do projeto valha também para a tabela do
+benchmark: **todo número dela sai de `reports/benchmark-roster.json`**, nenhum é
+digitado. A prosa do documento é escrita à mão e preservada — o gerador só
+substitui o bloco entre os marcadores.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+INICIO = "<!-- TABELAS:INICIO -->"
+FIM = "<!-- TABELAS:FIM -->"
+FONTE_PADRAO = "reports/benchmark-roster.json"
+DESTINO_PADRAO = "docs/BENCHMARK-ROSTER.md"
+
+
+def _pct(t: dict | None) -> str:
+    if not t or t.get("pct") is None:
+        return "—"
+    return f"{t['pct']:.0f}% ({t['acertos']}/{t['n']})"
+
+
+def _num(v: Any, sufixo: str = "", casas: int = 1) -> str:
+    if v is None:
+        return "—"
+    return f"{v:.{casas}f}{sufixo}" if isinstance(v, (int, float)) else f"{v}{sufixo}"
+
+
+def _tabela(cabecalho: list[str], linhas: list[list[str]]) -> str:
+    sep = ["---"] * len(cabecalho)
+    corpo = [f"| {' | '.join(cabecalho)} |", f"| {' | '.join(sep)} |"]
+    corpo += [f"| {' | '.join(l)} |" for l in linhas]
+    return "\n".join(corpo)
+
+
+# Uma chamada cujo prompt chega à borda da janela não mede o modelo, mede a janela:
+# o backend trunca e a geração sai vazia. Com gramática isso aparece como "schema
+# validity < 100%", que é a leitura errada — a gramática garante a forma do que for
+# amostrado, não que sobre espaço para amostrar. Derivado do `prompt_tokens` gravado,
+# então vale retroativamente para qualquer bateria já medida.
+MARGEM_CONTEXTO = 64
+
+
+def _chamadas(rel: dict):
+    for m in rel["modelos"]:
+        for modo, bloco in (m.get("modos") or {}).items():
+            for l in bloco["execucoes"]:
+                for medida in l.get("medidas", []):
+                    yield m, modo, l, medida
+
+
+def _estourou(medida: dict, num_ctx: int) -> bool:
+    p = medida.get("prompt_tokens")
+    return p is not None and p >= num_ctx - MARGEM_CONTEXTO
+
+
+def contexto(rel: dict) -> dict[tuple[str, str], dict]:
+    """Por (modelo, modo): maior prompt visto, chamadas na borda, casos afetados."""
+    num_ctx = rel["protocolo"]["num_ctx"]
+    acc: dict[tuple[str, str], dict] = {}
+    for m, modo, l, medida in _chamadas(rel):
+        d = acc.setdefault((m["modelo"], modo),
+                           {"maior_prompt": 0, "na_borda": 0, "casos": set()})
+        d["maior_prompt"] = max(d["maior_prompt"], medida.get("prompt_tokens") or 0)
+        if _estourou(medida, num_ctx):
+            d["na_borda"] += 1
+            d["casos"].add(l["id"])
+    return acc
+
+
+# --------------------------------------------------------------------------- #
+# O placar comparável entre modos.
+#
+# `esquema_ok` NÃO significa a mesma coisa nos dois caminhos, e a diferença não é
+# sutil: no modo gramática toda resposta é validada contra o esquema, inclusive a
+# final; no nativo só os argumentos das tool calls são validados, e uma resposta
+# final em texto puro passa sem nada a conferir. Consequência medida no
+# qwen3.6:27b: sete chamadas bateram no teto de saída em gramática e as sete
+# reprovaram; seis bateram no MESMO teto em nativo e as seis passaram. `r02` e
+# `i02` truncaram nos dois modos — reprovam de um lado, passam do outro.
+#
+# Um composto que embuta `esquema_ok` herda essa assimetria. `sucesso_comparavel`
+# usa só os critérios que significam a mesma coisa nos dois modos. A diferença
+# entre os dois números é pequena (2,8 pp no 27B) mas é ela que separa o defeito
+# do instrumento do comportamento do modelo, e a tabela publica os dois.
+# --------------------------------------------------------------------------- #
+def sucesso_comparavel(execucao: dict) -> bool:
+    return bool(execucao.get("concluiu")
+                and execucao.get("groundedness_ok")
+                and execucao.get("expectativas_ok")
+                and execucao.get("ferramenta_ok") is not False
+                and execucao.get("argumentos_ok") is not False)
+
+
+def _taxa_comparavel(execucoes: list[dict]) -> dict:
+    n = len(execucoes)
+    acertos = sum(1 for e in execucoes if sucesso_comparavel(e))
+    return {"acertos": acertos, "n": n,
+            "pct": round(100.0 * acertos / n, 1) if n else None}
+
+
+def truncou_no_teto(rel: dict, execucoes: list[dict]) -> int:
+    teto = rel["protocolo"].get("max_tokens")
+    if not teto:
+        return 0
+    return sum(1 for e in execucoes for m in e.get("medidas", [])
+               if (m.get("saida_tokens") or 0) >= teto)
+
+
+def _pares(rel: dict) -> list[tuple[dict, str, dict]]:
+    """(modelo, modo, resumo) para todo modelo que produziu resumo."""
+    saida = []
+    for m in rel["modelos"]:
+        for modo, bloco in (m.get("modos") or {}).items():
+            saida.append((m, modo, bloco["resumo"]))
+    return saida
+
+
+# --------------------------------------------------------------------------- #
+def tabela_principal(rel: dict) -> str:
+    linhas = []
+    for m, modo, r in _pares(rel):
+        ex = m["modos"][modo]["execucoes"]
+        residente = (m.get("residente") or [{}])[0]
+        vram, total = residente.get("vram_gb"), residente.get("total_gb")
+        gpu = f"{100.0 * vram / total:.0f}%" if vram and total else "—"
+        linhas.append([
+            f"`{m['modelo']}`", modo,
+            _pct(_taxa_comparavel(ex)),
+            _pct(r["tool_selection"]), _pct(r["argument_exact_match"]),
+            _pct(r["groundedness"]), _pct(r["taxa_conclusao"]),
+            _num(r["latencia_p50_s"], " s"), _num(r["latencia_p95_s"], " s"),
+            _num(r["tokens_por_segundo_mediana"]), gpu,
+        ])
+    if not linhas:
+        return "_Sem execuções._"
+    return _tabela(
+        ["modelo", "modo", "sucesso comparável", "tool selection",
+         "argument exact match", "groundedness", "conclusão", "p50", "p95",
+         "tok/s", "em GPU"],
+        linhas)
+
+
+def tabela_gramatica_vs_nativo(rel: dict) -> str:
+    """A coluna que é o argumento do projeto: a diferença entre os dois modos.
+
+    O Δ publicado é o de `sucesso_comparavel` — o único que não embute a
+    assimetria de `esquema_ok`. O Δ do composto bruto vai ao lado, para que a
+    diferença entre os dois seja visível em vez de escondida por uma escolha
+    minha.
+    """
+    linhas = []
+    for m in rel["modelos"]:
+        modos = m.get("modos") or {}
+        if not ({"gramatica", "nativo"} <= set(modos)):
+            continue
+        eg, en = modos["gramatica"]["execucoes"], modos["nativo"]["execucoes"]
+        cg, cn = _taxa_comparavel(eg), _taxa_comparavel(en)
+        g, n = modos["gramatica"]["resumo"], modos["nativo"]["resumo"]
+        d_comp = (cg["pct"] or 0) - (cn["pct"] or 0)
+        d_bruto = (g["sucesso"]["pct"] or 0) - (n["sucesso"]["pct"] or 0)
+        linhas.append([
+            f"`{m['modelo']}`",
+            _pct(g["tool_selection"]), _pct(n["tool_selection"]),
+            _pct(g["argument_exact_match"]), _pct(n["argument_exact_match"]),
+            _pct(g["groundedness"]), _pct(n["groundedness"]),
+            _pct(cg), _pct(cn), f"**{d_comp:+.1f} pp**", f"{d_bruto:+.1f} pp",
+        ])
+    if not linhas:
+        return "_Nenhum modelo completou os dois modos._"
+    return _tabela(
+        ["modelo", "ferramenta gram.", "ferramenta nat.", "argumentos gram.",
+         "argumentos nat.", "grounded. gram.", "grounded. nat.",
+         "sucesso comp. gram.", "sucesso comp. nat.", "Δ comparável", "Δ bruto"],
+        linhas)
+
+
+def tabela_esquema_nao_e_comparavel(rel: dict) -> str:
+    """`schema validity` por modo, ao lado do truncamento que o contamina."""
+    linhas = []
+    for m, modo, r in _pares(rel):
+        ex = m["modos"][modo]["execucoes"]
+        linhas.append([f"`{m['modelo']}`", modo, _pct(r["schema_validity"]),
+                       str(truncou_no_teto(rel, ex)),
+                       str(r["descartes_silenciosos"])])
+    if not linhas:
+        return "_Sem execuções._"
+    return _tabela(["modelo", "modo", "schema validity",
+                    "chamadas truncadas no teto", "descartes silenciosos"], linhas)
+
+
+def tabela_memoria(rel: dict) -> str:
+    """Os três momentos que o mandato exige, mais o commit — que é o que trava o host."""
+    linhas = []
+    for m in rel["modelos"]:
+        mem = m.get("memoria") or {}
+        antes, res, pico = (mem.get("antes") or {}), (mem.get("residente_ocioso") or {}), \
+                           (mem.get("pico") or {})
+        def vram(bloco):
+            v = bloco.get("vram") or {}
+            return _num(v.get("usada_mib"), " MiB", 0)
+        def commit(bloco):
+            c = bloco.get("commit") or {}
+            if not c:
+                return "—"
+            return f"{c['usado_gb']:.1f} GB ({c['pct']:.0f}%)"
+        linhas.append([
+            f"`{m['modelo']}`", _num(m.get("tamanho_gb"), " GB"),
+            vram(antes), vram(res), _num(pico.get("vram_mib"), " MiB", 0),
+            commit(antes), commit(res),
+            (f"{pico['commit_gb']:.1f} GB ({pico['commit_pct']:.0f}%)"
+             if pico.get("commit_gb") else "—"),
+            _num((m.get("carga") or {}).get("segundos"), " s"),
+        ])
+    return _tabela(
+        ["modelo", "tamanho", "VRAM antes", "VRAM residente", "VRAM pico",
+         "commit antes", "commit residente", "commit pico", "carga"],
+        linhas)
+
+
+def tabela_categorias(rel: dict) -> str:
+    """Onde cada modelo quebra — a média esconde exatamente isto."""
+    cats: list[str] = []
+    for _, _, r in _pares(rel):
+        for c in r["por_categoria"]:
+            if c not in cats:
+                cats.append(c)
+    linhas = []
+    for m, modo, r in _pares(rel):
+        linha = [f"`{m['modelo']}`", modo]
+        for c in cats:
+            bloco = r["por_categoria"].get(c)
+            linha.append(_pct(bloco["sucesso"]) if bloco else "—")
+        linhas.append(linha)
+    return _tabela(["modelo", "modo"] + cats, linhas)
+
+
+def tabela_contexto(rel: dict) -> str:
+    """A janela foi suficiente? Sem isto, o estouro se disfarça de falha do modelo."""
+    num_ctx = rel["protocolo"]["num_ctx"]
+    dados = contexto(rel)
+    if not dados:
+        return "_Sem contadores de token nesta bateria._"
+    linhas = []
+    for (modelo, modo), d in dados.items():
+        casos = ", ".join(f"`{c}`" for c in sorted(d["casos"])) or "—"
+        linhas.append([f"`{modelo}`", modo, str(num_ctx), str(d["maior_prompt"]),
+                       f"{100.0 * d['maior_prompt'] / num_ctx:.0f}%",
+                       str(d["na_borda"]), casos])
+    return _tabela(["modelo", "modo", "num_ctx", "maior prompt", "ocupação",
+                    "chamadas na borda", "casos afetados"], linhas)
+
+
+def tabela_por_que_o_esquema_falhou(rel: dict) -> str:
+    """Separa as três causas. Somadas numa taxa só, elas contam a história errada.
+
+    * **teto de saída** — a geração bateu em `num_predict` e o objeto JSON ficou
+      aberto. É orçamento, não gramática: o sampler restrito garante a forma do
+      que for amostrado, e um objeto que não fecha não chegou a ser amostrado
+      inteiro. No caminho nativo a mesma verbosidade vira prosa truncada, que
+      ninguém precisa fechar — por isso ele "passa" onde a gramática reprova.
+    * **borda do contexto** — o prompt ocupou a janela e o backend truncou.
+    * **outra** — aí sim é o esquema.
+    """
+    num_ctx = rel["protocolo"]["num_ctx"]
+    teto = rel["protocolo"].get("max_tokens")
+    acc: dict[tuple[str, str], dict] = {}
+    for m, modo, l, medida in _chamadas(rel):
+        if medida.get("esquema_ok"):
+            continue
+        d = acc.setdefault((m["modelo"], modo),
+                           {"teto": 0, "contexto": 0, "outra": 0, "casos": set()})
+        d["casos"].add(l["id"])
+        if teto and medida.get("saida_tokens") and medida["saida_tokens"] >= teto:
+            d["teto"] += 1
+        elif _estourou(medida, num_ctx):
+            d["contexto"] += 1
+        else:
+            d["outra"] += 1
+    if not acc:
+        return "_Nenhuma chamada produziu saída fora do esquema nesta bateria._"
+    linhas = []
+    for (modelo, modo), d in acc.items():
+        linhas.append([f"`{modelo}`", modo, str(d["teto"]), str(d["contexto"]),
+                       str(d["outra"]),
+                       ", ".join(f"`{c}`" for c in sorted(d["casos"]))])
+    return _tabela(["modelo", "modo", f"teto de saída ({teto} tok)",
+                    "borda do contexto", "outra", "casos"], linhas)
+
+
+def tabela_nao_carregou(rel: dict) -> str:
+    """"Não coube" com número é achado publicável; "não testei" não é."""
+    linhas = []
+    for m in rel["modelos"]:
+        completos = {"gramatica", "nativo"} <= set(m.get("modos") or {})
+        if not m.get("erro") and completos:
+            continue
+        folga = m.get("folga_commit") or {}
+        mem = (m.get("memoria") or {})
+        c = ((mem.get("antes") or mem.get("falha") or {}).get("commit")) or {}
+        # Um modelo tentado que não produziu os dois modos NÃO pode sumir da
+        # página: sem esta linha ele desaparece de todas as tabelas e a ausência
+        # se lê como "não foi tentado". A regra do documento é que o não medido
+        # apareça — então ele aparece, com o motivo.
+        motivo = m.get("erro") or (
+            "medição em andamento quando este documento foi gerado"
+            if m.get("em_andamento") else
+            f"completou só: {', '.join(sorted(m.get('modos') or {})) or 'nenhum modo'}")
+        linhas.append([
+            f"`{m['modelo']}`", _num(m.get("tamanho_gb"), " GB"),
+            "sim" if m.get("baixado") else "não",
+            f"{c['usado_gb']:.1f}/{c['limite_gb']:.0f} GB" if c else "—",
+            _num(folga.get("livre_gb"), " GB"), _num(folga.get("exigido_gb"), " GB"),
+            motivo.replace("|", "\\|")[:180],
+        ])
+    if not linhas:
+        return "_Todos os modelos do roster carregaram e completaram os dois modos._"
+    return _tabela(["modelo", "tamanho", "baixado", "commit no momento",
+                    "livre", "exigido", "o que aconteceu"], linhas)
+
+
+def tabela_descartes(rel: dict) -> str:
+    """Cada chamada perdida, com a marca sintática que provou o descarte."""
+    linhas = []
+    for m in rel["modelos"]:
+        for modo, bloco in (m.get("modos") or {}).items():
+            for l in bloco["execucoes"]:
+                if not l.get("descarte_silencioso"):
+                    continue
+                marcas = ", ".join(f"`{x}`" for x in (l.get("marcas_descarte") or []))
+                linhas.append([f"`{m['modelo']}`", modo, l["id"], l["categoria"],
+                               str(l["descarte_silencioso"]),
+                               marcas.replace("|", "\\|")[:120]])
+    if not linhas:
+        return "_Nenhuma chamada de ferramenta foi descartada em silêncio nesta bateria._"
+    return _tabela(["modelo", "modo", "caso", "categoria", "n", "marca no texto"],
+                   linhas)
+
+
+# --------------------------------------------------------------------------- #
+def montar(rel: dict) -> str:
+    p = rel["protocolo"]
+    host = rel.get("host") or {}
+    ci = host.get("commit_inicial") or {}
+    protocolo = (
+        f"- **contexto**: `num_ctx = {p['num_ctx']}`, o mesmo para os "
+        f"{len(rel['modelos'])} modelos da bateria · "
+        f"**temperatura**: {p['temperatura']} · "
+        f"**`keep_alive`**: {p['keep_alive']} (modelo pinado antes do primeiro item)\n"
+        f"- **suíte**: {p['casos']} perguntas em {len(p['categorias'])} categorias "
+        f"({', '.join(p['categorias'])}) · {p['repeticoes']} repetição(ões) · "
+        f"modos: {', '.join(p['modos'])}\n"
+        f"- **dados**: {p['dados']} — a suíte mede o modelo, não a base\n"
+        f"- **memória**: um modelo por vez, `ollama stop` entre eles, folga de commit "
+        f"exigida antes de cada carga ({p['folga_commit_exigida']})"
+        + (f" · limite de commit do host: {ci['limite_gb']:.0f} GB" if ci else "")
+        + f"\n- **execução**: `{rel['gerado_em']}` · fonte: "
+          f"[`{FONTE_PADRAO}`](../{FONTE_PADRAO})"
+    )
+    return "\n\n".join([
+        INICIO,
+        "### Protocolo da medição\n\n" + protocolo,
+        "### Resultado por modelo e modo\n\n" + tabela_principal(rel),
+        "### Gramática versus tool calling nativo\n\n"
+        + tabela_gramatica_vs_nativo(rel),
+        "### `schema validity` não é comparável entre modos\n\n"
+        + tabela_esquema_nao_e_comparavel(rel),
+        "### Chamadas descartadas em silêncio\n\n" + tabela_descartes(rel),
+        "### Por que o esquema falhou, quando falhou\n\n"
+        + tabela_por_que_o_esquema_falhou(rel),
+        "### A janela de contexto foi suficiente?\n\n" + tabela_contexto(rel),
+        "### Memória: os três momentos\n\n" + tabela_memoria(rel),
+        "### Sucesso por categoria\n\n" + tabela_categorias(rel),
+        "### Modelos que não rodaram\n\n" + tabela_nao_carregou(rel),
+        FIM,
+    ])
+
+
+def aplicar(destino: Path, bloco: str) -> None:
+    if destino.exists():
+        texto = destino.read_text(encoding="utf-8")
+        if INICIO in texto and FIM in texto:
+            antes = texto.split(INICIO)[0]
+            depois = texto.split(FIM, 1)[1]
+            destino.write_text(antes + bloco + depois, encoding="utf-8")
+            return
+        raise SystemExit(
+            f"{destino} existe mas não tem os marcadores {INICIO} / {FIM}. "
+            "Não vou sobrescrever prosa escrita à mão.")
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(f"# Benchmark do roster\n\n{bloco}\n", encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Tabelas do benchmark, a partir do JSON.")
+    ap.add_argument("-f", "--fonte", default=FONTE_PADRAO)
+    ap.add_argument("-d", "--destino", default=DESTINO_PADRAO)
+    ap.add_argument("--stdout", action="store_true")
+    args = ap.parse_args(argv)
+
+    rel = json.loads(Path(args.fonte).read_text(encoding="utf-8"))
+    bloco = montar(rel)
+    if args.stdout:
+        print(bloco)
+        return 0
+    aplicar(Path(args.destino), bloco)
+    print(f"tabelas de {args.fonte} escritas em {args.destino}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
