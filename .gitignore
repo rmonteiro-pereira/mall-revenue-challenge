@@ -10,6 +10,12 @@ powerbi/*-real.pbix
 web/node_modules/
 web/dist/
 web/tsconfig.tsbuildinfo
+# Dados do painel gerados sobre a base do EMPREGADOR. O `dados.json` ao lado é
+# versionado de propósito — o render sintético é entregável, e escondê-lo é a
+# pendência "o dashboard é invisível no GitHub". Esta variante nunca entra: sem ela,
+# bastaria alguém com `data/raw/` rodar `python -m src.ch4 painel` e dar `git add`
+# para a base real entrar no repositório dentro de um JSON de interface.
+web/src/painel/dados.real.json
 # Capturas da demo (scripts/capturar_demo.py): derivadas, e as feitas sobre dado
 # real mostrariam numeros do empregador na tela.
 _capturas/

@@ -121,6 +121,12 @@ def cmd_exportar() -> int:
     return exportar_main()
 
 
+def cmd_painel() -> int:
+    from .painel import main as painel_main
+
+    return painel_main()
+
+
 COMANDOS = {
     "status": cmd_status,
     "exportar": cmd_exportar,
@@ -128,6 +134,7 @@ COMANDOS = {
     "build": cmd_build,
     "conferir": cmd_conferir,
     "dashboard": cmd_dashboard,
+    "painel": cmd_painel,
 }
 
 
