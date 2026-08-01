@@ -46,7 +46,7 @@ from typing import Any, Callable
 
 import httpx
 
-from . import suite, tools
+from . import progresso_cli, roster_api, suite, tools
 from .agent import Agente
 from .guardrail import RESPOSTA_DEGRADADA
 from .llm import PADROES, Config, detectar_config
@@ -376,10 +376,69 @@ def agregar(linhas: list[dict]) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # um modelo
 # --------------------------------------------------------------------------- #
+RAIZES_DE_BASE = {
+    "real": Path(".bench/base-real"),
+    "sintetico": Path(".bench/base-sintetica"),
+}
+
+
+def preparar_bases(rotulos: list[str], forcar_fixture: bool
+                   ) -> list[tuple[str, Repositorio, dict]]:
+    """Um repositório por base pedida, com a base REAL obrigatória e conferida.
+
+    A base real vem primeiro sempre, mesmo que o usuário liste na outra ordem: a
+    pergunta que o benchmark responde é "isto funciona no dado do cliente?", e a
+    sintética entra como comparação, não como substituta.
+
+    A conferência do rótulo NÃO é zelo. `data/processed/` é sobrescrito pelo último
+    `python -m src.pipeline` que rodou, e ele escolhe a fonte sozinho conforme
+    `data/raw/` exista ou não. Sem ler `_fonte.json`, uma bateria de horas poderia
+    medir o sintético inteirinha e sair rotulada como real — que é precisamente o
+    erro que este projeto trata como o mais grave possível.
+    """
+    saida: list[tuple[str, Repositorio, dict]] = []
+    for rotulo in sorted(set(rotulos), key=lambda r: r != "real"):
+        raiz = RAIZES_DE_BASE[rotulo]
+        if not raiz.is_dir():
+            raise SystemExit(
+                f"base '{rotulo}' ausente: {raiz} não existe. Monte-a rodando o "
+                f"pipeline sobre a fonte correspondente e copiando "
+                f"data/processed/ e reports/ para lá.")
+        repo = Repositorio(raiz=raiz, forcar_fixture=False)
+        repo.fato                                # falha cedo se o dado não existe
+
+        manifesto = json.loads(
+            (raiz / "data/processed/_fonte.json").read_text(encoding="utf-8"))
+        declarado = manifesto["rotulo"]
+        esperado = "empregador" if rotulo == "real" else "sintetico"
+        if declarado != esperado:
+            raise SystemExit(
+                f"base '{rotulo}' em {raiz} declara rotulo='{declarado}', esperado "
+                f"'{esperado}'. Medir horas sobre a base errada e publicar com o "
+                f"rótulo trocado é pior do que não medir — abortando.")
+        if repo.procedencia.usando_fixture:
+            raise SystemExit(
+                f"base '{rotulo}': o repositório caiu em fixture para "
+                f"{repo.procedencia.artefatos_fixture}. A medição mediria a fixture "
+                f"e diria que mediu {rotulo}.")
+
+        saida.append((rotulo, repo, {
+            "rotulo": declarado,
+            "base": rotulo,
+            "origem": dict(repo.procedencia.origem),
+            "nota": manifesto.get("nota", ""),
+            "sha256_da_fonte": manifesto.get("sha256"),
+        }))
+    if not saida:
+        raise SystemExit("nenhuma base selecionada")
+    return saida
+
+
 def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: int,
                  casos: list[Caso], repo: Repositorio, verboso: bool = True,
                  checkpoint: Callable[[dict], None] | None = None,
-                 semente_base: int = 0) -> dict[str, Any]:
+                 semente_base: int = 0, barra: Any = None) -> dict[str, Any]:
+    barra = barra if barra is not None else progresso_cli._Muda()
     entrada = catalogo().get(modelo) or catalogo().get(f"{modelo}:latest")
     tamanho_gb = _bytes_gb((entrada or {}).get("size"))
     saida: dict[str, Any] = {
@@ -460,12 +519,14 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
         # rodada: uma medição minha deu 64s no que o benchmark reporta como p50 de
         # 12,4s, e a diferença inteira era modelo frio.
         os.environ["LLM_SEED"] = str(semente_base)
+        barra.set_description_str(f"{modelo} [{modo}] aquecendo")
         aquecimento = rodar_caso(casos[0], repo, cfg, 0)
+        barra.update(1)
         saida.setdefault("aquecimento", {})[modo] = {
             "caso": casos[0].id, "segundos": aquecimento["segundos"], "descartado": True}
         if verboso:
-            print(f"  [{modo}] aquecimento {casos[0].id} "
-                  f"{aquecimento['segundos']:.1f}s (descartado)")
+            barra.write(f"  [{modo}] aquecimento {casos[0].id} "
+                        f"{aquecimento['segundos']:.1f}s (descartado)")
 
         amostrador = Amostrador().iniciar()
         linhas: list[dict] = []
@@ -479,8 +540,17 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
             # são opostos; tratar como se fossem é que produz tabela bonita e falsa.
             os.environ["LLM_SEED"] = str(semente_base + rep)
             for caso in casos:
+                barra.set_description_str(
+                    f"{modelo} [{modo}] r{rep}/{repeticoes} {caso.id}")
                 linha = rodar_caso(caso, repo, cfg, rep)
                 linhas.append(linha)
+                barra.update(1)
+                # O pós-fixo mostra a taxa de sucesso ACUMULADA da corrida. É o único
+                # número que decide se vale a pena esperar as próximas três horas:
+                # um modelo em 20% na primeira dezena não vai virar o jogo, e quem
+                # está olhando pode matar a bateria em vez de descobrir de manhã.
+                acertos = sum(1 for x in linhas if x["sucesso"])
+                barra.set_postfix_str(f"ok {acertos}/{len(linhas)}")
                 if verboso:
                     marca = "ok " if linha["sucesso"] else "FALHA"
                     extra = ""
@@ -488,8 +558,10 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
                         extra = f" DESCARTE({linha['descarte_silencioso']})"
                     if not linha.get("esquema_ok"):
                         extra += " ESQUEMA"
-                    print(f"  [{modo}] {marca} {caso.id} {caso.categoria:13s} "
-                          f"{linha['segundos']:6.1f}s{extra}")
+                    # `barra.write` em vez de `print`: escrever direto no stdout
+                    # deixaria a linha da barra grudada no fim de cada mensagem.
+                    barra.write(f"  [{modo}] {marca} {caso.id} {caso.categoria:13s} "
+                                f"{linha['segundos']:6.1f}s{extra}")
         amostragem = amostrador.parar()
         saida["modos"][modo] = {
             "resumo": agregar(linhas),
@@ -542,11 +614,35 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--categorias", nargs="+", default=[], choices=list(suite.CATEGORIAS))
     ap.add_argument("--producao", action="store_true",
                     help="roda sobre data/processed em vez da fixture (não publicar)")
+    # --- sobre QUAL base ------------------------------------------------------- #
+    # A base REAL é obrigatória e a sintética é opcional, e a ordem importa: medir só
+    # no sintético responde "o agente funciona?", nunca "o agente funciona no dado do
+    # cliente?". O substituto reproduz a ESTRUTURA do problema, não os valores — a
+    # elasticidade é 0,9092 num e 0,9297 no outro —, então um caso pode passar num e
+    # falhar no outro por diferença de dado, não de modelo. É exatamente essa
+    # diferença que precisa aparecer na apresentação, lado a lado.
+    ap.add_argument("--dados", nargs="+", default=["real"],
+                    choices=["real", "sintetico"],
+                    help="bases a medir. Padrão: real. Passe 'real sintetico' para "
+                         "as duas — os resultados saem rotulados por base.")
     ap.add_argument("-o", "--saida", default="reports/benchmark-roster.json")
     ap.add_argument("--continuar", action="store_true",
                     help="acrescenta ao JSON existente em vez de recomeçar")
     ap.add_argument("--refazer", action="store_true",
                     help="com --continuar, remede modelos que já estão no arquivo")
+    # --- portão dos modelos pagos ---------------------------------------------
+    # Duas travas em série, e as duas são deliberadas. `--api` libera a intenção;
+    # `--executar` libera o gasto. Sem a segunda, `--api` imprime a estimativa e sai,
+    # porque a falha que importa aqui não é técnica: é rodar uma bateria paga por
+    # engano num comando que alguém copiou do histórico.
+    ap.add_argument("--api", action="store_true",
+                    help="permite modelos de API (OpenRouter). Sem esta flag, um id "
+                         "com '/' é RECUSADO. Sozinha, apenas estima o custo e sai.")
+    ap.add_argument("--executar", action="store_true",
+                    help="com --api, autoriza de fato as chamadas pagas.")
+    ap.add_argument("--sem-barra", action="store_true",
+                    help="desliga a barra de progresso. Útil em CI e em log capturado, "
+                         "onde o \\r vira lixo no arquivo.")
     ap.add_argument("--listar", action="store_true", help="mostra o catálogo e sai")
     args = ap.parse_args(argv)
 
@@ -568,28 +664,27 @@ def main(argv: list[str] | None = None) -> int:
     if not casos:
         ap.error("nenhum caso selecionado")
 
-    repo = Repositorio(forcar_fixture=not args.producao)
-    repo.fato                                    # falha cedo se o dado não existe
+    # --- portão dos modelos pagos, antes de qualquer chamada ------------------- #
+    pagos = [m for m in args.modelos if roster_api.e_modelo_de_api(m)]
+    if pagos and not args.api:
+        ap.error(
+            f"modelo(s) de API sem --api: {', '.join(pagos)}. Estes custam dinheiro "
+            f"real a cada execução. Rode com --api para ver a estimativa de custo, e "
+            f"só então acrescente --executar.")
+    if pagos:
+        print(roster_api.relatorio_de_custo(
+            pagos, args.repeticoes, len(casos), len(args.modos)))
+        if not args.executar:
+            print("  Nada foi executado. Acrescente --executar para autorizar o gasto.")
+            return 0
+    if args.api and not pagos:
+        print("--api informado, mas nenhum modelo de API na lista. Seguindo local.")
 
-    # O gate de proveniência da CI exige que TODO reports/*.json diga de qual base
-    # seus números saíram. Este arquivo não sai do pipeline — ele mede o LLM, e a
-    # base sobre a qual o mede é a fixture do agente. A regra vale igual: declarar.
-    if args.producao:
-        pipeline = json.loads(
-            (Path("data/processed/_fonte.json")).read_text(encoding="utf-8"))
-        fonte_dos_dados = {"rotulo": pipeline["rotulo"],
-                           "origem": dict(repo.procedencia.origem),
-                           "nota": pipeline.get("nota", "")}
-    else:
-        fonte_dos_dados = {
-            "rotulo": "fixture-agente",
-            "origem": dict(repo.procedencia.origem),
-            "nota": ("Fixture sintética do agente (src/agent/fixtures/), não a base do "
-                     "empregador nem data/synthetic/. Os números deste arquivo são "
-                     "métricas do MODELO — ferramenta escolhida, validade de esquema, "
-                     "latência, VRAM; os valores do shopping que aparecem em trechos "
-                     "de resposta são da fixture e não são medições."),
-        }
+    bases = preparar_bases(args.dados, forcar_fixture=not args.producao)
+    # `repo` continua sendo a PRIMEIRA base — os pontos do código que ainda esperam
+    # um repositório único (a validação de esquema, por exemplo) veem a base real.
+    repo = bases[0][1]
+    fonte_dos_dados = bases[0][2]
 
     os.environ["LLM_NUM_CTX"] = str(args.num_ctx)
     os.environ["LLM_KEEP_ALIVE"] = "-1"
@@ -603,10 +698,12 @@ def main(argv: list[str] | None = None) -> int:
     relatorio: dict[str, Any] = {
         "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "fonte_dos_dados": fonte_dos_dados,
+        "bases": [{"base": b, "fonte_dos_dados": f} for b, _, f in bases],
         "procedencia": procedencia_da_corrida(list(args.modelos), catalogo()),
         "protocolo": {
             "num_ctx": args.num_ctx, "keep_alive": -1,
             "seed": args.seed,
+            "dados_medidos": [b for b, _, _ in bases],
             "temperatura": float(os.getenv("LLM_TEMPERATURA", "0")),
             # teto de saída: o padrão de entrega do agente. Fixo para todos, e é
             # ele que separa "a gramática falhou" de "o orçamento acabou".
@@ -663,28 +760,46 @@ def main(argv: list[str] | None = None) -> int:
         destino.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n",
                            encoding="utf-8")
 
-    for modelo in alvos:
-        indice = len(relatorio["modelos"])
-        relatorio["modelos"].append({"modelo": modelo, "em_andamento": True})
-        gravar()
+    total = progresso_cli.total_de_execucoes(
+        len(alvos) * len(bases), len(args.modos), len(casos), args.repeticoes)
+    barra = progresso_cli.barra(total, desativada=args.sem_barra)
 
-        def checkpoint(parcial: dict, _i: int = indice) -> None:
-            relatorio["modelos"][_i] = dict(parcial, em_andamento=True)
+    # Modelo por fora, base por dentro: o modelo é o que custa carregar (segundos a
+    # minutos de VRAM), e a base é troca de ponteiro. Inverter os laços pagaria a
+    # carga de cada modelo uma vez por base, sem ganhar nada.
+    for modelo in alvos:
+        for rotulo_base, repo_base, fonte_base in bases:
+            indice = len(relatorio["modelos"])
+            relatorio["modelos"].append(
+                {"modelo": modelo, "base": rotulo_base, "em_andamento": True})
             gravar()
 
-        try:
-            resultado = rodar_modelo(modelo, tuple(args.modos), args.repeticoes,
-                                     args.num_ctx, casos, repo,
-                                     checkpoint=checkpoint,
-                                     semente_base=args.seed)
-        except Exception as e:                   # um modelo não derruba a bateria
-            resultado = {"modelo": modelo, "erro": f"{type(e).__name__}: {e}"[:500],
-                         "memoria": {"falha": {"vram": vram_agora(),
-                                               "commit": commit_agora()}}}
-            descarregar()
-        relatorio["modelos"][indice] = resultado
-        gravar()
-        print(f"\n>>> gravado {destino} ({len(relatorio['modelos'])} modelo(s))")
+            def checkpoint(parcial: dict, _i: int = indice,
+                           _b: str = rotulo_base, _f: dict = fonte_base) -> None:
+                relatorio["modelos"][_i] = dict(parcial, base=_b, fonte_dos_dados=_f,
+                                                em_andamento=True)
+                gravar()
+
+            try:
+                resultado = rodar_modelo(modelo, tuple(args.modos), args.repeticoes,
+                                         args.num_ctx, casos, repo_base,
+                                         checkpoint=checkpoint,
+                                         semente_base=args.seed, barra=barra)
+            except Exception as e:               # um modelo não derruba a bateria
+                resultado = {"modelo": modelo,
+                             "erro": f"{type(e).__name__}: {e}"[:500],
+                             "memoria": {"falha": {"vram": vram_agora(),
+                                                   "commit": commit_agora()}}}
+                descarregar()
+            # A base entra em CADA registro, não só no cabeçalho: um JSON com duas
+            # bases dentro e o rótulo só no topo é a forma mais fácil de alguém ler a
+            # linha errada e publicar o número da base errada.
+            resultado = dict(resultado, base=rotulo_base, fonte_dos_dados=fonte_base)
+            relatorio["modelos"][indice] = resultado
+            gravar()
+            barra.write(f">>> gravado {destino} "
+                        f"({len(relatorio['modelos'])} corrida(s) modelo x base)")
+    barra.close()
 
     relatorio["host"]["commit_final"] = commit_agora()
     relatorio["host"]["vram_final"] = vram_agora()

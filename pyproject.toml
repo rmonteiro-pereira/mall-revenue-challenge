@@ -29,6 +29,11 @@ agent = [
     "pytest>=9.1.1",
     "python-dotenv>=1.2.2",
     "streamlit>=1.60.0",
+    # Barra de progresso do benchmark. Uma bateria completa passa de quatro horas, e
+    # sem ela a única evidência de que não travou é uma linha nova a cada 13 segundos.
+    # `src/agent/progresso_cli.py` importa com try/except e cai numa barra própria se
+    # o pacote faltar: o benchmark não pode deixar de rodar por causa de um desenho.
+    "tqdm>=4.67",
     "uvicorn[standard]>=0.32",
 ]
 qa = [
