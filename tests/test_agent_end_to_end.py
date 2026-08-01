@@ -290,6 +290,35 @@ producao = pytest.mark.skipif(
     reason="data/processed e reports/ ainda não têm os artefatos da CH-1/CH-2")
 
 
+def _repo_empregador() -> Repositorio | None:
+    """Produção, mas só quando os artefatos vieram da base do empregador.
+
+    `producao` acima pergunta apenas "os artefatos existem?". Isso basta para as
+    checagens estruturais, e não basta para um teste que afirma um número medido
+    sobre a base do empregador: num clone limpo o pipeline constrói
+    data/processed/ a partir do substituto sintético, que reproduz a estrutura do
+    problema e nunca os valores. O rótulo em data/processed/_fonte.json é o que
+    separa os dois casos.
+    """
+    r = _repo_producao()
+    if r is None:
+        return None
+    try:
+        from src.pipeline.provenance import read_provenance
+
+        rotulo = read_provenance().get("rotulo")
+    except Exception:
+        return None
+    return r if rotulo == "empregador" else None
+
+
+dados_do_empregador = pytest.mark.skipif(
+    _repo_empregador() is None,
+    reason="data/processed/ não veio da base do empregador — ver o rótulo em "
+           "data/processed/_fonte.json. Os 'Fatos medidos' do CONTRATO são "
+           "medidas do dado real; sobre o sintético eles divergem por construção.")
+
+
 @producao
 @pytest.mark.parametrize("rotulo,pergunta", ROTEIRO, ids=[r for r, _ in ROTEIRO])
 def test_roteiro_contra_dados_reais(rotulo, pergunta):
@@ -312,10 +341,10 @@ def test_artefatos_reais_respeitam_o_contrato():
     assert r.model_card["nao_pode_afirmar"]
 
 
-@producao
+@dados_do_empregador
 def test_dezembro_e_o_pico_nos_dados_reais():
     """Fato do CONTRATO: Dezembro +34.9%, Março o vale."""
-    r = _repo_producao()
+    r = _repo_empregador()
     from src.agent import tools
 
     dez = tools.executar(r, "event_effect", {"mes": 12})["resultado"]
