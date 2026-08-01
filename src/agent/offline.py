@@ -12,6 +12,7 @@ verificador de proveniência passa por construção (e os testes conferem isso).
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from . import tools
 from .apresentacao import Composicao, compor
@@ -341,12 +342,25 @@ _ROTEADOR = {
 
 
 # --------------------------------------------------------------------------- #
-def responder(repo: Repositorio, pergunta: str) -> Turno:
-    """Responde sem LLM. Sempre devolve o traço de ferramentas."""
+def responder(repo: Repositorio, pergunta: str, prog: Any = None) -> Turno:
+    """Responde sem LLM. Sempre devolve o traço de ferramentas.
+
+    `prog` é o emissor de marcos do `agent.py`, opcional. Aqui ele quase não muda a
+    experiência — o caminho offline responde em milissegundos —, mas emitir os mesmos
+    eventos mantém a tela com um contrato só, e é o que faz o modo offline servir de
+    ensaio confiável para o online.
+    """
+    def marco(evento: str, **campos) -> None:
+        if prog is not None:
+            prog.emitir(evento, **campos)
+
     recusa = detectar_recusa(pergunta)
     if recusa is not None:
+        marco("recusa_detectada", categoria=recusa.categoria)
         saida = tools.executar(repo, "get_model_card", {})
         passos = [Passo("get_model_card", {}, saida)]
+        marco("ferramenta", nome="get_model_card", argumentos={},
+              houve_erro="erro" in saida)
         # Passa por `compor` como qualquer outra: a recusa também carrega procedência,
         # e montar a Composicao à mão aqui fazia o aviso de fixture não ficar alcançável
         # por lugar nenhum do turno.
@@ -355,7 +369,11 @@ def responder(repo: Repositorio, pergunta: str) -> Turno:
                      modo="offline", recusa=recusa.categoria, apresentacao=comp)
 
     intent = classificar(pergunta)
+    marco("intencao_classificada", intencao=intent)
     comp, passos = _ROTEADOR[intent](repo, pergunta)
+    for p in passos:
+        marco("ferramenta", nome=p.ferramenta, argumentos=p.argumentos,
+              houve_erro=p.houve_erro)
     # O aviso de procedência NÃO é prefixado aqui. Ele já vinha como primeiro item da
     # lista de ressalvas (`_envelope` o insere), então prefixá-lo imprimia a mesma frase
     # de 200 caracteres duas vezes em toda resposta. Agora ele é ressalva de sessão: a

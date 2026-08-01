@@ -320,3 +320,29 @@ fieldset label, .check {
   text-transform: uppercase;
   color: var(--tinta-fraca);
 }
+
+/* Marcos do turno já ocorridos. Numa espera de 40 segundos, ver o que JÁ
+   aconteceu vale tanto quanto saber o que está acontecendo agora. */
+.marcos {
+  margin: 8px 0 0;
+  padding-left: 0;
+  list-style: none;
+  border-left: 2px solid var(--borda);
+}
+.marcos li {
+  display: flex;
+  gap: 8px;
+  margin: 3px 0;
+  padding-left: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--tinta-fraca);
+}
+.marco-t {
+  flex: 0 0 auto;
+  min-width: 44px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  color: var(--tinta-fraca);
+  opacity: 0.75;
+}

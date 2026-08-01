@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import json
 import os
+import time
+from typing import Any, Callable
 
 from . import offline, tools
 from .guardrail import (RESPOSTA_DEGRADADA, Veredito, VerificadorProveniencia,
@@ -24,6 +26,43 @@ from .tipos import Passo, Turno
 
 MAX_ITERACOES = 6
 MAX_TENTATIVAS_GUARDRAIL = 2
+
+# Assinatura do gancho de progresso. Recebe um dict JSON-serializável e não devolve
+# nada; exceção dentro dele nunca derruba o turno (ver `_Progresso.emitir`).
+Progresso = Callable[[dict[str, Any]], None]
+
+
+class _Progresso:
+    """Emissor de marcos do turno. Existe porque a tela mentia.
+
+    A demo em React girava três frases de etapa a cada 2,5s enquanto esperava. Era
+    honesto no visual e falso no conteúdo: nada ali sabia se o modelo já tinha
+    escolhido a ferramenta ou se o guardrail estava conferindo. Com 30 a 50 segundos
+    de espera medidos, uma barra que não sabe de nada é a diferença entre 'está
+    trabalhando' e 'travou'.
+
+    Também acumula os marcos no turno (`Turno.marcos`), então quem não consome o
+    stream — CLI, testes, o painel de traço — ainda enxerga onde o tempo foi.
+    """
+
+    def __init__(self, ao_progredir: Progresso | None) -> None:
+        self._ao_progredir = ao_progredir
+        self.marcos: list[dict[str, Any]] = []
+        self._inicio = time.perf_counter()
+
+    def emitir(self, evento: str, **campos: Any) -> None:
+        marco = {"evento": evento,
+                 "em_segundos": round(time.perf_counter() - self._inicio, 3),
+                 **campos}
+        self.marcos.append(marco)
+        if self._ao_progredir is None:
+            return
+        try:
+            self._ao_progredir(marco)
+        except Exception:
+            # Um consumidor quebrado (socket fechado, cliente que saiu) não pode
+            # derrubar a resposta que já está sendo computada.
+            self._ao_progredir = None
 
 # Frase plantada para a demo: números que nenhuma ferramenta devolveu.
 VIOLACAO_PLANTADA = (
@@ -69,24 +108,41 @@ class Agente:
 
     # ------------------------------------------------------------------ #
     def responder(self, pergunta: str, historico: list[dict] | None = None,
-                  injetar_violacao: bool = False) -> Turno:
+                  injetar_violacao: bool = False,
+                  ao_progredir: Progresso | None = None) -> Turno:
+        """Responde uma pergunta. `ao_progredir` recebe os marcos, se houver quem ouça.
+
+        O gancho é **opcional e sem efeito colateral**: quem chama sem ele recebe
+        exatamente o comportamento anterior, e o `Turno` sai igual. O que ele
+        acrescenta é a possibilidade de a tela contar a verdade durante os 30 a 50
+        segundos medidos de espera, em vez de girar frases num timer.
+        """
+        prog = _Progresso(ao_progredir)
+        prog.emitir("inicio", modo=self.modo, pergunta=pergunta)
+
         if self.modo == "offline":
-            turno = offline.responder(self.repo, pergunta)
+            turno = offline.responder(self.repo, pergunta, prog)
         else:
-            turno = self._responder_online(pergunta, historico or [], injetar_violacao)
+            turno = self._responder_online(pergunta, historico or [], injetar_violacao,
+                                           prog)
             injetar_violacao = False   # já aplicado dentro do laço
 
         if injetar_violacao:
             turno.resposta += VIOLACAO_PLANTADA
 
         if turno.veredito is None:
+            prog.emitir("verificando_proveniencia")
             turno.veredito = self.verificador.verificar(
                 turno.resposta, [p.saida for p in turno.passos], pergunta)
+
+        turno.marcos = prog.marcos
+        prog.emitir("fim", ok=bool(turno.veredito and turno.veredito.ok),
+                    tentativas=turno.tentativas)
         return turno
 
     # ------------------------------------------------------------------ #
     def _responder_online(self, pergunta: str, historico: list[dict],
-                          injetar_violacao: bool) -> Turno:
+                          injetar_violacao: bool, prog: _Progresso) -> Turno:
         assert self.cliente is not None
         passos: list[Passo] = []
         mensagens: list[dict] = [{"role": "system", "content": PROMPT_SISTEMA}]
@@ -94,9 +150,12 @@ class Agente:
 
         recusa = detectar_recusa(pergunta)
         if recusa is not None:
+            prog.emitir("recusa_detectada", categoria=recusa.categoria)
             # Pré-carrega o model card: fundamenta a recusa e libera seus números.
             saida = tools.executar(self.repo, "get_model_card", {})
             passos.append(Passo("get_model_card", {}, saida))
+            prog.emitir("ferramenta", nome="get_model_card", argumentos={},
+                        houve_erro="erro" in saida)
             mensagens.append({
                 "role": "system",
                 "content": (
@@ -113,10 +172,17 @@ class Agente:
 
         bloqueios: list[dict] = []
         tentativas = 1
-        for _ in range(MAX_ITERACOES):
+        for ida in range(1, MAX_ITERACOES + 1):
+            # Medido em 01/08 sobre qwen3.6:27b: são 2 idas ao modelo por turno, e as
+            # ferramentas custam 0,05s. O tempo é geração, e a ida que redige a
+            # resposta é sempre a cara. Anunciar QUAL ida está rodando é o que a tela
+            # precisa para não parecer travada.
+            prog.emitir("consultando_modelo", ida=ida,
+                        proposito="escolher ferramenta" if ida == 1 else "redigir")
             try:
                 resp = self.cliente.conversar(mensagens, tools.ESPECIFICACOES)
             except Exception as e:
+                prog.emitir("erro_no_modelo", detalhe=str(e))
                 return Turno(pergunta, f"Falha ao falar com o modelo: {e}", passos,
                              "online", erro=str(e),
                              recusa=recusa.categoria if recusa else None)
@@ -127,6 +193,12 @@ class Agente:
                 for chamada in resp.chamadas:
                     saida = tools.executar(self.repo, chamada.nome, chamada.argumentos)
                     passos.append(Passo(chamada.nome, chamada.argumentos, saida))
+                    # O marco mais útil da tela: é aqui que o avaliador vê que a
+                    # resposta está sendo montada a partir de ferramenta, ao vivo,
+                    # em vez de descobrir isso só no painel depois que tudo acabou.
+                    prog.emitir("ferramenta", nome=chamada.nome,
+                                argumentos=chamada.argumentos,
+                                houve_erro="erro" in saida)
                     mensagens.append({
                         "role": "tool", "tool_call_id": chamada.id, "name": chamada.nome,
                         "content": json.dumps(saida, ensure_ascii=False),
@@ -138,6 +210,7 @@ class Agente:
                 texto += VIOLACAO_PLANTADA
                 injetar_violacao = False
 
+            prog.emitir("verificando_proveniencia", tentativa=tentativas)
             veredito = self.verificador.verificar(
                 texto, [p.saida for p in passos], pergunta)
             if veredito.ok:
@@ -145,6 +218,8 @@ class Agente:
                              recusa.categoria if recusa else None, tentativas,
                              bloqueios=bloqueios)
 
+            prog.emitir("guardrail_reprovou", tentativa=tentativas,
+                        orfaos=[o.texto for o in veredito.orfaos])
             bloqueios.append({
                 "tentativa": tentativas,
                 "orfaos": [o.texto for o in veredito.orfaos],

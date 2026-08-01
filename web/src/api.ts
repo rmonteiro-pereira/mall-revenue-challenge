@@ -47,6 +47,7 @@ export type Turno = {
   veredito: Veredito | null
   bloqueios: Bloqueio[]
   apresentacao: Apresentacao | null
+  marcos: Marco[]
 }
 
 /** Erro já traduzido pelo gateway. Nunca contém stack trace. */
@@ -124,6 +125,74 @@ export function perguntar(body: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+/** Um marco do turno, emitido enquanto ele acontece. Ver `_Progresso` em agent.py. */
+export type Marco = {
+  evento: string
+  em_segundos: number
+  ida?: number
+  proposito?: string
+  nome?: string
+  argumentos?: Record<string, unknown>
+  houve_erro?: boolean
+  intencao?: string
+  categoria?: string
+  tentativa?: number
+  orfaos?: string[]
+}
+
+/** Faz a pergunta recebendo os marcos ao vivo; resolve quando o turno fecha.
+ *
+ * Medido: 30 a 50s por pergunta no modelo local, TODO em geração. Não dá para
+ * encurtar daqui — dá para parar de mentir sobre o que está acontecendo durante.
+ *
+ * `fetch` + leitura do corpo em vez de `EventSource` porque a pergunta é POST e o
+ * `EventSource` só faz GET; mandar a pergunta na query string colocaria texto do
+ * usuário na URL.
+ */
+export async function perguntarEmStream(
+  body: { pergunta: string; modo: string; forcar_fixture: boolean; violacao: boolean },
+  aoMarco: (m: Marco) => void,
+): Promise<Turno> {
+  let resposta: Response
+  try {
+    resposta = await fetch('api/perguntar/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw REDE_CAIU
+  }
+  if (!resposta.ok || !resposta.body) throw REDE_CAIU
+
+  const leitor = resposta.body.getReader()
+  const decodificador = new TextDecoder()
+  let pendente = ''
+  let turno: Turno | null = null
+
+  for (;;) {
+    const { done, value } = await leitor.read()
+    if (done) break
+    pendente += decodificador.decode(value, { stream: true })
+
+    // SSE separa eventos por linha em branco. O último pedaço pode estar partido
+    // no meio de um JSON, então ele volta para o buffer.
+    const partes = pendente.split('\n\n')
+    pendente = partes.pop() ?? ''
+    for (const parte of partes) {
+      const linha = parte.split('\n').find((l) => l.startsWith('data: '))
+      if (!linha) continue
+      const ev = JSON.parse(linha.slice(6))
+      if (ev.evento === 'turno') turno = ev.turno as Turno
+      else if (ev.evento === 'erro') throw ev.erro as ErroAmigavel
+      else aoMarco(ev as Marco)
+    }
+  }
+
+  if (!turno) throw REDE_CAIU
+  return turno
 }
 
 export function ehErroAmigavel(e: unknown): e is ErroAmigavel {
