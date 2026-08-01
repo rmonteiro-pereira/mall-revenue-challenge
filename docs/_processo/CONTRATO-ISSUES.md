@@ -829,3 +829,31 @@ do `make all`, sobre o que está no índice, não sobre o que o runner acabou de
 
 `jsonschema` virou dependência declarada (extra `dev`). Chegava de carona pelo `jupyter`, e um gate
 que depende de dependência transitiva de outro extra some no dia em que aquele extra sair.
+
+## #23 — A catraca de `docs/` roteava por `== "empregador"` em vez de `!= "sintetico"` (CH-2, pente fino)
+
+**Lane:** CH-2 · **Severidade:** média · **Status:** resolvido
+
+O #21 estabeleceu que a versão versionada de `docs/model_card.md` e `docs/CH2-ANALISE.md` é
+**sempre** a sintética. A implementação desviava para a pasta de entrega quando o rótulo era
+exatamente `empregador` — então **todo o resto** caía em `docs/`, inclusive `desconhecido`.
+
+E `desconhecido` não é hipotético: é o que `proveniencia.resolver()` devolve, por projeto, nos três
+casos em que ele se recusa a adivinhar — `_fonte.json` ausente, ilegível, ou com um rótulo que a
+CH-1 não reconhece. Nesses casos os números em memória são os de `data/processed/`, que numa
+máquina com `data/raw/` são os do empregador. Reproduzido apagando o `_fonte.json` e rodando: os
+sigmas em `docs/` mudavam de 29.97/2.52 para 41.06/3.45.
+
+Existiam dois mitigadores reais — o banner de atenção no render e o `git diff --exit-code` do CI.
+Mas o CI é detector **pós-push**: quando fica vermelho, os números do empregador já estão no
+histórico do remoto. Mitigador não é o mesmo que condição certa.
+
+**O conserto:** a condição virou a negativa — só o que é **comprovadamente** sintético toca
+`docs/`; a dúvida vai para a entrega, que é gitignored. É a mesma forma do "recusar em vez de
+adivinhar" que a `proveniencia.py` já aplicava; faltava o consumidor respeitar.
+
+A decisão saiu de dentro do `main()` para `run_all.destinos()`, que é uma função pura — o
+roteamento era intestável enquanto morava no meio de uma análise que lê CSV e roda regressão.
+`tests/ch2/test_roteamento_entrega.py` fixa os dois lados (sintético vai para `docs/`, o resto não)
+e passa pela `resolver()` de verdade nos cenários do revisor. Com a condição antiga, 9 dos 12
+testes falham.

@@ -18,7 +18,7 @@ from .io import com_logs, load_fato
 from .model_card import montar, renderizar_md
 from .models import modelo_elasticidade, modelo_sazonal
 from .pca import rodar_pcas
-from .proveniencia import resolver as resolver_proveniencia, uma_linha
+from .proveniencia import e_sintetico, resolver as resolver_proveniencia, uma_linha
 from .rent_diagnostics import diagnosticar_aluguel
 from .validation import validar
 
@@ -34,6 +34,34 @@ def _escrever_json(caminho, dados: dict) -> None:
         json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(f"  escrito {caminho.relative_to(paths.ROOT)}")
+
+
+def destinos(proveniencia: dict) -> tuple:
+    """Para onde os dois `.md` vão: `docs/` (versionado) ou a pasta de entrega (gitignored).
+
+    A versão versionada é SEMPRE a sintética (CONTRATO-ISSUES #21) — a única que qualquer
+    clone reproduz, e a única honesta num repositório que não contém o dado do empregador.
+
+    A condição é a **negativa** de propósito, e é o conserto do CONTRATO-ISSUES #23. Rotear
+    por `rotulo == "empregador"` mandava para `docs/` tudo que não fosse exatamente esse
+    rótulo — inclusive `desconhecido`, que é o que sai quando o `_fonte.json` some, está
+    ilegível, ou traz um rótulo que a CH-1 não reconhece. Nesses três casos os números em
+    memória são os de `data/processed/`, que numa máquina com `data/raw/` são os do
+    empregador. Reproduzido: apagando o `_fonte.json` e rodando, os sigmas em `docs/`
+    mudavam de 29.97/2.52 para 41.06/3.45.
+
+    O `git diff --exit-code` do CI pegaria, mas o CI é detector **pós-push**: quando fica
+    vermelho, os números do empregador já estão no histórico do remoto. Aqui só o que é
+    **comprovadamente** sintético toca `docs/`; a dúvida vai para a entrega.
+    """
+    if e_sintetico(proveniencia):
+        return paths.MODEL_CARD_MD, paths.ANALISE_MD, None
+    return (
+        paths.DIR_ENTREGA / "model_card.md",
+        paths.DIR_ENTREGA / "CH2-ANALISE.md",
+        f"proveniência {proveniencia.get('rotulo')!r} não é comprovadamente sintética: "
+        "docs/ fica com a versão sintética; este render vai para a pasta de entrega",
+    )
 
 
 def main() -> int:
@@ -112,19 +140,9 @@ def main() -> int:
     )
     _escrever_json(paths.MODEL_CARD_JSON, card)
 
-    # A versão versionada dos dois .md é SEMPRE a sintética (CONTRATO-ISSUES #21):
-    # o render sobre o dado do empregador nunca toca docs/ — vai para a pasta de
-    # entrega. Sem isto, o conteúdo commitado dependia de quem rodou por último, e
-    # foi assim que a main congelou um banner obsoleto. O CI compara docs/ com o
-    # que ele mesmo renderiza no clone limpo e falha se divergirem.
-    if proveniencia.get("rotulo") == "empregador":
-        destino_card = paths.DIR_ENTREGA / "model_card.md"
-        destino_analise = paths.DIR_ENTREGA / "CH2-ANALISE.md"
-        print("  proveniência 'empregador': docs/ fica com a versão sintética; "
-              "o render real vai para a pasta de entrega")
-    else:
-        destino_card = paths.MODEL_CARD_MD
-        destino_analise = paths.ANALISE_MD
+    destino_card, destino_analise, aviso = destinos(proveniencia)
+    if aviso:
+        print(f"  {aviso}")
 
     def _relativo(p) -> str:
         try:
