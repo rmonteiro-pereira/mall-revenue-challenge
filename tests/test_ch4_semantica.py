@@ -56,7 +56,7 @@ def test_a_extracao_nao_executa_o_modulo(tmp_path):
         f"Path(r{str(alvo)!r}).unlink()\n"
         "METRICAS = {'a': 'A'}\n"
         "AGREGACOES = ['media']\n"
-        "_SEM_SOMA = {'a': 'nao soma'}\n",
+        "_SEM_SOMA = {'fluxo_mil': 'nao soma', 'vendas_m2': 'nao soma'}\n",
         encoding="utf-8",
     )
 
@@ -80,6 +80,24 @@ def test_constante_que_deixa_de_ser_literal_falha_alto(tmp_path):
         encoding="utf-8",
     )
     with pytest.raises(semantica.SemanticaAusente, match="_SEM_SOMA"):
+        semantica.modelo_semantico(modulo)
+
+
+@pytest.mark.parametrize("corpo,esperado", [
+    ("_SEM_SOMA = {'vendas_m2': 'x'}", "fluxo_mil"),
+    ("_SEM_SOMA = {'fluxo_mil': 'x'}", "vendas_m2"),
+    ("_SEM_SOMA = ['fluxo_mil', 'vendas_m2']", "dicionário"),
+])
+def test_chave_citada_no_relatorio_some_com_mensagem_util(tmp_path, corpo, esperado):
+    """§6.1 cita `_SEM_SOMA` por nome. Sem esta checagem, sumir uma chave dava KeyError nu.
+
+    Erro certo, mensagem inútil: quem lesse o traceback no meio do build não saberia que
+    o problema é uma seção do relatório citando uma recusa que o agente não faz mais.
+    """
+    modulo = tmp_path / "falso.py"
+    modulo.write_text(f"METRICAS = {{'a': 'A'}}\nAGREGACOES = ['media']\n{corpo}\n",
+                      encoding="utf-8")
+    with pytest.raises(semantica.SemanticaAusente, match=esperado):
         semantica.modelo_semantico(modulo)
 
 

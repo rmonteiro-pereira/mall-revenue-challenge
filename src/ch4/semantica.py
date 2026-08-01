@@ -63,6 +63,12 @@ def _constantes(caminho: Path) -> dict[str, object]:
     return fora
 
 
+# Chaves de `_SEM_SOMA` que o relatório cita **por nome**, em §6.1. Renomeá-las lá sem
+# tocar aqui deixaria o render estourar com um KeyError nu no meio do build — erro certo,
+# mensagem inútil. Conferir na extração troca isso por uma frase que diz o que fazer.
+CHAVES_CITADAS = ("fluxo_mil", "vendas_m2")
+
+
 def modelo_semantico(caminho: Path | None = None) -> dict[str, object]:
     consts = _constantes(caminho or TOOLS)
     faltando = [n for n in ("METRICAS", "AGREGACOES", "_SEM_SOMA") if n not in consts]
@@ -71,5 +77,20 @@ def modelo_semantico(caminho: Path | None = None) -> dict[str, object]:
             f"{', '.join(faltando)} não é mais literal de módulo em {ORIGEM}. "
             "O relatório cita essas constantes; conserte a extração antes de renderizar, "
             "porque a alternativa é o relatório descrever um sistema que não existe mais."
+        )
+
+    sem_soma = consts["_SEM_SOMA"]
+    if not isinstance(sem_soma, dict):
+        raise SemanticaAusente(
+            f"_SEM_SOMA deixou de ser um dicionário em {ORIGEM} (virou "
+            f"{type(sem_soma).__name__}). O relatório indexa por chave."
+        )
+    ausentes = [k for k in CHAVES_CITADAS if k not in sem_soma]
+    if ausentes:
+        raise SemanticaAusente(
+            f"_SEM_SOMA não tem mais {', '.join(ausentes)} em {ORIGEM}. A §6.1 do "
+            "relatório cita essas entradas literalmente, como a recusa que o agente dá. "
+            "Atualize a seção junto com a ontologia — ou o relatório passa a descrever "
+            "uma recusa que o sistema não faz mais."
         )
     return {k: consts[k] for k in ("METRICAS", "AGREGACOES", "_SEM_SOMA")}
