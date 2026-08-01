@@ -119,12 +119,15 @@ flowchart LR
    colado ao aviso de que evento e mês são colineares, sem depender de o modelo lembrar do
    prompt.
 2. **Guardrail que rejeita número sem origem** (`src/agent/guardrail.py`) — pós-processador
-   que confere cada numeral da resposta contra as saídas de ferramenta do turno. Número
-   órfão bloqueia: o modelo refaz com os órfãos nomeados; se falhar de novo, a resposta vira
-   recusa. As camadas anteriores *pedem* bom comportamento; esta *verifica*. Medido em
-   `docs/avaliacao-agente.json` (15 execuções, modelo local): roteamento de ferramenta
-   15/15 e **3 alucinações barradas antes de chegar à tela** — leitura completa em
-   `docs/DEMO.md`.
+   que confere cada numeral da resposta contra as saídas de ferramenta do turno, em
+   algarismo ou por extenso. Número órfão bloqueia: o modelo refaz com os órfãos nomeados;
+   se falhar de novo, a resposta vira recusa. As camadas anteriores *pedem* bom
+   comportamento; esta *verifica*. Medido em `docs/avaliacao-agente.json` (15 execuções,
+   modelo local): roteamento de ferramenta 15/15 e **3 alucinações barradas antes de chegar
+   à tela** — leitura completa em `docs/DEMO.md`.
+   Ele confere **origem, não significado**: um número da ferramenta certa atribuído à
+   pergunta errada passa limpo, e quem pega isso é o painel de traço. A fronteira está
+   escrita em `docs/AGENTE.md` — *origem verificada não é afirmação verificada*.
 3. **Gramática que garante forma** — cada turno envia um JSON schema que o backend converte
    em gramática de decodificação: o modelo é **incapaz de amostrar** uma chamada malformada
    (o modo de falha silencioso dos parsers nativos). Não é validação posterior; é restrição

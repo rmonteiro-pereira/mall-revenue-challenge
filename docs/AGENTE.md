@@ -94,10 +94,37 @@ Detalhes que fazem o verificador funcionar na prática:
   porque isso seria aritmética do modelo. As ferramentas emitem a forma percentual quando
   ela é necessária.
 
+- lê numeral **por extenso**: *"quarenta e um vírgula três por cento"* é conferido como
+  `41,3` seria. Antes disso o verificador via `[]` numerais e passava — foi reproduzido ao
+  vivo, pedindo ao `qwen3.5:9b` a resposta escrita por extenso. A leitura vale para os dois
+  lados: se a ressalva de uma ferramenta diz *"doze meses"*, aquele `12` fica permitido.
+  Palavra-número solta de valor baixo (*"os **dois** motivos"*, *"**uma** loja"*) continua
+  sendo português — exigir origem dela encheria a demo de falso positivo.
+
 Números legítimos que apareciam na prosa sem respaldo (o nível de confiança `95`, o total
 de `120` observações) foram resolvidos **na fonte** — as ferramentas passaram a emitir
 `nivel_confianca_pct`, `n_observacoes`, `n_lojas` e `n_meses` — e não por lista de exceção.
 Uma exceção teria escondido a mesma classe de erro em outro lugar.
+
+**O que o verificador NÃO resolve.** Ele confere **origem**, não **significado**. Um número
+pode sair mesmo de uma ferramenta e ainda assim sustentar uma afirmação falsa, se for
+atribuído à pergunta errada. Reproduzido: forçando `event_effect(mes=3)` e atribuindo o
+resultado a dezembro, sai *"O Natal faz dezembro rodar a 0.8414x a média anual"* — dezembro
+é **+34,9%**, o melhor mês do ano. Os dois números vieram de chamada real; a pergunta é que
+era outra. O guardrail passa limpo, porque não há órfão a encontrar.
+
+O que pega isso é o **painel de traço**, que mostra `event_effect(mes=3)` ao lado da
+resposta — e um avaliador atento. Não é uma quarta camada, é a fronteira das três.
+
+Então as duas frases honestas, e as que este repositório usa, são:
+
+> Nenhum **número** sem origem em ferramenta chega ao usuário — em algarismo ou por extenso.
+>
+> **Origem verificada não é afirmação verificada.**
+
+A segunda é a mais importante das duas, e é a que costuma faltar em sistema que se anuncia
+como "sem alucinação". Declarar o furo é mais defensável do que fingir que ele não existe:
+quem descobrir sozinho vai perguntar por que não estava escrito.
 
 ## Dois caminhos, nenhum dependendo de rede externa
 

@@ -169,13 +169,19 @@ class LLMFalso:
 def test_online_executa_ferramenta_e_devolve_texto(repo):
     cliente = LLMFalso([
         RespostaLLM(chamadas=[ChamadaFerramenta("c1", "event_effect", {"mes": 12})]),
-        RespostaLLM(texto="Dezembro roda a 1,3649x a média anual."),
+        # 1,435 é o multiplicador que a FIXTURE devolve. Estava 1,3649 aqui — o valor
+        # medido sobre a base real, que a fixture não reproduz. O teste passava mesmo
+        # assim por causa de um furo na regex do guardrail: "1,3649x" era truncado para
+        # "1", e a tolerância de um inteiro é ±0,5, então o 1 casava com 1,435. Um número
+        # inventado passava pelo verificador. Ver CONTRATO-ISSUES #24.
+        RespostaLLM(texto="Dezembro roda a 1,435x a média anual."),
     ])
     agente = Agente(repo=repo, modo="online", cliente=cliente)
     turno = agente.responder("Qual o efeito de dezembro?")
     assert turno.modo == "online"
     assert turno.ferramentas_usadas == ["event_effect"]
     assert turno.veredito.ok
+    assert turno.tentativas == 1, "a resposta certa não pode precisar de refação"
 
 
 def test_online_guardrail_manda_refazer(repo):
@@ -183,7 +189,7 @@ def test_online_guardrail_manda_refazer(repo):
     cliente = LLMFalso([
         RespostaLLM(chamadas=[ChamadaFerramenta("c1", "event_effect", {"mes": 12})]),
         RespostaLLM(texto="O Natal sozinho vale 41,3% do ano."),
-        RespostaLLM(texto="Dezembro roda a 1,3649x a média anual, com o evento Natal."),
+        RespostaLLM(texto="Dezembro roda a 1,435x a média anual, com o evento Natal."),
     ])
     agente = Agente(repo=repo, modo="online", cliente=cliente)
     turno = agente.responder("Qual o efeito de dezembro?")

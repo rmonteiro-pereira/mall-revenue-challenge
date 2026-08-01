@@ -8,11 +8,25 @@ Por que isso é a peça de engenharia que importa: as camadas 1 (prompt) e 2 (re
 payload) *pedem* bom comportamento. Esta camada *verifica*. É a diferença entre confiar
 no modelo e conseguir mostrar que ele não foi confiado.
 
-Formato numérico: aceita pt-BR ("1.422,38", "8,9%") e en-US ("1422.38"). Quando o token
+Formato numérico: aceita pt-BR ("1.422,38", "8,9%") e en-US ("1422.38"), e numeral escrito
+por extenso ("quarenta e um vírgula três por cento" — ver `extenso.py`). Quando o token
 é ambíguo ("1.422" pode ser mil-e-quatrocentos ou um-vírgula-quatro), todas as leituras
 plausíveis são testadas e basta uma se sustentar — a dúvida beneficia o modelo, porque o
 custo de um falso positivo numa demo ao vivo é alto e o de um falso negativo aqui é
 coberto pelas outras duas camadas.
+
+O QUE ESTA CAMADA NÃO FAZ, e a promessa honesta que sai daqui
+-------------------------------------------------------------
+Ela confere **origem**, não **significado**. Um número que saiu mesmo de uma ferramenta
+pode sustentar uma afirmação falsa se for atribuído à pergunta errada: forçando
+`event_effect(mes=3)` e atribuindo o resultado a dezembro, sai "O Natal faz dezembro rodar
+a 0.8414x a média anual" — dezembro é +34,9%, o melhor mês do ano. Não há órfão a
+encontrar, e o verificador passa limpo. Quem pega isso é o painel de traço, que mostra
+`event_effect(mes=3)` ao lado da resposta.
+
+Então a frase que este módulo sustenta é "nenhum **número** sem origem em ferramenta chega
+ao usuário", e não "nenhuma afirmação errada chega ao usuário". **Origem verificada não é
+afirmação verificada.** Ver docs/AGENTE.md.
 """
 
 from __future__ import annotations
@@ -21,9 +35,19 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
-# Numeral: dígitos com separadores internos. Lookarounds impedem casar o "1" de "PC1",
-# o "95" de "ic95" ou o "2" de "m²".
-_RE_NUMERAL = re.compile(r"(?<![\w²³])[-+]?\d+(?:[.,  ]\d+)*(?![\w])")
+from . import extenso
+
+# Numeral: dígitos com separadores internos. O lookbehind impede casar o "1" de "PC1",
+# o "95" de "ic95" ou o "2" de "m²" — é ele que faz esse trabalho, sozinho.
+#
+# O lookahead é `(?!\d)` e não `(?![\w])` de propósito. Com `(?![\w])`, número seguido de
+# letra não casava inteiro: "0.8414x" retrocedia e casava só "0", que virava ÓRFÃO e
+# bloqueava uma resposta correta. E o "x" colado no multiplicador é justamente a notação
+# que a ferramenta sazonal emite ("1,35x"), então o falso positivo estava no caminho mais
+# provável da demo — mesmo defeito de leitura do achado 4, que faz o guardrail parecer
+# quebrado ao vivo. Unidade colada ("12h", "3km") passa a ser lida como número, que é o
+# que ela é.
+_RE_NUMERAL = re.compile(r"(?<![\w²³])[-+]?\d+(?:[.,  ]\d+)*(?!\d)")
 
 # Marcadores de lista ordenada e cabeçalhos: formatação, não afirmação.
 _RE_MARCADOR_LISTA = re.compile(r"^[ \t]*\d+[.)]\s", re.MULTILINE)
@@ -107,13 +131,26 @@ def _leituras(token: str) -> tuple[tuple[float, int], ...]:
 
 
 def extrair_numerais(texto: str) -> list[Numeral]:
-    """Extrai os numerais afirmativos do texto (ignora marcadores de lista)."""
+    """Extrai os numerais afirmativos do texto (ignora marcadores de lista).
+
+    Algarismos **e** numerais por extenso. O extenso entra aqui, e não só na conferência da
+    resposta, para os dois lados ficarem simétricos: se uma ressalva de ferramenta diz "doze
+    meses", esse 12 passa a ser um valor permitido, do mesmo jeito que "12" já era. Um
+    verificador que lê extenso na resposta mas não na fonte inventaria órfãos.
+    """
     limpo = _RE_MARCADOR_LISTA.sub(lambda m: " " * len(m.group(0)), texto)
     achados = []
     for m in _RE_NUMERAL.finditer(limpo):
         leituras = _leituras(m.group(0))
         if leituras:
             achados.append(Numeral(m.group(0), m.start(), m.end(), leituras))
+
+    # "quarenta e um vírgula três por cento" é um número tanto quanto "41,3%". Sem isto o
+    # verificador conferia `[]` e passava — reproduzido ao vivo com o qwen3.5:9b.
+    for trecho, inicio, fim, valor, casas in extenso.extrair(limpo):
+        achados.append(Numeral(trecho, inicio, fim, ((valor, casas),)))
+
+    achados.sort(key=lambda n: n.inicio)
     return achados
 
 

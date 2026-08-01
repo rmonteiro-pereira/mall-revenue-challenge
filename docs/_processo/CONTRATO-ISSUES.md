@@ -857,3 +857,68 @@ roteamento era intestável enquanto morava no meio de uma análise que lê CSV e
 `tests/ch2/test_roteamento_entrega.py` fixa os dois lados (sintético vai para `docs/`, o resto não)
 e passa pela `resolver()` de verdade nos cenários do revisor. Com a condição antiga, 9 dos 12
 testes falham.
+
+## #24 — Três furos do verificador de proveniência, e a promessa que passou a ser honesta (CH-3, pente fino)
+
+**Lane:** CH-3 · **Severidade:** média (um deles alta) · **Status:** dois resolvidos, um declarado
+
+### (a) Número por extenso passava inteiro — resolvido
+
+`_RE_NUMERAL` só casava algarismos. Reproduzido ao vivo com o `qwen3.5:9b`: pedindo a resposta por
+extenso, o modelo escreveu *"quarenta e um vírgula três por cento"* e *"dois mil oitocentos e
+quarenta e sete reais por metro quadrado"*, o verificador conferiu `[]` numerais e **passou**.
+
+`src/agent/extenso.py` converte numeral pt-BR escrito por extenso em valor, e o valor entra no mesmo
+caminho dos algarismos. Não é lista de proibição: *"doze meses"* passa se alguma ferramenta devolveu
+12. A leitura é simétrica — vale também para as ressalvas das ferramentas, senão o verificador
+inventaria órfãos contra um payload que diz o número por extenso.
+
+O critério de "isto é numeral, não português": duas ou mais palavras-número, ou magnitude
+(*mil*, *milhão*, *cento*), ou parte decimal (*vírgula três*), ou unidade colada (*dez por cento*),
+ou palavra única de valor ≥ 10 (*doze meses*). *"Os **dois** motivos"* e *"**uma** loja" continuam
+sendo português — falso positivo ao vivo lê como o guardrail quebrando, que é o defeito do #4 do
+pente fino.
+
+### (b) O lookahead da regex truncava número colado a letra — resolvido, e era o pior
+
+Achado **enquanto** se escrevia o teste de (c), não estava no pente fino.
+
+`(?![\w])` fazia um número seguido de letra não casar inteiro: `"1,3649x"` retrocedia e casava
+só `"1"`. Isso tem duas consequências, e a segunda é grave:
+
+1. **Falso positivo.** `"0.8414x"` virava o órfão `'0'` e bloqueava uma resposta correta — e
+   `x` colado no multiplicador é justamente a notação que a ferramenta sazonal emite.
+2. **Falso negativo.** A tolerância de um numeral sem casas decimais é **±0,5**. O `"1"` truncado
+   casava com o `1,435` que a ferramenta devolvera, e o multiplicador **inventado** `1,3649`
+   atravessava limpo o verificador que existe exatamente para impedir isso.
+
+Dois testes ponta a ponta **codificavam** o comportamento errado: usavam `1,3649x` (o valor medido
+sobre a base real) enquanto rodavam contra a fixture, cujo multiplicador é `1,435`. Passavam pelo
+truncamento. Foram corrigidos para o valor que a fixture devolve de verdade.
+
+O lookahead virou `(?!\d)`. Quem impede casar o `1` de `PC1` e o `95` de `ic95` é o **lookbehind**,
+sozinho — o lookahead só estava truncando número com unidade colada.
+
+### (c) Recontextualização — declarado, não consertado
+
+Proveniência certa, significado errado. Forçando `event_effect(mes=3)` e atribuindo o resultado a
+dezembro, sai *"O Natal faz dezembro rodar a 0.8414x a média anual"*. Dezembro é **+34,9%**, o maior
+mês do ano. A afirmação é falsa e passa limpa, porque os dois números **saíram mesmo de uma
+ferramenta** — só que da pergunta errada.
+
+Isto **não é conserto de código**, e fingir que seria produziria um guardrail que entende semântica,
+que não é o que ele é. O conserto é de redação: `docs/AGENTE.md` e `docs/ARQUITETURA.md` passaram a
+declarar a fronteira em voz alta, e `guardrail.py` diz o mesmo no seu docstring.
+
+As duas frases que este repositório sustenta:
+
+> Nenhum **número** sem origem em ferramenta chega ao usuário — em algarismo ou por extenso.
+>
+> **Origem verificada não é afirmação verificada.**
+
+Quem pega a recontextualização é o **painel de traço**, que mostra `event_effect(mes=3)` ao lado da
+resposta. Não é uma quarta camada; é a fronteira das três.
+
+`tests/test_agent_guardrail.py::test_numero_da_ferramenta_errada_passa_e_isso_esta_declarado` fixa o
+limite como conhecido e deliberado: se um dia ele começar a falhar, alguém fechou o furo e a
+redação ficou obsoleta.
