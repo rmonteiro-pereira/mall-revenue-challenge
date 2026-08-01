@@ -315,6 +315,84 @@ def esquema_estrito(schema: dict) -> dict:
     return limpar(schema)
 
 
+class _ExtratorDeCampo:
+    """Deixa passar só o conteúdo de um campo string, de um JSON que chega em pedaços.
+
+    Existe por causa do caminho de gramática: ali o modelo não emite prosa, emite um
+    objeto que casa com `esquema_de_decisao`. Mandar o token cru para a tela mostraria
+    `{"acao":"responder","resposta":"O maior…` — pior do que tela parada, porque parece
+    defeito do sistema.
+
+    Não é um parser de JSON e não tenta ser. Ele procura a abertura `"<campo>":"` e, a
+    partir dali, repassa caractere a caractere até a aspa de fechamento **não escapada**,
+    desescapando o que o JSON escapa. Se a ação for `chamar_ferramenta`, o campo nunca
+    aparece e nada é emitido — que é o comportamento certo, porque não há resposta ainda.
+
+    O texto autoritativo continua sendo o `json.loads` do payload completo, no fim. Isto
+    aqui é só a projeção para a tela; se ficar para trás num caso estranho, o que a
+    pessoa vê é menos texto durante a espera, nunca um texto diferente do final.
+    """
+
+    _SIMPLES = {"n": "\n", "t": "\t", "r": "\r", "b": "\b", "f": "\f",
+                '"': '"', "\\": "\\", "/": "/"}
+
+    def __init__(self, campo: str) -> None:
+        self._abertura = f'"{campo}"'
+        self._antes = ""            # o que veio antes de achar o campo
+        self._dentro = False
+        self._encerrado = False
+        self._escapando = False
+        self._hex: str | None = None   # None = não estamos num \uXXXX
+
+    def alimentar(self, pedaco: str, emitir) -> None:
+        if self._encerrado:
+            return
+        if not self._dentro:
+            self._antes += pedaco
+            achado = self._antes.find(self._abertura)
+            if achado < 0:
+                # Segura o bastante para a abertura não se perder partida entre pedaços.
+                self._antes = self._antes[-len(self._abertura):]
+                return
+            resto = self._antes[achado + len(self._abertura):].lstrip()
+            if not resto.startswith(":"):
+                return
+            resto = resto[1:].lstrip()
+            if not resto.startswith('"'):
+                return              # a aspa de abertura ainda não chegou
+            self._dentro, self._antes = True, ""
+            pedaco = resto[1:]
+
+        saida: list[str] = []
+        for ch in pedaco:
+            if self._hex is not None:
+                self._hex += ch
+                if len(self._hex) == 4:
+                    try:
+                        saida.append(chr(int(self._hex, 16)))
+                    except ValueError:
+                        pass        # sequência inválida: some da prévia, não do final
+                    self._hex = None
+                continue
+            if self._escapando:
+                self._escapando = False
+                if ch == "u":
+                    self._hex = ""
+                else:
+                    saida.append(self._SIMPLES.get(ch, ch))
+                continue
+            if ch == "\\":
+                self._escapando = True
+                continue
+            if ch == '"':
+                self._encerrado = True
+                break
+            saida.append(ch)
+
+        if saida and emitir is not None:
+            emitir("".join(saida))
+
+
 class ClienteLLM:
     """Fala `conversar(mensagens, ferramentas)` e devolve RespostaLLM, seja qual for o dialeto.
 
@@ -327,18 +405,26 @@ class ClienteLLM:
         self.config = config or detectar_config()
 
     # ------------------------------------------------------------------ #
-    def conversar(self, mensagens: list[dict], ferramentas: list[dict]) -> RespostaLLM:
+    def conversar(self, mensagens: list[dict], ferramentas: list[dict],
+                  ao_token=None) -> RespostaLLM:
+        """`ao_token` recebe cada pedaço de texto da resposta enquanto ele é gerado.
+
+        Opcional e sem efeito no resultado: sem ele, o caminho é o de antes, com
+        `stream: false`. Só os backends locais (Ollama) implementam; OpenAI e Anthropic
+        seguem em bloco, porque a demo roda no modelo local e ampliar sem poder medir
+        seria promessa sem verificação.
+        """
         if self.config.provedor == "anthropic":
             return self._anthropic(mensagens, ferramentas)
         if self.config.provedor == "ollama":
             if self.config.tool_calling == "nativo":
-                return self._ollama(mensagens, ferramentas)
-            return self._ollama_gramatica(mensagens, ferramentas)
+                return self._ollama(mensagens, ferramentas, ao_token)
+            return self._ollama_gramatica(mensagens, ferramentas, ao_token)
         return self._openai(mensagens, ferramentas)
 
     # ------------------------------------------------------------------ #
-    def _ollama_gramatica(self, mensagens: list[dict],
-                          ferramentas: list[dict]) -> RespostaLLM:
+    def _ollama_gramatica(self, mensagens: list[dict], ferramentas: list[dict],
+                          ao_token=None) -> RespostaLLM:
         """Tool calling por gramática no Ollama: `format` = JSON schema no /api/chat.
 
         O Ollama converte o schema em gramática (GBNF no llama.cpp) e restringe o
@@ -376,14 +462,26 @@ class ClienteLLM:
         corpo = {
             "model": self.config.modelo,
             "messages": msgs,
-            "stream": False,
+            "stream": ao_token is not None,
             "format": esquema_de_decisao(ferramentas),
             "options": opcoes_ollama(self.config),
         }
         if (ka := keep_alive_ollama()) is not None:
             corpo["keep_alive"] = ka
-        dados = self._post(f"{self.config.base_url}/api/chat",
-                           {"Content-Type": "application/json"}, corpo)
+        url = f"{self.config.base_url}/api/chat"
+        cab = {"Content-Type": "application/json"}
+        if ao_token is None:
+            dados = self._post(url, cab, corpo)
+        else:
+            # Neste caminho o modelo emite JSON, não prosa: a gramática obriga a saída a
+            # casar com `esquema_de_decisao`. Mandar os tokens crus para a tela
+            # mostraria `{"acao":"responder","resposta":"O maior…` — pior do que uma
+            # tela parada, porque parece defeito. `_ExtratorDeCampo` deixa passar só o
+            # conteúdo de `resposta`, já desescapado, e nada antes de saber que a ação
+            # é responder (numa chamada de ferramenta ele não emite nada).
+            extrator = _ExtratorDeCampo("resposta")
+            dados = self._post_stream(url, cab, corpo,
+                                      lambda d: extrator.alimentar(d, ao_token))
         conteudo = (dados.get("message", {}) or {}).get("content") or ""
         try:
             decisao = json.loads(conteudo)
@@ -403,7 +501,8 @@ class ClienteLLM:
         return RespostaLLM(conteudo, [], dados)
 
     # ------------------------------------------------------------------ #
-    def _ollama(self, mensagens: list[dict], ferramentas: list[dict]) -> RespostaLLM:
+    def _ollama(self, mensagens: list[dict], ferramentas: list[dict],
+                ao_token=None) -> RespostaLLM:
         """Dialeto nativo do Ollama (`/api/chat`) — válvula de escape.
 
         Caminho legado, acionado só com OFL_TOOL_CALLING=nativo: depende do parser
@@ -434,7 +533,7 @@ class ClienteLLM:
         corpo = {
             "model": self.config.modelo,
             "messages": msgs,
-            "stream": False,
+            "stream": ao_token is not None,
             "options": opcoes_ollama(self.config),
         }
         if (ka := keep_alive_ollama()) is not None:
@@ -442,8 +541,11 @@ class ClienteLLM:
         if ferramentas:
             corpo["tools"] = [{"type": "function", "function": f} for f in ferramentas]
 
-        dados = self._post(f"{self.config.base_url}/api/chat",
-                           {"Content-Type": "application/json"}, corpo)
+        url = f"{self.config.base_url}/api/chat"
+        cab = {"Content-Type": "application/json"}
+        # Caminho nativo: o conteúdo já é prosa, então o delta vai direto para a tela.
+        dados = (self._post(url, cab, corpo) if ao_token is None
+                 else self._post_stream(url, cab, corpo, ao_token))
         msg = dados.get("message", {}) or {}
         chamadas = []
         for i, tc in enumerate(msg.get("tool_calls") or []):
@@ -459,6 +561,61 @@ class ClienteLLM:
         return RespostaLLM(msg.get("content") or "", chamadas, dados)
 
     # ------------------------------------------------------------------ #
+    def _post_stream(self, url: str, headers: dict, corpo: dict,
+                     ao_delta) -> dict:
+        """POST com `stream: true`, devolvendo o MESMO dict que `_post` devolveria.
+
+        O Ollama responde NDJSON: uma linha por token, cada uma
+        `{"message":{"content":"…"},"done":false}`, e a última com `done:true` mais as
+        estatísticas. Aqui os pedaços são acumulados e remontados na forma não-streaming,
+        para que todo o resto do código — parser de tool call, guardrail, serialização —
+        não saiba que houve streaming. Streaming é assunto de transporte.
+
+        `ao_delta` recebe cada pedaço de texto no instante em que chega. Medido nesta
+        base: 100% do tempo do turno é geração, e a ida que redige gasta 20 a 36 s. Não
+        há o que encurtar; o que dá para mudar é a tela deixar de ficar parada.
+        """
+        pedacos: list[str] = []
+        chamadas_cruas: list[dict] = []
+        final: dict = {}
+        with httpx.Client(timeout=TIMEOUT) as c:
+            with c.stream("POST", url, headers=headers, json=corpo) as r:
+                if r.status_code >= 400:
+                    r.read()
+                    self._levantar_erro_http(r.status_code, r.text)
+                for linha in r.iter_lines():
+                    if not linha.strip():
+                        continue
+                    try:
+                        evento = json.loads(linha)
+                    except json.JSONDecodeError:
+                        continue        # keep-alive ou lixo de proxy: ignorar é correto
+                    msg = evento.get("message") or {}
+                    if (texto := msg.get("content")):
+                        pedacos.append(texto)
+                        if ao_delta is not None:
+                            ao_delta(texto)
+                    if msg.get("tool_calls"):
+                        chamadas_cruas.extend(msg["tool_calls"])
+                    if evento.get("done"):
+                        final = evento
+
+        final = dict(final)
+        final["message"] = {"content": "".join(pedacos)}
+        if chamadas_cruas:
+            final["message"]["tool_calls"] = chamadas_cruas
+        return final
+
+    def _levantar_erro_http(self, status: int, texto: str) -> None:
+        if status in (401, 403):
+            raise SemCredencial(
+                f"{self.config.descricao} recusou a credencial (HTTP {status}). "
+                f"A chave em {CHAVES_CONHECIDAS.get(self.config.provedor, 'LLM_API_KEY')} "
+                "existe mas não é aceita — expirada, revogada ou de outro projeto. "
+                "O agente segue no modo offline (ferramentas determinísticas, sem LLM)."
+            )
+        raise RuntimeError(f"{self.config.descricao} respondeu {status}: {texto[:400]}")
+
     def _post(self, url: str, headers: dict, corpo: dict) -> dict:
         with httpx.Client(timeout=TIMEOUT) as c:
             r = c.post(url, headers=headers, json=corpo)

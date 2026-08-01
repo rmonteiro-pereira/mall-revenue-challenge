@@ -50,6 +50,20 @@ class _Progresso:
         self.marcos: list[dict[str, Any]] = []
         self._inicio = time.perf_counter()
 
+    def emitir_token(self, texto: str) -> None:
+        """Pedaço de texto do modelo, ao vivo. **Não** entra em `marcos`.
+
+        Uma resposta tem centenas de tokens; acumulá-los transformaria o traço do turno
+        — que existe para mostrar onde o tempo foi — num despejo do texto que já está na
+        resposta. O token é evento de tela, não registro.
+        """
+        if self._ao_progredir is None:
+            return
+        try:
+            self._ao_progredir({"evento": "token", "texto": texto})
+        except Exception:
+            self._ao_progredir = None
+
     def emitir(self, evento: str, **campos: Any) -> None:
         marco = {"evento": evento,
                  "em_segundos": round(time.perf_counter() - self._inicio, 3),
@@ -151,6 +165,30 @@ class Agente:
         return turno
 
     # ------------------------------------------------------------------ #
+    def _pre_buscar(self, pergunta: str) -> tuple[Passo, dict] | None:
+        """Roda o roteador determinístico e executa a ferramenta que ele escolher.
+
+        Devolve `None` quando o roteador não resolve nada de útil — pergunta sem
+        ferramenta, erro na execução, ou intenção que só produz texto. Nunca levanta:
+        um palpite que falha tem que custar zero, senão a otimização vira risco.
+        """
+        try:
+            intent = offline.classificar(pergunta)
+            construtor = offline._ROTEADOR.get(intent)
+            if construtor is None:
+                return None
+            _, passos = construtor(self.repo, pergunta)
+        except Exception:
+            return None
+        if not passos:
+            return None
+        passo = passos[0]
+        if passo.houve_erro:
+            # Palpite errado já se revelou aqui: mandar o erro ao modelo só gastaria
+            # contexto e ainda o induziria a explicar uma falha que não é do usuário.
+            return None
+        return passo, passo.saida
+
     def _responder_online(self, pergunta: str, historico: list[dict],
                           injetar_violacao: bool, prog: _Progresso) -> Turno:
         assert self.cliente is not None
@@ -178,6 +216,42 @@ class Agente:
                 ),
             })
 
+        # --- pré-busca especulativa da ferramenta ------------------------------------
+        # A medição disse que 100% do tempo é geração e que são exatamente 2 idas ao
+        # modelo: uma para ESCOLHER a ferramenta, outra para redigir. A primeira existe
+        # só porque o resultado da ferramenta não existe antes de alguém escolhê-la.
+        #
+        # Mas o roteador determinístico do modo offline já escolhe ferramenta E
+        # argumentos por regex, sem LLM e em 0,00 s — e acerta as quatro perguntas do
+        # roteiro que chegam até ele. Então dá para executar a ferramenta ANTES e entregar
+        # o resultado junto da pergunta.
+        #
+        # O desenho é especulativo, não substitutivo: se o palpite serve, o modelo redige
+        # na primeira ida e o turno custa 1 chamada em vez de 2. Se não serve, o modelo
+        # chama a ferramenta que quiser e o turno custa o mesmo de hoje. **O pior caso é o
+        # caso atual**, e é isso que torna a troca defensável sem apostar na regex.
+        if recusa is None and os.getenv("OFL_PRE_FERRAMENTA", "").strip() == "1":
+            palpite = self._pre_buscar(pergunta)
+            if palpite is not None:
+                passo, saida = palpite
+                passos.append(passo)
+                prog.emitir("ferramenta", nome=passo.ferramenta,
+                            argumentos=passo.argumentos, houve_erro=passo.houve_erro,
+                            especulativa=True)
+                mensagens.append({
+                    "role": "system",
+                    "content": (
+                        f"PRÉ-BUSCA (determinística, sem custo): um roteador por regex "
+                        f"leu a pergunta e já executou `{passo.ferramenta}` com "
+                        f"{json.dumps(passo.argumentos, ensure_ascii=False)}. O resultado "
+                        f"está abaixo.\n\nSe ele responde a pergunta, **redija a resposta "
+                        f"agora** usando estes números — não chame ferramenta de novo. Se "
+                        f"a ferramenta ou os argumentos estiverem errados para o que foi "
+                        f"perguntado, ignore isto e chame a ferramenta correta.\n\n"
+                        f"{json.dumps(saida, ensure_ascii=False)}"
+                    ),
+                })
+
         mensagens.append({"role": "user", "content": pergunta})
 
         bloqueios: list[dict] = []
@@ -190,7 +264,14 @@ class Agente:
             prog.emitir("consultando_modelo", ida=ida,
                         proposito="escolher ferramenta" if ida == 1 else "redigir")
             try:
-                resp = self.cliente.conversar(mensagens, tools.ESPECIFICACOES)
+                try:
+                    resp = self.cliente.conversar(mensagens, tools.ESPECIFICACOES,
+                                                  ao_token=prog.emitir_token)
+                except TypeError:
+                    # Cliente que não conhece `ao_token` — os falsos dos testes e
+                    # qualquer implementação externa. Degrada para o comportamento
+                    # anterior em vez de estourar.
+                    resp = self.cliente.conversar(mensagens, tools.ESPECIFICACOES)
             except SemCredencial as e:
                 # A credencial só se revela inválida no primeiro POST — `detectar_config()`
                 # confere presença, não validade. Aqui o turno degrada para offline pelo
