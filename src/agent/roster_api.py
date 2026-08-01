@@ -127,13 +127,36 @@ def por_id(identificador: str) -> ModeloAPI | None:
     return None
 
 
-def e_modelo_de_api(identificador: str) -> bool:
-    """Um id de API tem `provedor/modelo`; um do Ollama tem `nome:tag`.
+# Registries de onde o Ollama puxa modelo LOCAL. Existem porque a primeira versão
+# deste portão dizia "tem barra, logo é API" e recusou
+# `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` — que está no disco,
+# é gratuito, e já fazia parte do roster local. A bateria de nove horas morreu no
+# argparse por causa disso.
+PREFIXOS_LOCAIS = ("hf.co/", "huggingface.co/", "ollama.com/", "registry.ollama.ai/")
 
-    A distinção é sintática de propósito. Um teste de pertencimento ao ROSTER faria o
-    `bench` aceitar em silêncio qualquer id de API que não estivesse na lista — e o
-    ponto do portão é que NENHUM modelo pago rode sem alguém ter pedido.
+
+def e_modelo_de_api(identificador: str, catalogo_local: "set[str] | tuple" = ()) -> bool:
+    """O modelo custa dinheiro?
+
+    A ordem das perguntas é a que erra para o lado seguro:
+
+    1. Está no roster de API? É pago, e ponto — nem catálogo local desfaz isso.
+    2. O Ollama tem esse modelo baixado? É local. Esta é a evidência mais forte que
+       existe, porque vem do próprio backend e não de um palpite sobre o nome.
+    3. O nome começa com um registry local conhecido (`hf.co/...`)? É local.
+    4. Sobrou `provedor/modelo`? Trata como pago.
+
+    O passo 4 é deliberadamente pessimista: um id desconhecido com barra pode ser um
+    modelo de API fora do roster, e cobrar por engano é pior do que uma recusa que o
+    usuário desfaz acrescentando `--api`. Pelo mesmo motivo, com o Ollama fora do ar
+    o passo 2 não confirma nada e tudo com barra vira "pago" — falha fechando.
     """
+    if por_id(identificador) is not None:
+        return True
+    if identificador in set(catalogo_local):
+        return False
+    if identificador.startswith(PREFIXOS_LOCAIS):
+        return False
     return "/" in identificador
 
 

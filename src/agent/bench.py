@@ -665,7 +665,14 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("nenhum caso selecionado")
 
     # --- portão dos modelos pagos, antes de qualquer chamada ------------------- #
-    pagos = [m for m in args.modelos if roster_api.e_modelo_de_api(m)]
+    # O catálogo local é a evidência mais forte de que um modelo NÃO é pago: vem do
+    # próprio Ollama. Com ele fora do ar a consulta devolve vazio e o portão fecha —
+    # que é o lado certo para errar.
+    try:
+        baixados = set(catalogo())
+    except Exception:
+        baixados = set()
+    pagos = [m for m in args.modelos if roster_api.e_modelo_de_api(m, baixados)]
     if pagos and not args.api:
         ap.error(
             f"modelo(s) de API sem --api: {', '.join(pagos)}. Estes custam dinheiro "
