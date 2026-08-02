@@ -528,6 +528,33 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
             print(f"  NAO CARREGOU: {carga['erro']}")
         return saida
 
+    # ONDE o modelo carregou, e não só se carregou. O `/api/ps` diz quanto de cada
+    # modelo residente está em VRAM (`size_vram`) contra o total (`size`); se a fração
+    # for baixa, o Ollama pôs o modelo na RAM e a inferência sai em CPU.
+    #
+    # Isto virou verificação porque aconteceu e passou despercebido: o `qwen3.6:27b`
+    # (16,2 GB) foi carregado com a VRAM ocupada por outro modelo, ficou com 1,7 GB de
+    # VRAM, e o aquecimento levou 110 s contra ~15 s dos demais. O benchmark teria
+    # publicado aquilo como "o qwen3.6 é 7x mais lento", quando o que ele mediria era
+    # inferência em CPU. Latência sem saber onde o modelo está não é medição do modelo.
+    ps = [m for m in residentes() if m.get("name") == modelo]
+    fracao_vram = None
+    if ps:
+        tot = float(ps[0].get("size") or 0)
+        na_gpu = float(ps[0].get("size_vram") or 0)
+        fracao_vram = round(na_gpu / tot, 3) if tot else None
+    saida["carga"]["fracao_em_vram"] = fracao_vram
+    saida["carga"]["inferencia_em_gpu"] = (fracao_vram is not None and fracao_vram >= 0.9)
+    if fracao_vram is not None and fracao_vram < 0.9:
+        aviso = (f"modelo carregou com apenas {fracao_vram:.0%} em VRAM — a inferência "
+                 f"sai em CPU e a latência medida NÃO é do modelo. Descarregue o que "
+                 f"estiver residente e refaça.")
+        saida["erro"] = aviso
+        if verboso:
+            print(f"  ABORTADO: {aviso}")
+        descarregar(modelo)
+        return saida
+
     residente = {"vram": vram_agora(), "commit": commit_agora()}
     saida["memoria"]["residente_ocioso"] = residente
     saida["residente"] = [
@@ -809,8 +836,17 @@ def main(argv: list[str] | None = None) -> int:
         # corrida terminou com "nada novo a medir" enquanto os dois modelos continuavam
         # sem número nenhum. Um modelo que não carregou não foi medido; ele é
         # exatamente o que `--continuar` existe para retomar.
-        ja_medidos = {m["modelo"] for m in anterior["modelos"] if not m.get("erro")}
-        com_erro = {m["modelo"] for m in anterior["modelos"] if m.get("erro")}
+        # "Medido" exige RESULTADO, e as duas primeiras versões desta linha erraram por
+        # olhar de menos. Um modelo conta como medido só se não tem erro, não está em
+        # andamento, E tem pelo menos um modo com resumo. O `em_andamento` é o
+        # checkpoint gravado quando a carga começa — o Nemotron ficou assim, com
+        # `erro=False` e `modos=[]`, e foi pulado como se tivesse sido medido.
+        def _tem_resultado(m: dict) -> bool:
+            return (not m.get("erro") and not m.get("em_andamento")
+                    and bool(m.get("modos")))
+
+        ja_medidos = {m["modelo"] for m in anterior["modelos"] if _tem_resultado(m)}
+        com_erro = {m["modelo"] for m in anterior["modelos"] if not _tem_resultado(m)}
         if args.refazer:
             relatorio["modelos"] = [m for m in relatorio["modelos"]
                                     if m["modelo"] not in set(alvos)]
@@ -823,7 +859,7 @@ def main(argv: list[str] | None = None) -> int:
             if retomados:
                 relatorio["modelos"] = [m for m in relatorio["modelos"]
                                         if m["modelo"] not in set(retomados)]
-                print(f"retomando o que ERROU antes: {retomados}")
+                print(f"retomando o que não tem resultado: {retomados}")
             if pulados:
                 print(f"já medidos, pulando: {pulados}  (use --refazer para remedir)")
         if not alvos:
