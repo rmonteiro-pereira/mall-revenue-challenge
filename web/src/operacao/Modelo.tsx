@@ -7,6 +7,7 @@
  * compara o arquivo com o contrato, ela não repete o contrato. */
 
 import { modelo } from './dados'
+import { Inline } from '../Markdown'
 
 export default function Modelo() {
   return (
@@ -56,10 +57,12 @@ export default function Modelo() {
           <span className="op-selo proibido">dim_evento não existe</span>
           <span className="dic-unidade">{modelo.dimensao_degenerada.mora_em}</span>
         </div>
-        <p className="dic-nota">{modelo.dimensao_degenerada.porque}</p>
+        <p className="dic-nota"><Inline texto={modelo.dimensao_degenerada.porque} /></p>
       </div>
 
-      <p className="dic-nota">Esquema esperado lido de {modelo.origem_do_esquema}.</p>
+      <p className="dic-nota">
+        Esquema esperado lido de <Inline texto={modelo.origem_do_esquema} />.
+      </p>
     </>
   )
 }

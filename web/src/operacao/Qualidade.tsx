@@ -7,6 +7,7 @@
  * o esperado. */
 
 import { qualidade } from './dados'
+import { Inline } from '../Markdown'
 
 export default function Qualidade() {
   return (
@@ -31,7 +32,7 @@ export default function Qualidade() {
       </ul>
       <details className="tabela-fonte">
         <summary>Por que refeitas aqui e não lidas de um log</summary>
-        <p className="dic-nota">{qualidade.porque_refeito}</p>
+        <p className="dic-nota"><Inline texto={qualidade.porque_refeito} /></p>
       </details>
     </>
   )

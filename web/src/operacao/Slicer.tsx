@@ -175,7 +175,19 @@ export default function Slicer({ estado, setEstado, limpar }: Props) {
               rotulo={v}
               ativo={estado.eventos.includes(v)}
               aoClicar={() =>
-                setEstado((e) => ({ ...e, eventos: alternar(e.eventos, v, true) }))}
+                setEstado((e) => {
+                  // A nota logo abaixo PROMETE que clicar num evento acende o mês
+                  // dele, e por um tempo não acendia — a fatia MÊS continuava em
+                  // 12/12. Numa tela cujo argumento é "evento e mês são a mesma
+                  // dimensão", a fatia que não reage desmente o texto ao lado dela.
+                  const eventos = alternar(e.eventos, v, true)
+                  const dele = mesesDoEvento.get(v) ?? []
+                  const ligou = eventos.includes(v)
+                  const meses = ligou
+                    ? [...new Set([...e.meses, ...dele])]
+                    : e.meses.filter((m) => !dele.includes(m))
+                  return { ...e, eventos, meses }
+                })}
             />
           ))}
         </div>

@@ -2,6 +2,8 @@
    argumento. A pilha de fontes abaixo é toda de fontes do sistema. */
 
 :root {
+  color-scheme: light;
+
   --tinta: #1a1c1f;
   --tinta-fraca: #5b6570;
   --borda: #e3e6ea;
@@ -14,6 +16,51 @@
   --ambar: #8a5a00;
   --ambar-fundo: #fff4e0;
   --azul: #1f4e8c;
+}
+
+/* Tema escuro. Existe porque as outras duas telas da entrega já respeitavam a
+   preferência do sistema e esta não — e vistas lado a lado, uma tela branca acesa
+   entre duas escuras lê como página que ninguém terminou.
+   As superfícies e a tinta vêm da mesma rampa de `painel/painel.css`, para as três
+   telas serem reconhecíveis como a mesma entrega. Os pares de estado (verde,
+   vermelho, âmbar) foram ESCOLHIDOS contra o fundo escuro, não invertidos: o fundo
+   vira um tom profundo da própria matiz e a tinta sobe até passar em texto pequeno.
+   O `:not([data-theme='light'])` deixa uma escolha explícita de tema claro vencer o
+   sistema escuro; o bloco `[data-theme='dark']` faz o caminho contrário. */
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) {
+    color-scheme: dark;
+
+    --tinta: #e9eff6;
+    --tinta-fraca: #a3b3c4;
+    --borda: #26303b;
+    --fundo: #0f1419;
+    --fundo-fraco: #171e26;
+    --verde: #6dd39b;
+    --verde-fundo: #10281b;
+    --vermelho: #f0908a;
+    --vermelho-fundo: #2c1513;
+    --ambar: #f0c473;
+    --ambar-fundo: #24200f;
+    --azul: #6aa9ee;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --tinta: #e9eff6;
+  --tinta-fraca: #a3b3c4;
+  --borda: #26303b;
+  --fundo: #0f1419;
+  --fundo-fraco: #171e26;
+  --verde: #6dd39b;
+  --verde-fundo: #10281b;
+  --vermelho: #f0908a;
+  --vermelho-fundo: #2c1513;
+  --ambar: #f0c473;
+  --ambar-fundo: #24200f;
+  --azul: #6aa9ee;
 }
 
 * { box-sizing: border-box; }

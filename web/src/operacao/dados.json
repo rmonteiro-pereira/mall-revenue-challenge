@@ -2,7 +2,7 @@
  "gerado_por": "python -m src.ch4 painel",
  "fonte": {
   "rotulo": "real",
-  "descricao": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos. Se você reproduziu e obteve outro número, é isto, e não um erro. *(rótulo lido de `data/processed/_fonte.json` (campo `rotulo`, escrito pela CH-1).)*",
+  "descricao": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos. Se você reproduziu e obteve outro número, é isto, e não um erro. *(rótulo lido de `data/processed/_fonte.json` (campo `rotulo`, escrito pela fundação).)*",
   "sintetico": false
  },
  "lojas": [
@@ -1416,7 +1416,7 @@
   }
  ],
  "dicionario": {
-  "origem": "src/agent/tools.py (CH-3, lido por AST)",
+  "origem": "src/agent/tools.py (agente, lido por AST)",
   "metricas": [
    {
     "chave": "vendas_m2",
@@ -1617,7 +1617,7 @@
   ]
  },
  "modelo": {
-  "origem_do_esquema": "src/pipeline/config.py (SCHEMA_*, lido por AST)",
+  "origem_do_esquema": "`src/pipeline/config.py` (SCHEMA_*, lido por AST)",
   "tabelas": [
    {
     "arquivo": "data/processed/fato_loja_mes.csv",
@@ -1835,7 +1835,7 @@
     "nome": "column schema and order",
     "ok": true,
     "detalhe": "obtido ['loja', 'mes_num', 'mes_nome', 'evento', 'vendas_m2', 'aluguel_m2', 'fluxo_mil']",
-    "descricao": "As colunas e a ORDEM delas são parte do contrato — o Power BI e a CH-2 leem por posição em alguns pontos."
+    "descricao": "As colunas e a ORDEM delas são parte do contrato — o Power BI e a análise leem por posição em alguns pontos."
    },
    {
     "nome": "row count == 120",
@@ -1919,7 +1919,7 @@
   "n": 14,
   "n_ok": 14,
   "tudo_ok": true,
-  "porque_refeito": "As checagens de `src/pipeline/validate.py` rodam com pandas, e a CH-4 é stdlib pura. Elas são refeitas aqui sobre o mesmo CSV, com os mesmos nomes e as expectativas lidas de `src/pipeline/config.py` por AST — o que a tela mostra é medição de agora, não o eco de um log antigo."
+  "porque_refeito": "As checagens de `src/pipeline/validate.py` rodam com pandas, e a comunicação é stdlib pura. Elas são refeitas aqui sobre o mesmo CSV, com os mesmos nomes e as expectativas lidas de `src/pipeline/config.py` por AST — o que a tela mostra é medição de agora, não o eco de um log antigo."
  },
  "contrato": {
   "disponivel": true,
@@ -2201,7 +2201,7 @@
      {
       "caminho": "src/pipeline/io.py",
       "existe": true,
-      "bytes": 1886
+      "bytes": 1887
      },
      {
       "caminho": "src/pipeline/provenance.py",
@@ -2275,7 +2275,7 @@
      {
       "caminho": "src/ch2/model_card.py",
       "existe": true,
-      "bytes": 15884
+      "bytes": 15881
      }
     ]
    },
@@ -2283,7 +2283,7 @@
     "id": "reports",
     "col": 4,
     "rotulo": "reports/*.json",
-    "nota": "Toda conclusão da CH-2 vira arquivo. Nenhum entregável recalcula o que a CH-2 publicou — no máximo confere.",
+    "nota": "Toda conclusão da análise vira arquivo. Nenhum entregável recalcula o que a análise publicou — no máximo confere.",
     "arquivos": [
      {
       "caminho": "reports/pca.json",
@@ -2303,7 +2303,7 @@
      {
       "caminho": "reports/validacao.json",
       "existe": true,
-      "bytes": 7648
+      "bytes": 8694
      },
      {
       "caminho": "reports/diagnostico_aluguel.json",
@@ -2331,7 +2331,7 @@
      {
       "caminho": "src/ch4/facts.py",
       "existe": true,
-      "bytes": 39804
+      "bytes": 39926
      },
      {
       "caminho": "src/ch4/render.py",
@@ -2341,17 +2341,17 @@
      {
       "caminho": "src/ch4/painel.py",
       "existe": true,
-      "bytes": 41031
+      "bytes": 42451
      },
      {
       "caminho": "src/ch4/semantica.py",
       "existe": true,
-      "bytes": 5102
+      "bytes": 5104
      },
      {
       "caminho": "src/ch4/pbip_report.py",
       "existe": true,
-      "bytes": 32012
+      "bytes": 32031
      }
     ]
    },
@@ -2364,12 +2364,12 @@
      {
       "caminho": "src/agent/tools.py",
       "existe": true,
-      "bytes": 39742
+      "bytes": 51959
      },
      {
       "caminho": "src/agent/agent.py",
       "existe": true,
-      "bytes": 17981
+      "bytes": 9267
      },
      {
       "caminho": "src/agent/guardrail.py",

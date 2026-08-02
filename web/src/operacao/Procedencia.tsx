@@ -6,6 +6,7 @@
  * regra do projeto inteiro, aplicada à própria procedência. */
 
 import { procedencia } from './dados'
+import { Inline } from '../Markdown'
 
 function Curto({ hash }: { hash: string | null }) {
   if (!hash) return <>—</>
@@ -64,7 +65,7 @@ export default function Procedencia() {
         ))}
       </dl>
 
-      {procedencia.nota && <p className="dic-nota">{procedencia.nota}</p>}
+      {procedencia.nota && <p className="dic-nota"><Inline texto={procedencia.nota} /></p>}
     </>
   )
 }

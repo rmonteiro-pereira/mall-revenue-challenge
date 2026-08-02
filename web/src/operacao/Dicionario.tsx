@@ -11,6 +11,7 @@
  * ilegal ensina menos do que mostrá-la barrada com o motivo colado. */
 
 import { dicionario } from './dados'
+import { Inline } from '../Markdown'
 
 export default function Dicionario() {
   return (
@@ -48,7 +49,7 @@ export default function Dicionario() {
               <strong>{m.proibida.operacao} é ilegal.</strong> {m.proibida.razao}
             </p>
           )}
-          {m.nota && <p className="dic-nota">{m.nota}</p>}
+          {m.nota && <p className="dic-nota"><Inline texto={m.nota} /></p>}
         </div>
       ))}
 

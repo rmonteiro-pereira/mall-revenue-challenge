@@ -2,7 +2,7 @@
  "gerado_por": "python -m src.ch4 painel",
  "fonte": {
   "rotulo": "real",
-  "descricao": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos. Se você reproduziu e obteve outro número, é isto, e não um erro. *(rótulo lido de `data/processed/_fonte.json` (campo `rotulo`, escrito pela CH-1).)*",
+  "descricao": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos. Se você reproduziu e obteve outro número, é isto, e não um erro. *(rótulo lido de `data/processed/_fonte.json` (campo `rotulo`, escrito pela fundação).)*",
   "sintetico": false
  },
  "metricas": [

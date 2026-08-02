@@ -9,6 +9,7 @@
  * O texto aqui rotula; quem argumenta é a outra tela. */
 
 import { useEffect, useMemo, useState } from 'react'
+import { Inline } from '../Markdown'
 import { dados, fonte, lojas, meses, metricaPor, tabela } from './dados'
 import { temFiltro, useEstado } from './filtro'
 import { recortar } from './selecao'
@@ -84,7 +85,7 @@ export default function Operacao() {
                 : 'Estes números são da base do empregador'}
               <span className="etiqueta-fonte">fonte: {fonte.rotulo}</span>
             </p>
-            <p className="faixa-fonte-texto">{fonte.descricao}</p>
+            <p className="faixa-fonte-texto"><Inline texto={fonte.descricao} /></p>
           </div>
         </div>
       </div>
@@ -181,7 +182,15 @@ export default function Operacao() {
           </div>
 
           <div className="op-detalhe">
-            <h2>Detalhe · as 120 linhas</h2>
+            {/* Ligado ao recorte, e não fixo em 120: com o filtro ativo, um título
+                que insiste em "as 120 linhas" contradiz na mesma tela o contador de
+                cima e a legenda da tabela — e o leitor conclui que o filtro quebrou,
+                não que o título mentiu. */}
+            <h2>
+              Detalhe · {recorte.selecionadas.length === tabela.length
+                ? 'as 120 linhas'
+                : `${recorte.selecionadas.length} de ${tabela.length} linhas`}
+            </h2>
             <Tile
               classe="col-12"
               titulo="Tabela analítica"

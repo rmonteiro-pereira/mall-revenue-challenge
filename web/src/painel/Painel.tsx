@@ -5,6 +5,7 @@
  * caminho até cada um deles fica na seção correspondente, a um clique de âncora. */
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { Inline } from '../Markdown'
 import {
   aluguel, dados, elasticidade, fonte, lojas, meses, tabela, validacao,
 } from './dados'
@@ -108,7 +109,7 @@ export default function Painel() {
                 : 'Estes números são da base do empregador'}
               <span className="etiqueta-fonte">fonte: {fonte.rotulo}</span>
             </p>
-            <p className="faixa-fonte-texto">{fonte.descricao}</p>
+            <p className="faixa-fonte-texto"><Inline texto={fonte.descricao} /></p>
           </div>
         </div>
       </div>

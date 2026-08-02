@@ -517,7 +517,12 @@ def _modelo_dimensional(cfg: dict) -> dict:
         }
 
     return {
-        "origem_do_esquema": "src/pipeline/config.py (SCHEMA_*, lido por AST)",
+        # As crases não são enfeite: a tela renderiza esta string com o mesmo
+        # renderizador inline das outras notas, e sem elas este era o ÚNICO caminho de
+        # arquivo do painel a aparecer como texto corrido enquanto os vizinhos viravam
+        # chip. O `*` de `SCHEMA_*` é glob e fica solto de propósito — o itálico do
+        # renderizador exige um par, então um asterisco sozinho não vira marcação.
+        "origem_do_esquema": "`src/pipeline/config.py` (SCHEMA_*, lido por AST)",
         "tabelas": [
             descrever("fato", "data/processed/fato_loja_mes.csv", "Fato",
                       "uma linha por loja-mês", ["loja", "mes_num"], "SCHEMA_FATO"),
@@ -580,7 +585,7 @@ def _qualidade(cfg: dict) -> dict:
 
     colunas = list(rows[0])
     add("column schema and order", colunas == esquema, f"obtido {colunas}",
-        "As colunas e a ORDEM delas são parte do contrato — o Power BI e a CH-2 leem "
+        "As colunas e a ORDEM delas são parte do contrato — o Power BI e a análise leem "
         "por posição em alguns pontos.")
 
     add(f"row count == {n_linhas}", len(rows) == n_linhas,
@@ -652,7 +657,7 @@ def _qualidade(cfg: dict) -> dict:
         "n_ok": n_ok,
         "tudo_ok": n_ok == len(checagens),
         "porque_refeito": (
-            "As checagens de `src/pipeline/validate.py` rodam com pandas, e a CH-4 é "
+            "As checagens de `src/pipeline/validate.py` rodam com pandas, e a comunicação é "
             "stdlib pura. Elas são refeitas aqui sobre o mesmo CSV, com os mesmos nomes "
             "e as expectativas lidas de `src/pipeline/config.py` por AST — o que a tela "
             "mostra é medição de agora, não o eco de um log antigo."
@@ -769,8 +774,8 @@ def _linhagem() -> dict:
                       for n in ("pca", "models", "validation", "rent_diagnostics",
                                 "insights", "model_card")]},
         {"id": "reports", "col": 4, "rotulo": "reports/*.json",
-         "nota": "Toda conclusão da CH-2 vira arquivo. Nenhum entregável recalcula o "
-                 "que a CH-2 publicou — no máximo confere.",
+         "nota": "Toda conclusão da análise vira arquivo. Nenhum entregável recalcula o "
+                 "que a análise publicou — no máximo confere.",
          "arquivos": [_arquivo(f"reports/{n}.json")
                       for n in ("pca", "modelo_sazonal", "modelo_elasticidade",
                                 "validacao", "diagnostico_aluguel", "insights", "model_card")]},

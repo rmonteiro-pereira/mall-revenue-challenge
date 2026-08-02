@@ -1,5 +1,10 @@
 // Renderizador mínimo do subconjunto que o agente realmente emite: parágrafos,
-// listas com "- ", **negrito** e `código`.
+// listas com "- ", **negrito**, *itálico* e `código`.
+//
+// Tem um segundo consumidor: a faixa de procedência do painel e da operação. Ela
+// vem de `src/ch4/sources.py`, que a redige em Markdown porque o RELATORIO.md a
+// renderiza — e por um tempo as duas telas despejaram essa string como texto puro,
+// deixando asteriscos e crases à mostra na PRIMEIRA frase que o leitor vê.
 //
 // Uma dependência de markdown resolveria mais casos, mas cada dependência é um
 // passo a mais que pode quebrar no build do CI, e o mandato pede prazo. Se o
@@ -18,8 +23,10 @@ export function Inline({ texto }: { texto: string }) {
 
 function inline(texto: string, chave: string): ReactNode[] {
   const partes: ReactNode[] = []
-  // Alterna entre **negrito** e `código`, preservando o resto literal.
-  const re = /(\*\*[^*]+\*\*|`[^`]+`)/g
+  // Alterna entre **negrito**, *itálico* e `código`, preservando o resto literal.
+  // A ordem da alternância importa: `**` tem de ser testado antes de `*`, senão o
+  // negrito é lido como um itálico vazio.
+  const re = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g
   let ultimo = 0
   let m: RegExpExecArray | null
   let i = 0
@@ -28,6 +35,11 @@ function inline(texto: string, chave: string): ReactNode[] {
     const tk = m[0]
     if (tk.startsWith('**')) {
       partes.push(<strong key={`${chave}-b${i}`}>{tk.slice(2, -2)}</strong>)
+    } else if (tk.startsWith('*')) {
+      // Recursivo porque o itálico costuma envolver uma frase inteira, com crases
+      // dentro — a faixa de procedência do painel é exatamente esse caso. Sem
+      // descer de novo, o `código` aninhado sairia com as crases à mostra.
+      partes.push(<em key={`${chave}-i${i}`}>{inline(tk.slice(1, -1), `${chave}-i${i}`)}</em>)
     } else {
       partes.push(<code key={`${chave}-c${i}`}>{tk.slice(1, -1)}</code>)
     }

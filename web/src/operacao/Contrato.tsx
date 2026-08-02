@@ -7,6 +7,7 @@
  * os valores. O que nunca pode divergir são as estruturais. */
 
 import { contrato } from './dados'
+import { Inline } from '../Markdown'
 
 export default function Contrato() {
   if (!contrato.disponivel) {
@@ -32,7 +33,7 @@ export default function Contrato() {
         <span className="placar-valor">{contrato.estruturais_ok}/{contrato.estruturais_n}</span>
         <span className="placar-rotulo">estruturais — estas têm que passar sempre</span>
       </div>
-      <p className="dic-nota">{contrato.leitura}</p>
+      <p className="dic-nota"><Inline texto={contrato.leitura} /></p>
       <ul className="checagens">
         {contrato.checagens.map((c) => (
           <li key={c.nome}>
