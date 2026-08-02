@@ -136,10 +136,6 @@ class Livro:
         return self._load("model_card", read_json)
 
     @property
-    def areas(self):
-        return self._load("areas", read_json)
-
-    @property
     def insights(self):
         return self._load("insights", read_json)
 
@@ -174,15 +170,6 @@ class Livro:
                 return row
         raise ValueError(f"loja {nome!r} ausente em dim_loja.csv")
 
-    def area(self, nome: str) -> float:
-        lojas = self.areas["lojas"]
-        if nome not in lojas:
-            raise ValueError(
-                f"loja {nome!r} não está em config/store_areas.json — a premissa de área precisa "
-                f"cobrir todas as lojas, senão a receita em R$ fica incompleta em silêncio"
-            )
-        return float(lojas[nome]["area_m2"])
-
     # --- resolução --------------------------------------------------------
     def get(self, nome: str) -> Fato:
         if nome not in self._fatos:
@@ -207,7 +194,6 @@ J_PCA = "reports/pca.json (análise)"
 J_IN = "reports/insights.json (análise)"
 J_VL = "reports/validacao.json (análise)"
 J_DG = "reports/diagnostico_aluguel.json (análise)"
-CFG = "config/store_areas.json (comunicação, premissa)"
 
 
 # ---------------------------------------------------------------- 0. procedência da base
@@ -764,24 +750,6 @@ def _(l):
     return Fato("marco_vendas_m2", v, fmt.brl(v), f"{F3}, vendas_m2_media do mês 3")
 
 
-@fato("area_total")
-def _(l):
-    v = sum(l.area(r["loja"]) for r in l.dim)
-    return Fato("area_total", v, fmt.num(v, 0) + " m²", f"{CFG}, soma das áreas das 10 lojas")
-
-
-def _receita_lojas_mes(livro: Livro, mes: int) -> float:
-    return sum(r["vendas_m2"] * livro.area(r["loja"]) for r in livro.fato_rows if int(r["mes_num"]) == mes)
-
-
-@fato("cenario_ganho_marco")
-def _(l):
-    base = _receita_lojas_mes(l, 3)
-    v = base * l.get("cenario_vendas_delta").valor
-    return Fato("cenario_ganho_marco", v, fmt.brl_compact(v),
-                f"receita das lojas em março ({F1} × {CFG}) multiplicada por cenario_vendas_delta")
-
-
 @fato("cenario_ganho_marco_m2")
 def _(l):
     v = float(l.cenario(CENARIO_FLUXO * 100)["ganho_r$_por_m2"])
@@ -865,22 +833,6 @@ def _(l):
 def _(l):
     v = float(l.pca["agrupado"]["cargas_pc1"]["fluxo_mil"])
     return Fato("pca_agrupado_carga_fluxo", v, fmt.num(v, 2), f"{J_PCA}, agrupado.cargas_pc1.fluxo_mil")
-
-
-# ---------------------------------------------------------------- F. receita (a definição do enunciado)
-
-@fato("receita_shopping_ano")
-def _(l):
-    v = sum(r["aluguel_m2"] * l.area(r["loja"]) for r in l.fato_rows)
-    return Fato("receita_shopping_ano", v, fmt.brl_compact(v),
-                f"soma de aluguel_m2 × área nas 120 linhas ({F1} × {CFG}) — o que o shopping arrecada")
-
-
-@fato("receita_lojas_ano")
-def _(l):
-    v = sum(r["vendas_m2"] * l.area(r["loja"]) for r in l.fato_rows)
-    return Fato("receita_lojas_ano", v, fmt.brl_compact(v),
-                f"soma de vendas_m2 × área nas 120 linhas ({F1} × {CFG}) — o que os lojistas faturam")
 
 
 # ---------------------------------------------------------------- H. gráficos do slide

@@ -35,31 +35,10 @@ table dim_loja
 		sourceColumn: aluguel_pct_vendas
 		formatString: #,##0.00
 
-	/// Premissa, não medida. Vem de config/store_areas.json.
-	column area_m2
-		dataType: int64
-		summarizeBy: none
-		sourceColumn: area_m2
-		formatString: #,##0
-
-	/// Premissa, não medida — como `area_m2`, e da mesma fonte (config/store_areas.json).
-	/// A base do desafio traz 10 lojas por NOME e nenhuma classificação. O agente recusa
-	/// perguntas de mix por isso (policy.py, `sem_categoria_de_loja`), então esta coluna,
-	/// que aparece na tabela da página 2, precisa dizer o que é — senão a tela contradiz a
-	/// recusa em silêncio.
-	column segmento
-		dataType: string
-		summarizeBy: none
-		sourceColumn: segmento
-
 	/// Média entre lojas — cada loja pesa igual. É o estimador que o relatório cita.
 	/// O "≈8,5%" dos mandatos só aparece ponderando pela área suposta; ver CONTRATO-ISSUES #8(b).
 	measure 'Aluguel pct das vendas' = AVERAGEX ( VALUES ( dim_loja[loja] ), CALCULATE ( MAX ( dim_loja[aluguel_pct_vendas] ) ) )
 		formatString: #,##0.00
-
-	measure 'ABL total m2 premissa' = SUM ( dim_loja[area_m2] )
-		formatString: #,##0
-		displayFolder: Premissa de área
 
 	partition dim_loja = m
 		mode: import
@@ -83,13 +62,6 @@ table dim_loja
 						{"aluguel_pct_vendas", type number}
 					},
 					"en-US"
-				),
-				ComArea = Table.NestedJoin(Tipado, {"loja"}, premissa_area, {"loja"}, "area", JoinKind.LeftOuter),
-				Expandido = Table.ExpandTableColumn(ComArea, "area", {"area_m2", "segmento"}, {"area_m2", "segmento"}),
-				// Se a premissa de área não cobrir alguma loja, a junção devolve nulo e a receita em
-				// R$ some sem avisar. Melhor falhar aqui do que publicar um total menor do que deveria.
-				Conferido = if List.AnyTrue(List.Transform(Expandido[area_m2], each _ = null))
-					then error "config/store_areas.json nao cobre todas as lojas de dim_loja.csv"
-					else Expandido
+				)
 			in
-				Conferido
+				Tipado

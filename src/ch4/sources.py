@@ -35,7 +35,6 @@ SOURCES: dict[str, Source] = {
     "insights": Source("reports/insights.json", "análise", "achados e o cenário de março"),
     "validacao": Source("reports/validacao.json", "análise", "LOSO, baseline e comparação com GBM"),
     "diag_aluguel": Source("reports/diagnostico_aluguel.json", "análise", "por que o aluguel não é alavanca"),
-    "areas": Source("config/store_areas.json", "comunicação", "premissa de área (ABL) por loja"),
 }
 
 

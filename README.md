@@ -707,7 +707,6 @@ reports/          artefatos de modelo e o relatório (gitignored, exceto benchma
 docs/             índice em docs/README.md
 docs/_processo/   diário de obra (mandatos, issues de contrato) — histórico, não entrega
 .bench/           bases montadas e logs do benchmark (gitignored)
-config/           store_areas.json — a premissa de área, declarada como premissa
 ```
 
 Python fixado em 3.12, dependências com versão pinada em `pyproject.toml`.

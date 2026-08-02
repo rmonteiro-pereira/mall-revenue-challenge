@@ -1,22 +1,3 @@
 /// Raiz do repositório. É o único caminho a trocar para o projeto abrir noutra máquina —
 /// por isso é parâmetro e não literal dentro de cada partição.
 expression PastaDados = "E:\Projetos\Portifolio\mall-revenue-challenge" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
-
-/// Premissa de área (ABL) por loja, de config/store_areas.json via powerbi/dados_apoio/.
-/// Não é dado medido. Entra só como consulta auxiliar: dim_loja faz junção com ela, de modo que
-/// exista um caminho só de fato_loja_mes até a área e RELATED() não tenha ambiguidade.
-expression premissa_area =
-		let
-			Caminho = PastaDados & "\powerbi\dados_apoio\premissa_area.csv",
-			Fonte = Csv.Document(
-				File.Contents(Caminho),
-				[Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
-			),
-			Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
-			Tipado = Table.TransformColumnTypes(
-				Cabecalho,
-				{{"loja", type text}, {"area_m2", Int64.Type}, {"segmento", type text}},
-				"en-US"
-			)
-		in
-			Tipado

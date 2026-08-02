@@ -33,8 +33,9 @@ dado do empregador, e o contrato proíbe commitar valor bruto. Para os limites e
 
 Zero nulos, zero duplicatas, todas as medidas > 0. As três medidas são **por metro quadrado ou em
 milhares** — nenhuma é um valor absoluto em reais. Converter para receita exige área (GLA) por loja,
-que **não está no dado**. A comunicação mantém a premissa de área em `config/store_areas.json`; qualquer
-número em R$ absolutos herda a incerteza dessa premissa e precisa dizer isso.
+que **não está no dado**. Por isso a entrega não publica nenhum número em R$ absoluto: supor a área
+faria toda cifra em reais herdar, multiplicando, o erro da suposição. A GLA por loja encabeça a lista
+de dados que pediríamos.
 
 ---
 

@@ -192,18 +192,18 @@ interessante — e, sendo aluguel percentual, é ele que puxa a receita do shopp
 Modelar "receita" sem dizer qual das duas é a fonte silenciosa de confusão neste desafio. Este
 relatório modela vendas/m² e trata a receita do shopping como consequência.
 
-**Segunda: sem área, não existe R$ total — só R$/m².** Todo número medido neste relatório está em
-R$/m² ou é adimensional. Para responder ao enunciado em reais, a premissa de área foi isolada num
-único arquivo, `config/store_areas.json`, com ABL atribuída por segmento
-({{area_total}} no total). Sob essa premissa:
+**Segunda: sem área, não existe R$ total — e este relatório não publica nenhum.** A base traz
+vendas e aluguel em **R$/m²** e nenhuma coluna de área. Converter para reais exigiria assumir a ABL
+de cada loja, e uma área suposta entra multiplicando: qualquer erro nela passa direto e proporcional
+para todo número em R$.
 
-- receita anual do shopping (aluguel): **{{receita_shopping_ano}}**
-- faturamento anual das lojas: **{{receita_lojas_ano}}**
-- o cenário de março passa de {{cenario_ganho_marco_m2}}/m² para **{{cenario_ganho_marco}}** no mês
+Uma versão anterior deste trabalho fez essa suposição e publicou três cifras a partir dela. Foram
+removidas. O que ficou é o que a base sustenta: todo número medido aqui está em R$/m² ou é
+adimensional, incluindo o cenário de março ({{cenario_ganho_marco_m2}}/m²), e a comparação entre
+lojas e entre meses não depende de área nenhuma.
 
-**Esses três números não são medida — são a premissa multiplicada pelos dados.** Trocar o arquivo
-muda os três, proporcionalmente. Foram isolados ali exatamente para que o avaliador possa substituir
-a área real e recalcular tudo sem tocar em mais nada. Área (GLA) por loja encabeça a seção 7.
+**A GLA por loja encabeça a lista de dados que pediríamos** (seção 7). Com ela, todo R$/m² deste
+relatório vira R$ por multiplicação — e aí o número seria medida, não premissa.
 
 ---
 

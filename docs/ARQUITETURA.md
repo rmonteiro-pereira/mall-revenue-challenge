@@ -81,7 +81,7 @@ descoberto clonando o repositório do zero.
 | 2 | `python -m src.eda.verify_contract_facts` | `data/processed/fato_loja_mes.csv` | placar dos 36 fatos do contrato |
 | 3 | `python -m src.ch2.run_all` | os 3 CSVs | `reports/*.json`, `docs/model_card.md`, `docs/CH2-ANALISE.md` |
 | 4 | `python notebooks/build_eda.py` + `nbconvert --execute` | `data/processed/` | `notebooks/eda.ipynb` executado |
-| 5 | `python -m src.ch4 build` | CSVs + JSONs + `config/store_areas.json` | `reports/RELATORIO.md`, `slides/slide.html`, `dashboard/index.html`, `powerbi/BUILD.md` |
+| 5 | `python -m src.ch4 build` | CSVs + JSONs | `reports/RELATORIO.md`, `slides/slide.html`, `dashboard/index.html`, `powerbi/BUILD.md` |
 | 6 | `python -m src.ch4 painel` | CSVs + JSONs | `web/src/painel/dados.json` **e** `web/src/operacao/dados.json` |
 
 O passo 6 emite os dados das **duas** telas React num comando só
@@ -1350,7 +1350,7 @@ dele, na mesma tela. Hoje diz "o ponto no alto tem a menor bolha" e deixa a iden
 o rótulo que o Power BI desenha do dado.
 
 `src/ch4/dashboard.py:1-16` complementa gerando os CSVs de apoio que o DAX **não** deve
-reimplementar — as correlações sob três estimadores e a premissa de área. Uma segunda
+reimplementar — as correlações sob três estimadores. Uma segunda
 implementação é uma segunda chance de discordar do relatório. Ele também imprime o valor
 esperado de cada número de cada página, para quem monta o arquivo no Desktop conferir.
 

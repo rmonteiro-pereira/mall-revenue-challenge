@@ -80,20 +80,6 @@ table fato_loja_mes
 	measure 'Fluxo por loja medio' = AVERAGE ( fato_loja_mes[fluxo_mil] )
 		formatString: #,##0.00
 
-	/// Premissa de área. Estas são as ÚNICAS medidas em R$ absoluto do modelo; todas as outras
-	/// estão em R$/m², que é o que foi medido. O nome carrega o aviso de propósito.
-	measure 'Receita do shopping RS premissa' = SUMX ( fato_loja_mes, fato_loja_mes[aluguel_m2] * RELATED ( dim_loja[area_m2] ) )
-		formatString: \R\$ #,##0
-		displayFolder: Premissa de área
-
-	measure 'Faturamento das lojas RS premissa' = SUMX ( fato_loja_mes, fato_loja_mes[vendas_m2] * RELATED ( dim_loja[area_m2] ) )
-		formatString: \R\$ #,##0
-		displayFolder: Premissa de área
-
-	measure 'Repasse do shopping pct premissa' = DIVIDE ( [Receita do shopping RS premissa], [Faturamento das lojas RS premissa] ) * 100
-		formatString: #,##0.00
-		displayFolder: Premissa de área
-
 	partition fato_loja_mes = m
 		mode: import
 		source =

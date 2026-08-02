@@ -34,16 +34,6 @@
                     }
                   }
                 ]
-              },
-              {
-                "textRuns": [
-                  {
-                    "value": "Segmento e área são PREMISSA, não dado: a base traz 10 lojas por nome e nenhuma classificação. Vêm de config/store_areas.json e servem para tornar a conta em R$ possível e auditável — por isso o agente recusa perguntas de mix.",
-                    "textStyle": {
-                      "fontSize": "9pt"
-                    }
-                  }
-                ]
               }
             ]
           }

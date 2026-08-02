@@ -57,9 +57,13 @@ mais quer fazer.
 Tudo na base é por m². **Sem área não existe R$ total** — nem receita do shopping, nem faturamento
 de loja, nem "quanto vale" uma campanha em dinheiro.
 
-A entrega isolou isso numa premissa explícita (`config/store_areas.json`), justamente para poder
-ser trocada num lugar só; todo número em R$ absoluto do relatório, do slide, do dashboard e do
-agente vem de lá e está marcado «premissa». Números em R$/m² não dependem dela.
+Uma versão anterior desta entrega assumiu a área por loja e publicou três cifras em R$ a partir
+dela, marcadas como premissa. Foram removidas: uma área suposta entra multiplicando, e a cifra
+resultante diz mais sobre a suposição do que sobre o shopping. **A entrega não publica nenhum número
+em R$ absoluto** — todo valor está em R$/m² ou é adimensional, e nenhum deles depende de área.
+
+Com a GLA real, todo R$/m² deste trabalho vira R$ por uma multiplicação, e aí o número passa a ser
+medida.
 
 Com GLA real, muda também o **ranking**: hoje a loja campeã em vendas/m² pode ser a menor do
 shopping, e a que mais contribui em R$ pode não aparecer no topo de nenhum visual.

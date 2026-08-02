@@ -18,7 +18,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Tudo em R$ por m²: a base não traz a área de cada loja. Sob a premissa de config/store_areas.json existem medidas em R$ absoluto, marcadas «premissa».",
+                    "value": "Tudo em R$ por m²: a base não traz a área de cada loja, então não existe receita em R$ absoluto. A GLA por loja é o primeiro item da lista de dados que pediríamos.",
                     "textStyle": {
                       "fontSize": "9pt"
                     }

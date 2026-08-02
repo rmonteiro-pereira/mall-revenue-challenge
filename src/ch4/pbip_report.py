@@ -349,9 +349,9 @@ def pagina_1() -> tuple[dict, list[dict]]:
 
         # O que sobrou dos três parágrafos: duas linhas, e nenhuma das duas ressalvas se perdeu.
         texto_livre("p1Notas", COL_X, 664, COL_W, 48, [
-            [("Tudo em R$ por m²: a base não traz a área de cada loja. Sob a premissa de "
-              "config/store_areas.json existem medidas em R$ absoluto, marcadas «premissa».",
-              9, False)],
+            [("Tudo em R$ por m²: a base não traz a área de cada loja, então não existe "
+              "receita em R$ absoluto. A GLA por loja é o primeiro item da lista de dados "
+              "que pediríamos.", 9, False)],
             [("Evento e mês são a mesma variável — 12 eventos para 12 meses. Um visual por evento "
               "descreve o mês, não o efeito do evento.", 9, False)],
         ]),
@@ -403,12 +403,10 @@ def pagina_2() -> tuple[dict, list[dict]]:
 
         visual("p2Tabela", COL_X + 530, 340, 536, 320, "tableEx", {
             "Values": [campo("Column", "dim_loja", "loja", rotulo="Loja"),
-                       campo("Column", "dim_loja", "segmento", rotulo="Segmento"),
                        campo("Measure", "fato_loja_mes", "Vendas por m2 media", rotulo="Vendas R$/m²"),
                        campo("Measure", "fato_loja_mes", "Aluguel por m2 medio", rotulo="Aluguel R$/m²"),
                        campo("Measure", "dim_loja", "Aluguel pct das vendas", rotulo="Aluguel %")],
-        }, titulo("Detalhe por loja",
-                  "O segmento vem da premissa de área.")),
+        }, titulo("Detalhe por loja")),
 
         texto_livre("p2Notas", COL_X, 668, COL_W, 44, [
             [("O aluguel não é alavanca: é atributo de loja — varia cerca de dez vezes mais entre "
@@ -416,16 +414,6 @@ def pagina_2() -> tuple[dict, list[dict]]:
             [("E o que resta é calendário: um degrau contratual único em julho, no semestre mais "
               "forte. Removendo a média por loja E por semestre, a correlação dentro da loja "
               "praticamente desaparece.", 9, False)],
-            # A tabela desta página mostra `segmento`, e a base do desafio NÃO tem essa
-            # coluna — ela vem de config/store_areas.json, que é premissa declarada. O
-            # agente recusa perguntas de mix dizendo "categoria de loja não existe nesta
-            # base" (policy.py, regra `sem_categoria_de_loja`), e sem esta linha a tela
-            # contradizia a recusa em silêncio: o leitor via a coluna e concluía que
-            # existe. Toda premissa deste projeto é anunciada onde ela aparece.
-            [("Segmento e área são PREMISSA, não dado: a base traz 10 lojas por nome e "
-              "nenhuma classificação. Vêm de config/store_areas.json e servem para tornar a "
-              "conta em R$ possível e auditável — por isso o agente recusa perguntas de mix.",
-              9, False)],
         ]),
     ]
     return pagina_de("entreDentro", "2 · O que o agrupado esconde"), faixa_de_filtros("p2") + visuais

@@ -49,8 +49,8 @@ high-ticket, low-traffic store", "the ranking does not follow the name" - never
 which store it is.
 
 The 10 store names ARE reused. They are generic Portuguese retail names and
-carry nothing confidential, and keeping them means `config/store_areas.json` and
-every downstream artefact still joins on the public dataset.
+carry nothing confidential, and keeping them means every downstream artefact still
+joins on the public dataset.
 
 Deterministic: same seed, byte-identical output.
 

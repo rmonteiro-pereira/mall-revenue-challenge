@@ -55,15 +55,6 @@ def gerar_correlacoes(livro: Livro) -> str:
     return _escrever("correlacoes.csv", ["par", "estimador", "definicao", "r"], linhas)
 
 
-def gerar_areas(livro: Livro) -> str:
-    """Lets Power BI turn R$/m² into R$. Kept as a separate table so the assumption stays visible
-    in the model instead of disappearing into a hardcoded DAX constant."""
-    lojas = livro.areas["lojas"]
-    linhas = [[loja, lojas[loja]["area_m2"], lojas[loja].get("segmento", "")]
-              for loja in sorted(lojas)]
-    return _escrever("premissa_area.csv", ["loja", "area_m2", "segmento"], linhas)
-
-
 def gerar_cenario(livro: Livro) -> str:
     """CH-2's March scenario grid, page 3. The `$` in CH-2's JSON key is fine in JSON and a bad
     column name in DAX, so it is renamed here — the only change made to their numbers."""
@@ -139,9 +130,6 @@ def valores_esperados(livro: Livro) -> str:
         ("Pior mês (vendas vs média anual)", "Março " + t("marco_vendas_delta")),
         ("Março — fluxo vs média anual", t("marco_fluxo_delta")),
         ("Março — evento", t("marco_evento")),
-        ("[premissa de área] receita anual do shopping", t("receita_shopping_ano")),
-        ("[premissa de área] faturamento anual das lojas", t("receita_lojas_ano")),
-        ("[premissa de área] ABL total considerada", t("area_total")),
     ]))
 
     pagina2 = [
@@ -193,7 +181,6 @@ def valores_esperados(livro: Livro) -> str:
         ("cenário — aumento de fluxo em março", "cenario_fluxo_delta"),
         ("cenário — aumento de vendas resultante", "cenario_vendas_delta"),
         ("cenário — ganho em R$/m² no mês", "cenario_ganho_marco_m2"),
-        ("[premissa de área] cenário — ganho em R$ no mês", "cenario_ganho_marco"),
     ]:
         try:
             pagina3.append((rotulo, t(token)))
@@ -217,7 +204,7 @@ def escrever_valores_esperados(livro: Livro) -> str:
     destino.write_text(
         "# Valores esperados no dashboard\n\n"
         "**Gerado** por `python -m src.ch4 dashboard` a partir de `data/processed/`, `reports/` e\n"
-        "`config/store_areas.json`. Não editar à mão e não commitar: os números saem da base real.\n\n"
+        "Não editar à mão e não commitar: os números saem da base real.\n\n"
         "Confira cada linha contra o dashboard montado. Qualquer valor 100× maior é a armadilha de\n"
         "cultura de `docs/POWERBI-IMPORT.md` §1; texto com `Ã` é a de encoding.\n\n"
         f"**Procedência.** {livro.texto('proveniencia')}\n"
@@ -230,7 +217,7 @@ def escrever_valores_esperados(livro: Livro) -> str:
 def main(livro: Livro | None = None) -> int:
     livro = livro or Livro()
     print("Tabelas de apoio geradas:")
-    for gerador in (gerar_correlacoes, gerar_areas, gerar_ajuste_no_periodo, gerar_cenario):
+    for gerador in (gerar_correlacoes, gerar_ajuste_no_periodo, gerar_cenario):
         try:
             print(f"  [ok] {gerador(livro)}")
         except FonteAusente as exc:

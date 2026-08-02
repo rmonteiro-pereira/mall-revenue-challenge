@@ -6,7 +6,7 @@ model Model
 	discourageImplicitMeasures
 	sourceQueryCulture: en-US
 
-	annotation PBI_QueryOrder = ["PastaDados","fato_loja_mes","premissa_area","dim_loja","serie_mensal","correlacoes","cenario_marco","projecao"]
+	annotation PBI_QueryOrder = ["PastaDados","fato_loja_mes","dim_loja","serie_mensal","correlacoes","cenario_marco","projecao"]
 
 ref table fato_loja_mes
 ref table dim_loja
