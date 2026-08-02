@@ -230,6 +230,24 @@ def cartao(nome: str, x: int, y: int, w: int, h: int, entidade: str, medida: str
                   container=titulo(rotulo), objetos=objetos)
 
 
+def eixo_compacto(pt: int = 8) -> dict:
+    """Reduz a fonte do eixo de categorias.
+
+    Não é estética: num gráfico de barras a altura mínima de cada barra acompanha a altura do
+    rótulo, e com o corpo padrão só sete das dez lojas cabiam — as outras três iam para trás de uma
+    barra de rolagem, que é onde ninguém as vê. A 8pt as dez entram no mesmo espaço.
+    """
+    return {"categoryAxis": [{"properties": {"fontSize": _numero(pt)}}]}
+
+
+def celulas_compactas(pt: int = 7) -> dict:
+    """O mesmo problema na matriz e nas tabelas, no outro eixo: com o corpo padrão só dez das doze
+    colunas de mês cabiam, e novembro e dezembro — o pico do ano — ficavam atrás da rolagem
+    horizontal. Na tabela da página 3 era igual, na vertical: agosto a dezembro fora da vista."""
+    return {alvo: [{"properties": {"fontSize": _numero(pt)}}]
+            for alvo in ("values", "columnHeaders", "rowHeaders")}
+
+
 def faixa_de_filtros(p: str) -> list[dict]:
     """As três segmentações, idênticas e nas MESMAS coordenadas nas três páginas.
 
@@ -279,50 +297,53 @@ def pagina_1() -> tuple[dict, list[dict]]:
                   "e onde está o buraco — Março é o vale, Dezembro o pico, e a distância entre "
                   "lojas é maior que a distância entre meses"),
 
-        cartao("p1CardVendas", COL_X, 52, 205, 96,
+        cartao("p1CardVendas", COL_X, 52, 205, 88,
                "fato_loja_mes", "Vendas por m2 media", "Vendas R$/m² (média)"),
-        cartao("p1CardFluxo", COL_X + 215, 52, 205, 96,
+        cartao("p1CardFluxo", COL_X + 215, 52, 205, 88,
                "fato_loja_mes", "Fluxo mil", "Visitantes do ano (mil)"),
-        cartao("p1CardAluguel", COL_X + 430, 52, 205, 96,
+        cartao("p1CardAluguel", COL_X + 430, 52, 205, 88,
                "dim_loja", "Aluguel pct das vendas", "Aluguel % das vendas"),
-        cartao("p1CardPior", COL_X + 645, 52, 205, 96,
+        cartao("p1CardPior", COL_X + 645, 52, 205, 88,
                "serie_mensal", "Pior mes", "Pior mês"),
-        cartao("p1CardMelhor", COL_X + 860, 52, 205, 96,
+        cartao("p1CardMelhor", COL_X + 860, 52, 205, 88,
                "serie_mensal", "Melhor mes", "Melhor mês"),
 
-        visual("p1Linha", COL_X, 156, 640, 250, "lineChart", {
+        visual("p1Linha", COL_X, 148, 640, 250, "lineChart", {
             "Category": [campo("Column", "serie_mensal", "mes_nome", rotulo="Mês")],
             "Y": [campo("Measure", "serie_mensal", "Indice de vendas", rotulo="Índice de vendas"),
                   campo("Measure", "serie_mensal", "Indice de fluxo", rotulo="Índice de fluxo")],
         }, titulo("Índice mensal de vendas e de fluxo",
                   "1,0 é a média do ano. Março é o vale — e é o único mês sem evento.")),
 
-        visual("p1Ranking", COL_X + 650, 156, 416, 250, "barChart", {
+        # 340px de altura, e não 250, por uma razão medida: o Power BI reserva cerca de 24px por
+        # barra e põe rolagem no que não couber. Em 250px só sete das dez lojas apareciam — e um
+        # ranking que esconde o rodapé da lista é justamente o ranking que não serve.
+        visual("p1Ranking", COL_X + 650, 148, 416, 340, "barChart", {
             "Category": [campo("Column", "dim_loja", "loja", rotulo="Loja")],
             "Y": [vendas_loja],
         }, titulo("Ranking de lojas por vendas R$/m²",
                   "A dispersão que a média esconde."),
-               ordem=[(vendas_loja, "Descending")]),
+               objetos=eixo_compacto(), ordem=[(vendas_loja, "Descending")]),
+
+        visual("p1Vpv", COL_X + 650, 496, 416, 168, "columnChart", {
+            "Category": [campo("Column", "serie_mensal", "mes_nome", rotulo="Mês")],
+            "Y": [campo("Measure", "serie_mensal", "Vendas por visitante indice",
+                        rotulo="Vendas por visitante (índice)")],
+        }, titulo("Vendas por visitante: cai no fim do ano")),
 
         # `format` aqui é o que faz 12 colunas caberem: sem ele cada célula sai "R$ 1.804,73" e a
-        # matriz corta as últimas colunas do ano.
-        visual("p1Matriz", COL_X, 414, 700, 250, "pivotTable", {
+        # matriz corta os últimos meses do ano — justo novembro e dezembro, que são o pico.
+        visual("p1Matriz", COL_X, 406, 640, 258, "pivotTable", {
             "Rows": [campo("Column", "dim_loja", "loja", rotulo="Loja")],
             "Columns": [campo("Column", "fato_loja_mes", "mes_nome", rotulo="Mês")],
             "Values": [campo("Measure", "fato_loja_mes", "Vendas por m2 media",
                              rotulo="R$/m²", formato="#,##0")],
         }, titulo("Loja × mês, vendas R$/m²",
-                  "O detalhe por trás dos agregados: as 120 linhas da base.")),
-
-        visual("p1Vpv", COL_X + 710, 414, 356, 250, "columnChart", {
-            "Category": [campo("Column", "serie_mensal", "mes_nome", rotulo="Mês")],
-            "Y": [campo("Measure", "serie_mensal", "Vendas por visitante indice",
-                        rotulo="Vendas por visitante (índice)")],
-        }, titulo("Vendas por visitante",
-                  "Cai no fim do ano: evento traz gente, não ticket.")),
+                  "O detalhe por trás dos agregados: as 120 linhas da base."),
+               objetos=celulas_compactas()),
 
         # O que sobrou dos três parágrafos: duas linhas, e nenhuma das duas ressalvas se perdeu.
-        texto_livre("p1Notas", COL_X, 672, COL_W, 40, [
+        texto_livre("p1Notas", COL_X, 664, COL_W, 48, [
             [("Tudo em R$ por m²: a base não traz a área de cada loja. Sob a premissa de "
               "config/store_areas.json existem medidas em R$ absoluto, marcadas «premissa».",
               9, False)],
@@ -351,29 +372,31 @@ def pagina_2() -> tuple[dict, list[dict]]:
         # substituto sintético, onde a permutação perfil→nome é sorteada da seed. E como este
         # gerador tem de reemitir byte a byte o que está commitado, um título que dependesse da
         # base montada faria o JSON commitado variar com quem roda.
-        visual("p2Dispersao", COL_X, 52, 620, 300, "scatterChart", {
+        visual("p2Dispersao", COL_X, 52, 620, 280, "scatterChart", {
             "Category": [campo("Column", "dim_loja", "loja", rotulo="Loja")],
             "X": [campo_agregado("dim_loja", "aluguel_m2_medio", rotulo="Aluguel R$/m²")],
             "Y": [campo_agregado("dim_loja", "vendas_m2_media", rotulo="Vendas R$/m²")],
             "Size": [campo_agregado("dim_loja", "fluxo_mil_medio", rotulo="Fluxo (mil)")],
         }, titulo("Dez lojas: aluguel R$/m² contra vendas R$/m², bolha = fluxo",
-                  "A reta que sobe é o que engana: o ponto no alto tem a menor bolha.")),
+                  "Cada bolha é uma loja; o tamanho é o fluxo. A reta que sobe é o que engana.")),
 
-        visual("p2Correlacoes", COL_X + 630, 52, 436, 300, "clusteredColumnChart", {
+        visual("p2Correlacoes", COL_X + 630, 52, 436, 280, "clusteredColumnChart", {
             "Category": [campo("Column", "correlacoes", "par", rotulo="Par")],
             "Series": [campo("Column", "correlacoes", "estimador", rotulo="Estimador")],
             "Y": [campo("Measure", "correlacoes", "Correlacao r", rotulo="r")],
         }, titulo("A mesma correlação, dois estimadores",
                   "Agregado contra dentro da loja: trocam de lugar.")),
 
-        visual("p2Pct", COL_X, 360, 520, 300, "barChart", {
+        # Sem subtítulo, e não por descuido: cada linha de cabeçalho come altura do gráfico, e são
+        # dez lojas contra um mínimo de ~24px por barra. O fato que ia no subtítulo subiu para o
+        # título, que ocupa a linha que já existia.
+        visual("p2Pct", COL_X, 340, 520, 320, "barChart", {
             "Category": [campo("Column", "dim_loja", "loja", rotulo="Loja")],
             "Y": [pct],
-        }, titulo("Aluguel como % das vendas, por loja",
-                  "Roda entre 7% e 10% em todas: é percentual de contrato."),
-               ordem=[(pct, "Descending")]),
+        }, titulo("Aluguel % das vendas: percentual de contrato, não alavanca"),
+               objetos=eixo_compacto(), ordem=[(pct, "Descending")]),
 
-        visual("p2Tabela", COL_X + 530, 360, 536, 300, "tableEx", {
+        visual("p2Tabela", COL_X + 530, 340, 536, 320, "tableEx", {
             "Values": [campo("Column", "dim_loja", "loja", rotulo="Loja"),
                        campo("Column", "dim_loja", "segmento", rotulo="Segmento"),
                        campo("Measure", "fato_loja_mes", "Vendas por m2 media", rotulo="Vendas R$/m²"),
@@ -448,7 +471,8 @@ def pagina_3() -> tuple[dict, list[dict]]:
                        campo("Measure", "projecao", "Vendas projetado", rotulo="Modelo"),
                        campo("Measure", "projecao", "Erro do ajuste pct", rotulo="Erro %")],
         }, titulo("Mês a mês, observado e modelo",
-                  "Validado, e mais modesto: leave-one-store-out do perfil sazonal.")),
+                  "Validado, e mais modesto: leave-one-store-out do perfil sazonal."),
+               objetos=celulas_compactas()),
 
         # A recomendação é uma medida de TEXTO: a frase inteira, com número e ressalva juntos, para
         # não ser possível citar um sem a outra. São ~210 caracteres; a 9pt eles cabem numa linha

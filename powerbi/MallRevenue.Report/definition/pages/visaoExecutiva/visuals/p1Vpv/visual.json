@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p1Vpv",
   "position": {
-    "x": 916,
-    "y": 414,
-    "width": 356,
-    "height": 250,
+    "x": 856,
+    "y": 496,
+    "width": 416,
+    "height": 168,
     "z": 0
   },
   "visual": {
@@ -66,7 +66,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Vendas por visitante'"
+                  "Value": "'Vendas por visitante: cai no fim do ano'"
                 }
               }
             },
@@ -81,33 +81,6 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "subTitle": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Cai no fim do ano: evento traz gente, não ticket.'"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
                 }
               }
             }

@@ -5,7 +5,7 @@
     "x": 206,
     "y": 52,
     "width": 620,
-    "height": 300,
+    "height": 280,
     "z": 0
   },
   "visual": {
@@ -153,7 +153,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'A reta que sobe é o que engana: o ponto no alto tem a menor bolha.'"
+                  "Value": "'Cada bolha é uma loja; o tamanho é o fluxo. A reta que sobe é o que engana.'"
                 }
               }
             },

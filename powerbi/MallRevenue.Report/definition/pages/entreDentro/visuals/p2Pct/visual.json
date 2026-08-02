@@ -3,9 +3,9 @@
   "name": "p2Pct",
   "position": {
     "x": 206,
-    "y": 360,
+    "y": 340,
     "width": 520,
-    "height": 300,
+    "height": 320,
     "z": 0
   },
   "visual": {
@@ -70,6 +70,21 @@
         }
       }
     },
+    "objects": {
+      "categoryAxis": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {
@@ -84,7 +99,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Aluguel como % das vendas, por loja'"
+                  "Value": "'Aluguel % das vendas: percentual de contrato, não alavanca'"
                 }
               }
             },
@@ -99,33 +114,6 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "subTitle": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Roda entre 7% e 10% em todas: é percentual de contrato.'"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
                 }
               }
             }
