@@ -436,6 +436,29 @@ Não tentamos eliminar essa variação. Uma bateria que só reproduz com a GPU n
 estado não é reprodutível de verdade, e apresentá-la como se fosse seria pior do que
 declarar o que ela é.
 
+### Uma latência contaminada, declarada em vez de remedida
+
+A primeira das três repetições do `qwen3.6:27b` em gramática rodou enquanto uma segunda
+bateria disputava a mesma GPU — o Ollama despejava um modelo para carregar o outro a cada
+caso. Isso aparece na latência e em nada mais:
+
+| `qwen3.6:27b` | rep 1 | rep 2 | rep 3 | acertos |
+|---|---|---|---|---|
+| gramática | **71,53 s** | 35,53 s | 35,28 s | 29/42 · 29/42 · 29/42 |
+| nativo | 30,58 s | 30,30 s | 30,47 s | 33/42 · 33/42 · 33/42 |
+
+**O acerto é idêntico nas três repetições, nos dois modos.** A disputa por GPU dobrou o
+tempo e não mudou uma única resposta — o que é, por si, uma evidência de determinismo bem
+mais forte do que a que este roster consegue em geral.
+
+O p50 publicado para gramática, **38,67 s**, inclui a repetição contaminada. **A estimativa
+limpa, só das repetições 2 e 3, é 35,53 s.** Use esta para comparar com os outros modelos.
+
+Não remedimos, e a razão é o resultado da seção anterior: uma nova corrida reamostraria
+também a correção — que hoje está perfeitamente estável em 29/42 três vezes seguidas —
+para corrigir uma célula em 3,14 s. Trocar uma ressalva declarada por uma reamostragem
+não declarada seria um mau negócio.
+
 ### A base sintética inverte a conclusão, e é por isso que ela foi medida
 
 O `qwen3.5:9b` foi medido nas duas bases, mesmo protocolo, mesma semente:
