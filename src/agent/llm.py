@@ -37,7 +37,7 @@ from .provedores import (CHAVES_CONHECIDAS, FAMILIAS, MODELO_OLLAMA_PADRAO, PADR
                          REGISTRO, SEM_CHAVE, PerfilProvedor, Provedor, TransporteHTTP,
                          criar_provedor, perfil, provedor_do_modelo, registrar)
 # Reexportados de propósito, e os quatro com sublinhado também: a suíte e
-# `scripts/medir_harness.py` já apontavam para `llm._SEM_SUPORTE_ESTRITO`,
+# `src/agent/medir_harness.py` já apontavam para `llm._SEM_SUPORTE_ESTRITO`,
 # `llm._rejeita_amostragem` e `llm._ExtratorDeCampo`. A quebra em pacote não pode
 # mudar onde essas coisas moram para quem já as importava.
 from .provedores.anthropic import (_PREFIXOS_SEM_AMOSTRAGEM,  # noqa: F401

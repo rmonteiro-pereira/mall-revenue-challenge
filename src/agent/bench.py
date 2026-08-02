@@ -606,7 +606,7 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
         # restrita. Sem descartar, esse custo entra inteiro no primeiro caso da suíte e
         # vira "f01 é lento", que é uma conclusão sobre o relógio, não sobre o modelo.
         #
-        # É o mesmo motivo pelo qual `scripts/medir_harness.py` descarta a primeira
+        # É o mesmo motivo pelo qual `src/agent/medir_harness.py` descarta a primeira
         # rodada: uma medição minha deu 64s no que o benchmark reporta como p50 de
         # 12,4s, e a diferença inteira era modelo frio.
         os.environ["LLM_SEED"] = str(semente_base)
