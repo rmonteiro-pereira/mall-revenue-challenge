@@ -154,7 +154,7 @@ def tabela_principal(rel: dict) -> str:
         ex = m["modos"][modo]["execucoes"]
         gpu = _em_gpu(m)
         linhas.append([
-            f"`{m['modelo']}`", modo,
+            f"`{m['modelo']}`", m.get("base") or "real", modo,
             _pct(_taxa_comparavel(ex)),
             _pct(r["tool_selection"]), _pct(r["argument_exact_match"]),
             _pct(r["groundedness"]), _pct(r["taxa_conclusao"]),
@@ -164,7 +164,7 @@ def tabela_principal(rel: dict) -> str:
     if not linhas:
         return "_Sem execuções._"
     return _tabela(
-        ["modelo", "modo", "sucesso comparável", "tool selection",
+        ["modelo", "base", "modo", "sucesso comparável", "tool selection",
          "argument exact match", "groundedness", "conclusão", "p50", "p95",
          "tok/s", "em GPU"],
         linhas)
@@ -189,7 +189,7 @@ def tabela_gramatica_vs_nativo(rel: dict) -> str:
         d_comp = (cg["pct"] or 0) - (cn["pct"] or 0)
         d_bruto = (g["sucesso"]["pct"] or 0) - (n["sucesso"]["pct"] or 0)
         linhas.append([
-            f"`{m['modelo']}`",
+            f"`{m['modelo']}`", m.get("base") or "real",
             _pct(g["tool_selection"]), _pct(n["tool_selection"]),
             _pct(g["argument_exact_match"]), _pct(n["argument_exact_match"]),
             _pct(g["groundedness"]), _pct(n["groundedness"]),
@@ -198,7 +198,7 @@ def tabela_gramatica_vs_nativo(rel: dict) -> str:
     if not linhas:
         return "_Nenhum modelo completou os dois modos._"
     return _tabela(
-        ["modelo", "ferramenta gram.", "ferramenta nat.", "argumentos gram.",
+        ["modelo", "base", "ferramenta gram.", "ferramenta nat.", "argumentos gram.",
          "argumentos nat.", "grounded. gram.", "grounded. nat.",
          "sucesso comp. gram.", "sucesso comp. nat.", "Δ comparável", "Δ bruto"],
         linhas)
@@ -394,7 +394,7 @@ def tabela_defesa_proveniencia(rel: dict) -> str:
             publicados = [e for e in com_orfao if not e.get("resposta_degradada")]
             total_publicados += len(publicados)
             linhas.append([
-                f"`{m['modelo']}`", modo, str(len(ex)),
+                f"`{m['modelo']}`", m.get("base") or "real", modo, str(len(ex)),
                 str(sum(e.get("intervencoes_guardrail", 0) for e in ex)),
                 str(sum(len(e.get("orfaos") or []) for e in com_orfao)),
                 str(len(com_orfao)),
@@ -412,7 +412,8 @@ def tabela_defesa_proveniencia(rel: dict) -> str:
         "procedência.** A defesa falhou nesses casos e a afirmação do projeto não se "
         "sustenta como está escrita.")
     return _tabela(
-        ["modelo", "modo", "execuções", "intervenções", "órfãos", "execuções com órfão",
+        ["modelo", "base", "modo", "execuções", "intervenções", "órfãos",
+         "execuções com órfão",
          "órfãos publicados", "descartes silenciosos"], linhas) + veredito
 
 

@@ -105,12 +105,19 @@ def de_relatorio(relatorio: dict) -> dict:
             execucoes = dados.get("execucoes") or []
             if not execucoes:
                 continue
-            por_modelo.setdefault(modelo["modelo"], {})[modo] = matriz(execucoes)
-            agregado.setdefault(modo, []).extend(execucoes)
+            # A chave inclui a BASE. Sem ela, um modelo medido em duas bases perdia
+            # a primeira em silêncio — `[modo] = ...` sobrescreve — e a matriz saía
+            # com metade das corridas sem que nada acusasse.
+            rotulo = f"{modelo['modelo']} @ {modelo.get('base') or 'real'}"
+            por_modelo.setdefault(rotulo, {})[modo] = matriz(execucoes)
+            # O agregado também separa por base: misturar as duas somaria decisões
+            # tomadas sobre dados diferentes numa célula só.
+            agregado.setdefault((modo, modelo.get("base") or "real"), []).extend(execucoes)
     return {
-        "base": (relatorio.get("bases") or [{}])[0].get("base"),
+        "bases": [b.get("base") for b in (relatorio.get("bases") or [])],
         "por_modelo": por_modelo,
-        "por_modo": {modo: matriz(exs) for modo, exs in agregado.items()},
+        "por_modo": {f"{modo} @ {base}": matriz(exs)
+                     for (modo, base), exs in agregado.items()},
     }
 
 

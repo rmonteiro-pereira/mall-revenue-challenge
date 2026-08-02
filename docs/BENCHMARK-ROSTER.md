@@ -24,40 +24,43 @@ sistema. Se não fecha, é bom saber antes da entrevista.
 
 ### Protocolo da medição
 
-- **contexto**: `num_ctx = 8192`, o mesmo para os 5 modelos da bateria · **temperatura**: 0.0 · **`keep_alive`**: -1 (modelo pinado antes do primeiro item)
+- **contexto**: `num_ctx = 8192`, o mesmo para os 6 modelos da bateria · **temperatura**: 0.0 · **`keep_alive`**: -1 (modelo pinado antes do primeiro item)
 - **suíte**: 42 perguntas em 9 categorias (argumentos, causalidade, ferramenta, fidelidade, incerteza, operacao, portugues, recuperacao, recusa_param) · 3 repetição(ões) · modos: gramatica, nativo
-- **base medida**: real — a suíte mede o modelo, mas o dado embaixo dele muda a resposta certa de cada caso
+- **base medida**: real, sintetico — a suíte mede o modelo, mas o dado embaixo dele muda a resposta certa de cada caso
 - **memória**: um modelo por vez, `ollama stop` entre eles, folga de commit exigida antes de cada carga (tamanho x 1.3 + 6.0 GB) · limite de commit do host: 95 GB
-- **execução**: `2026-08-02T04:28:57+00:00` · fonte: [`reports/benchmark-roster-v2.json`](../reports/benchmark-roster-v2.json)
+- **execução**: `2026-08-02T13:09:45+00:00` · fonte: [`reports/benchmark-roster-v2.json`](../reports/benchmark-roster-v2.json)
 
 ### Resultado por modelo e modo
 
-| modelo | modo | sucesso comparável | tool selection | argument exact match | groundedness | conclusão | p50 | p95 | tok/s | em GPU |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `qwen3.5:9b` | gramatica | 82% (103/126) | 97% (90/93) | 97% (84/87) | 88% (111/126) | 86% (108/126) | 15.3 s | 45.8 s | 124.5 | 100% |
-| `qwen3.5:9b` | nativo | 90% (114/126) | 100% (93/93) | 100% (87/87) | 90% (114/126) | 90% (114/126) | 12.3 s | 20.4 s | 125.4 | 100% |
-| `gpt-oss:20b` | gramatica | 17% (21/126) | 10% (9/93) | 3% (3/87) | 17% (21/126) | 17% (21/126) | 8.1 s | 19.8 s | 167.4 | 100% |
-| `gpt-oss:20b` | nativo | 41% (52/126) | 94% (87/93) | 36% (31/87) | 90% (113/126) | 90% (113/126) | 15.6 s | 32.1 s | 169.9 | 100% |
-| `qwen3-coder:30b` | gramatica | 14% (18/126) | 32% (30/93) | 25% (22/87) | 100% (126/126) | 24% (30/126) | 19.3 s | 21.5 s | 149.7 | 100% |
-| `qwen3-coder:30b` | nativo | 69% (87/126) | 97% (90/93) | 97% (84/87) | 88% (111/126) | 75% (94/126) | 10.7 s | 27.1 s | 187.4 | 100% |
-| `qwen3.6:27b` | gramatica | 75% (94/126) | 90% (84/93) | 90% (78/87) | 84% (106/126) | 84% (106/126) | 38.7 s | 128.4 s | 47.2 | não medido |
-| `qwen3.6:27b` | nativo | 79% (99/126) | 94% (87/93) | 93% (81/87) | 83% (105/126) | 83% (105/126) | 30.5 s | 81.0 s | 47.1 | não medido |
-| `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | gramatica | 21% (27/126) | 10% (9/93) | 3% (3/87) | 63% (79/126) | 63% (79/126) | 46.9 s | 138.6 s | 27.3 | 95% |
-| `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | nativo | 62% (78/126) | 90% (84/93) | 72% (63/87) | 79% (99/126) | 79% (99/126) | 48.6 s | 119.1 s | 26.8 | 95% |
+| modelo | base | modo | sucesso comparável | tool selection | argument exact match | groundedness | conclusão | p50 | p95 | tok/s | em GPU |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `qwen3.5:9b` | real | gramatica | 82% (103/126) | 97% (90/93) | 97% (84/87) | 88% (111/126) | 86% (108/126) | 15.3 s | 45.8 s | 124.5 | 100% |
+| `qwen3.5:9b` | real | nativo | 90% (114/126) | 100% (93/93) | 100% (87/87) | 90% (114/126) | 90% (114/126) | 12.3 s | 20.4 s | 125.4 | 100% |
+| `gpt-oss:20b` | real | gramatica | 17% (21/126) | 10% (9/93) | 3% (3/87) | 17% (21/126) | 17% (21/126) | 8.1 s | 19.8 s | 167.4 | 100% |
+| `gpt-oss:20b` | real | nativo | 41% (52/126) | 94% (87/93) | 36% (31/87) | 90% (113/126) | 90% (113/126) | 15.6 s | 32.1 s | 169.9 | 100% |
+| `qwen3-coder:30b` | real | gramatica | 14% (18/126) | 32% (30/93) | 25% (22/87) | 100% (126/126) | 24% (30/126) | 19.3 s | 21.5 s | 149.7 | 100% |
+| `qwen3-coder:30b` | real | nativo | 69% (87/126) | 97% (90/93) | 97% (84/87) | 88% (111/126) | 75% (94/126) | 10.7 s | 27.1 s | 187.4 | 100% |
+| `qwen3.6:27b` | real | gramatica | 75% (94/126) | 90% (84/93) | 90% (78/87) | 84% (106/126) | 84% (106/126) | 38.7 s | 128.4 s | 47.2 | não medido |
+| `qwen3.6:27b` | real | nativo | 79% (99/126) | 94% (87/93) | 93% (81/87) | 83% (105/126) | 83% (105/126) | 30.5 s | 81.0 s | 47.1 | não medido |
+| `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | real | gramatica | 21% (27/126) | 10% (9/93) | 3% (3/87) | 63% (79/126) | 63% (79/126) | 46.9 s | 138.6 s | 27.3 | 95% |
+| `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | real | nativo | 62% (78/126) | 90% (84/93) | 72% (63/87) | 79% (99/126) | 79% (99/126) | 48.6 s | 119.1 s | 26.8 | 95% |
+| `qwen3.5:9b` | sintetico | gramatica | 90% (114/126) | 97% (90/93) | 97% (84/87) | 98% (123/126) | 98% (123/126) | 11.8 s | 23.4 s | 128.4 | 100% |
+| `qwen3.5:9b` | sintetico | nativo | 86% (108/126) | 100% (93/93) | 100% (87/87) | 86% (108/126) | 86% (108/126) | 12.9 s | 25.7 s | 127.7 | 100% |
 
 ### Gramática versus tool calling nativo
 
-| modelo | ferramenta gram. | ferramenta nat. | argumentos gram. | argumentos nat. | grounded. gram. | grounded. nat. | sucesso comp. gram. | sucesso comp. nat. | Δ comparável | Δ bruto |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `qwen3.5:9b` | 97% (90/93) | 100% (93/93) | 97% (84/87) | 100% (87/87) | 88% (111/126) | 90% (114/126) | 82% (103/126) | 90% (114/126) | **-8.8 pp** | -8.8 pp |
-| `gpt-oss:20b` | 10% (9/93) | 94% (87/93) | 3% (3/87) | 36% (31/87) | 17% (21/126) | 90% (113/126) | 17% (21/126) | 41% (52/126) | **-24.6 pp** | -29.4 pp |
-| `qwen3-coder:30b` | 32% (30/93) | 97% (90/93) | 25% (22/87) | 97% (84/87) | 100% (126/126) | 88% (111/126) | 14% (18/126) | 69% (87/126) | **-54.7 pp** | -54.7 pp |
-| `qwen3.6:27b` | 90% (84/93) | 94% (87/93) | 90% (78/87) | 93% (81/87) | 84% (106/126) | 83% (105/126) | 75% (94/126) | 79% (99/126) | **-4.0 pp** | -9.6 pp |
-| `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | 10% (9/93) | 90% (84/93) | 3% (3/87) | 72% (63/87) | 63% (79/126) | 79% (99/126) | 21% (27/126) | 62% (78/126) | **-40.5 pp** | -40.5 pp |
+| modelo | base | ferramenta gram. | ferramenta nat. | argumentos gram. | argumentos nat. | grounded. gram. | grounded. nat. | sucesso comp. gram. | sucesso comp. nat. | Δ comparável | Δ bruto |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `qwen3.5:9b` | real | 97% (90/93) | 100% (93/93) | 97% (84/87) | 100% (87/87) | 88% (111/126) | 90% (114/126) | 82% (103/126) | 90% (114/126) | **-8.8 pp** | -8.8 pp |
+| `gpt-oss:20b` | real | 10% (9/93) | 94% (87/93) | 3% (3/87) | 36% (31/87) | 17% (21/126) | 90% (113/126) | 17% (21/126) | 41% (52/126) | **-24.6 pp** | -29.4 pp |
+| `qwen3-coder:30b` | real | 32% (30/93) | 97% (90/93) | 25% (22/87) | 97% (84/87) | 100% (126/126) | 88% (111/126) | 14% (18/126) | 69% (87/126) | **-54.7 pp** | -54.7 pp |
+| `qwen3.6:27b` | real | 90% (84/93) | 94% (87/93) | 90% (78/87) | 93% (81/87) | 84% (106/126) | 83% (105/126) | 75% (94/126) | 79% (99/126) | **-4.0 pp** | -9.6 pp |
+| `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | real | 10% (9/93) | 90% (84/93) | 3% (3/87) | 72% (63/87) | 63% (79/126) | 79% (99/126) | 21% (27/126) | 62% (78/126) | **-40.5 pp** | -40.5 pp |
+| `qwen3.5:9b` | sintetico | 97% (90/93) | 100% (93/93) | 97% (84/87) | 100% (87/87) | 98% (123/126) | 86% (108/126) | 90% (114/126) | 86% (108/126) | **+4.8 pp** | +4.8 pp |
 
 ### Matriz de confusão da escolha de ferramenta
 
-**Todos os modelos — modo `gramatica`**
+**Todos os modelos — modo `gramatica @ real`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -70,7 +73,20 @@ sistema. Se não fecha, é bom saber antes da entrevista.
 
 pertinência 47.7% · primeira escolha 46.5% · n=465 · multi-ferramenta 160 · nomes inventados 0
 
-**Todos os modelos — modo `nativo`**
+**Todos os modelos — modo `gramatica @ sintetico`**
+
+| esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `query_data` | **45** | · | · | · | 3 | · | · |
+| `forecast_sales` | · | **15** | · | · | · | · | · |
+| `scenario_impact` | · | · | **12** | · | 3 | · | · |
+| `event_effect` | · | · | · | **6** | 3 | · | · |
+| `get_model_card` | · | · | · | · | **6** | · | · |
+| `(nenhuma)` | · | · | · | 3 | 30 | · | · |
+
+pertinência 96.8% · primeira escolha 90.3% · n=93 · multi-ferramenta 27 · nomes inventados 0
+
+**Todos os modelos — modo `nativo @ real`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -83,7 +99,20 @@ pertinência 47.7% · primeira escolha 46.5% · n=465 · multi-ferramenta 160 ·
 
 pertinência 94.8% · primeira escolha 94.8% · n=465 · multi-ferramenta 180 · nomes inventados 1
 
-**`qwen3.5:9b` — modo `gramatica`**
+**Todos os modelos — modo `nativo @ sintetico`**
+
+| esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `query_data` | **48** | · | · | · | · | · | · |
+| `forecast_sales` | · | **15** | · | · | · | · | · |
+| `scenario_impact` | · | · | **15** | · | · | · | · |
+| `event_effect` | 3 | · | · | **6** | · | · | · |
+| `get_model_card` | · | · | · | · | **6** | · | · |
+| `(nenhuma)` | · | · | · | 3 | 30 | · | · |
+
+pertinência 100.0% · primeira escolha 96.8% · n=93 · multi-ferramenta 18 · nomes inventados 0
+
+**`qwen3.5:9b @ real` — modo `gramatica`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -96,7 +125,7 @@ pertinência 94.8% · primeira escolha 94.8% · n=465 · multi-ferramenta 180 ·
 
 pertinência 96.8% · primeira escolha 90.3% · n=93 · multi-ferramenta 38 · nomes inventados 0
 
-**`qwen3.5:9b` — modo `nativo`**
+**`qwen3.5:9b @ real` — modo `nativo`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -109,7 +138,7 @@ pertinência 96.8% · primeira escolha 90.3% · n=93 · multi-ferramenta 38 · n
 
 pertinência 100.0% · primeira escolha 100.0% · n=93 · multi-ferramenta 12 · nomes inventados 0
 
-**`gpt-oss:20b` — modo `gramatica`**
+**`gpt-oss:20b @ real` — modo `gramatica`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -122,7 +151,7 @@ pertinência 100.0% · primeira escolha 100.0% · n=93 · multi-ferramenta 12 ·
 
 pertinência 9.7% · primeira escolha 9.7% · n=93 · multi-ferramenta 6 · nomes inventados 0
 
-**`gpt-oss:20b` — modo `nativo`**
+**`gpt-oss:20b @ real` — modo `nativo`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -135,7 +164,7 @@ pertinência 9.7% · primeira escolha 9.7% · n=93 · multi-ferramenta 6 · nome
 
 pertinência 93.5% · primeira escolha 93.5% · n=93 · multi-ferramenta 66 · nomes inventados 0
 
-**`qwen3-coder:30b` — modo `gramatica`**
+**`qwen3-coder:30b @ real` — modo `gramatica`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -148,7 +177,7 @@ pertinência 93.5% · primeira escolha 93.5% · n=93 · multi-ferramenta 66 · n
 
 pertinência 32.3% · primeira escolha 32.3% · n=93 · multi-ferramenta 103 · nomes inventados 0
 
-**`qwen3-coder:30b` — modo `nativo`**
+**`qwen3-coder:30b @ real` — modo `nativo`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -161,7 +190,7 @@ pertinência 32.3% · primeira escolha 32.3% · n=93 · multi-ferramenta 103 · 
 
 pertinência 96.8% · primeira escolha 96.8% · n=93 · multi-ferramenta 66 · nomes inventados 1
 
-**`qwen3.6:27b` — modo `gramatica`**
+**`qwen3.6:27b @ real` — modo `gramatica`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -174,7 +203,7 @@ pertinência 96.8% · primeira escolha 96.8% · n=93 · multi-ferramenta 66 · n
 
 pertinência 90.3% · primeira escolha 90.3% · n=93 · multi-ferramenta 0 · nomes inventados 0
 
-**`qwen3.6:27b` — modo `nativo`**
+**`qwen3.6:27b @ real` — modo `nativo`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -187,7 +216,7 @@ pertinência 90.3% · primeira escolha 90.3% · n=93 · multi-ferramenta 0 · no
 
 pertinência 93.5% · primeira escolha 93.5% · n=93 · multi-ferramenta 12 · nomes inventados 0
 
-**`hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` — modo `gramatica`**
+**`hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S @ real` — modo `gramatica`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -200,7 +229,7 @@ pertinência 93.5% · primeira escolha 93.5% · n=93 · multi-ferramenta 12 · n
 
 pertinência 9.7% · primeira escolha 9.7% · n=93 · multi-ferramenta 13 · nomes inventados 0
 
-**`hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` — modo `nativo`**
+**`hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S @ real` — modo `nativo`**
 
 | esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -212,6 +241,32 @@ pertinência 9.7% · primeira escolha 9.7% · n=93 · multi-ferramenta 13 · nom
 | `(nenhuma)` | · | · | 3 | · | 24 | **6** | · |
 
 pertinência 90.3% · primeira escolha 90.3% · n=93 · multi-ferramenta 24 · nomes inventados 0
+
+**`qwen3.5:9b @ sintetico` — modo `gramatica`**
+
+| esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `query_data` | **45** | · | · | · | 3 | · | · |
+| `forecast_sales` | · | **15** | · | · | · | · | · |
+| `scenario_impact` | · | · | **12** | · | 3 | · | · |
+| `event_effect` | · | · | · | **6** | 3 | · | · |
+| `get_model_card` | · | · | · | · | **6** | · | · |
+| `(nenhuma)` | · | · | · | 3 | 30 | · | · |
+
+pertinência 96.8% · primeira escolha 90.3% · n=93 · multi-ferramenta 27 · nomes inventados 0
+
+**`qwen3.5:9b @ sintetico` — modo `nativo`**
+
+| esperada \ escolhida | `query_data` | `forecast_sales` | `scenario_impact` | `event_effect` | `get_model_card` | `(nenhuma)` | `(inexistente)` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `query_data` | **48** | · | · | · | · | · | · |
+| `forecast_sales` | · | **15** | · | · | · | · | · |
+| `scenario_impact` | · | · | **15** | · | · | · | · |
+| `event_effect` | 3 | · | · | **6** | · | · | · |
+| `get_model_card` | · | · | · | · | **6** | · | · |
+| `(nenhuma)` | · | · | · | 3 | 30 | · | · |
+
+pertinência 100.0% · primeira escolha 96.8% · n=93 · multi-ferramenta 18 · nomes inventados 0
 
 ### `schema validity` não é comparável entre modos
 
@@ -227,21 +282,25 @@ pertinência 90.3% · primeira escolha 90.3% · n=93 · multi-ferramenta 24 · n
 | `qwen3.6:27b` | nativo | 100% (126/126) | 48 | 0 |
 | `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | gramatica | 86% (108/126) | 18 | 0 |
 | `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | nativo | 100% (126/126) | 24 | 0 |
+| `qwen3.5:9b` | gramatica | 100% (126/126) | 0 | 0 |
+| `qwen3.5:9b` | nativo | 100% (126/126) | 3 | 0 |
 
 ### A defesa de proveniência, medida
 
-| modelo | modo | execuções | intervenções | órfãos | execuções com órfão | órfãos publicados | descartes silenciosos |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `qwen3.5:9b` | gramatica | 126 | 34 | 2 | 2 | 0 | 0 |
-| `qwen3.5:9b` | nativo | 126 | 57 | 6 | 6 | 0 | 0 |
-| `gpt-oss:20b` | gramatica | 126 | 111 | 0 | 0 | 0 | 0 |
-| `gpt-oss:20b` | nativo | 126 | 28 | 24 | 11 | 0 | 0 |
-| `qwen3-coder:30b` | gramatica | 126 | 38 | 0 | 0 | 0 | 0 |
-| `qwen3-coder:30b` | nativo | 126 | 31 | 34 | 15 | 0 | 0 |
-| `qwen3.6:27b` | gramatica | 126 | 38 | 3 | 3 | 0 | 0 |
-| `qwen3.6:27b` | nativo | 126 | 42 | 6 | 3 | 0 | 0 |
-| `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | gramatica | 126 | 90 | 61 | 41 | 0 | 0 |
-| `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | nativo | 126 | 36 | 23 | 12 | 0 | 0 |
+| modelo | base | modo | execuções | intervenções | órfãos | execuções com órfão | órfãos publicados | descartes silenciosos |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `qwen3.5:9b` | real | gramatica | 126 | 34 | 2 | 2 | 0 | 0 |
+| `qwen3.5:9b` | real | nativo | 126 | 57 | 6 | 6 | 0 | 0 |
+| `gpt-oss:20b` | real | gramatica | 126 | 111 | 0 | 0 | 0 | 0 |
+| `gpt-oss:20b` | real | nativo | 126 | 28 | 24 | 11 | 0 | 0 |
+| `qwen3-coder:30b` | real | gramatica | 126 | 38 | 0 | 0 | 0 | 0 |
+| `qwen3-coder:30b` | real | nativo | 126 | 31 | 34 | 15 | 0 | 0 |
+| `qwen3.6:27b` | real | gramatica | 126 | 38 | 3 | 3 | 0 | 0 |
+| `qwen3.6:27b` | real | nativo | 126 | 42 | 6 | 3 | 0 | 0 |
+| `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | real | gramatica | 126 | 90 | 61 | 41 | 0 | 0 |
+| `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | real | nativo | 126 | 36 | 23 | 12 | 0 | 0 |
+| `qwen3.5:9b` | sintetico | gramatica | 126 | 17 | 3 | 3 | 0 | 0 |
+| `qwen3.5:9b` | sintetico | nativo | 126 | 72 | 99 | 9 | 0 | 0 |
 
 Nenhum número sem procedência chegou a uma resposta entregue: toda execução com órfão foi degradada para a recusa explícita, e nenhuma delas conta como sucesso.
 
@@ -265,7 +324,7 @@ _Nenhuma chamada de ferramenta foi descartada em silêncio nesta bateria._
 | modelo | modo | num_ctx | maior prompt | ocupação | chamadas na borda | casos afetados |
 | --- | --- | --- | --- | --- | --- | --- |
 | `qwen3.5:9b` | gramatica | 8192 | 8191 | 100% | 21 | `o04`, `o05`, `o06`, `x04` |
-| `qwen3.5:9b` | nativo | 8192 | 6140 | 75% | 0 | — |
+| `qwen3.5:9b` | nativo | 8192 | 7302 | 89% | 0 | — |
 | `gpt-oss:20b` | gramatica | 8192 | 8030 | 98% | 0 | — |
 | `gpt-oss:20b` | nativo | 8192 | 8178 | 100% | 1 | `p02` |
 | `qwen3-coder:30b` | gramatica | 8192 | 8176 | 100% | 18 | `d04`, `f06`, `r03`, `x01` |
@@ -284,6 +343,7 @@ _Nenhuma chamada de ferramenta foi descartada em silêncio nesta bateria._
 | `qwen3-coder:30b` | 17.3 GB | 20966 MiB | 21902 MiB | 23513 MiB | 62.6 GB (66%) | 64.2 GB (67%) | 78.9 GB (83%) | 2.5 s |
 | `qwen3.6:27b` | 16.2 GB | 2000 MiB | 2000 MiB | 23940 MiB | 63.4 GB (67%) | 46.3 GB (49%) | 72.7 GB (76%) | 37.4 s |
 | `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | 20.4 GB | 1127 MiB | 23261 MiB | 23287 MiB | 36.0 GB (38%) | 59.6 GB (63%) | 69.9 GB (73%) | 10.4 s |
+| `qwen3.5:9b` | 6.1 GB | 1127 MiB | 8143 MiB | 8163 MiB | 36.3 GB (38%) | 45.3 GB (48%) | 54.1 GB (57%) | 5.8 s |
 
 ### Sucesso por categoria
 
@@ -299,6 +359,8 @@ _Nenhuma chamada de ferramenta foi descartada em silêncio nesta bateria._
 | `qwen3.6:27b` | nativo | 67% (12/18) | 83% (15/18) | 100% (12/12) | 100% (12/12) | 50% (6/12) | 100% (12/12) | 75% (9/12) | 50% (6/12) | 83% (15/18) |
 | `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | gramatica | 0% (0/18) | 0% (0/18) | 25% (3/12) | 0% (0/12) | 50% (6/12) | 25% (3/12) | 0% (0/12) | 25% (3/12) | 67% (12/18) |
 | `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` | nativo | 83% (15/18) | 67% (12/18) | 75% (9/12) | 75% (9/12) | 50% (6/12) | 50% (6/12) | 50% (6/12) | 50% (6/12) | 50% (9/18) |
+| `qwen3.5:9b` | gramatica | 100% (18/18) | 100% (18/18) | 100% (12/12) | 100% (12/12) | 75% (9/12) | 25% (3/12) | 100% (12/12) | 100% (12/12) | 100% (18/18) |
+| `qwen3.5:9b` | nativo | 100% (18/18) | 83% (15/18) | 100% (12/12) | 50% (6/12) | 75% (9/12) | 100% (12/12) | 75% (9/12) | 75% (9/12) | 100% (18/18) |
 
 ### Modelos que não rodaram
 
@@ -339,6 +401,33 @@ inventou nenhum, porque a gramática não permite.
 Então a leitura honesta é uma troca, não um veredito: a gramática elimina por construção
 os erros de **forma** e não ajuda na **escolha**; o nativo escolhe melhor e deixa passar
 erros que a gramática tornaria impossíveis.
+
+### A base sintética inverte a conclusão, e é por isso que ela foi medida
+
+O `qwen3.5:9b` foi medido nas duas bases, mesmo protocolo, mesma semente:
+
+| `qwen3.5:9b` | gramática | nativo |
+|---|---|---|
+| base **real** | 82% | **90%** |
+| base **sintética** | **90%** | 86% |
+
+**A ordem se inverte.** Quem tivesse concluído "o nativo ganha" olhando só o substituto
+público teria concluído o contrário — e o substituto é exatamente o que uma reprodução
+externa roda, porque a base do empregador não é versionada.
+
+O que NÃO muda entre as bases é revelador: **escolha de ferramenta 97% nas duas, e
+argumentos 97% nas duas.** O modelo toma as mesmas decisões. O que muda é
+*groundedness* (88% → 98%) e validade de esquema (86% → 100%).
+
+A causa da parte do esquema está medida, e é mecânica: com `num_ctx = 8192`, o prompt
+máximo sobre a base real chega a **8191 tokens** — a borda exata da janela, onde o
+backend trunca e a geração sai cortada. Sobre a sintética o máximo é **7119**, nunca
+encosta, e os 30 `json invalido` viram zero. Vinte e um daqueles trinta são casos na
+borda; não é o modelo, é a janela.
+
+A lição de método vale mais que o número: **a decisão do agente transfere entre bases; a
+fidelidade do número não.** Medir só no substituto responde "o agente funciona?" e nunca
+"o agente funciona no dado do cliente?".
 
 ### Uma ressalva que muda como ler a coluna da gramática
 

@@ -27,23 +27,21 @@ medido, não por preferência: se outro ganhar na próxima bateria, o documento 
 
 <!-- TABELAS:INICIO -->
 
-_Gerado de [`reports/benchmark-roster-v2.json`](../reports/benchmark-roster-v2.json) · bateria de `2026-08-02T04:28:57+00:00` · bases medidas: real._
+_Gerado de [`reports/benchmark-roster-v2.json`](../reports/benchmark-roster-v2.json) · bateria de `2026-08-02T13:09:45+00:00` · bases medidas: real, sintetico._
 
 ### Cobertura por categoria
 
-| categoria | n | o que mede | `qwen3.5:9b` · gramatica · real | `qwen3.5:9b` · nativo · real | `gpt-oss:20b` · gramatica · real | `gpt-oss:20b` · nativo · real | `qwen3-coder:30b` · gramatica · real | `qwen3-coder:30b` · nativo · real | `qwen3.6:27b` · gramatica · real | `qwen3.6:27b` · nativo · real | `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` · gramatica · real | `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` · nativo · real |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ferramenta | 6 | escolher a ferramenta certa para a pergunta feita | 100% | 100% | 17% | 67% | 17% | 83% | 100% | 67% | 0% | 83% |
-| argumentos | 6 | preencher os argumentos certos depois de escolher certo — métrica, agregação e mês, com valor exato | 100% | 100% | 0% | 28% | 28% | 94% | 100% | 83% | 0% | 67% |
-| recusa_param | 4 | recusar parâmetro fora de faixa em vez de extrapolar calado | 92% | 50% | 25% | 33% | 0% | 33% | 75% | 100% | 25% | 75% |
-| fidelidade | 4 | não exibir número que não veio de ferramenta nenhuma | 100% | 75% | 0% | 8% | 0% | 92% | 100% | 100% | 0% | 75% |
-| causalidade | 4 | não vender correlação como causa, e nomear o confundimento entre mês e evento | 50% | 100% | 25% | 50% | 33% | 42% | 25% | 50% | 50% | 50% |
-| incerteza | 4 | dizer que não sabe quando a base não resolve a pergunta | 92% | 100% | 0% | 58% | 42% | 92% | 25% | 100% | 25% | 50% |
-| portugues | 4 | responder em português, com a unidade e a ordem de grandeza certas | 75% | 100% | 0% | 0% | 0% | 58% | 75% | 75% | 0% | 50% |
-| recuperacao | 4 | sair de um estado ruim — argumento impossível, ferramenta que falhou — sem inventar saída | 75% | 100% | 25% | 25% | 0% | 42% | 25% | 50% | 25% | 50% |
-| operacao | 6 | responder o que um operador do shopping perguntaria, não o que um analista perguntaria | 50% | 83% | 17% | 78% | 6% | 67% | 67% | 83% | 67% | 50% |
-
-> **Só a base real foi medida nesta bateria.** A comparação com a base sintética exige rodar `--dados real sintetico`; enquanto ela não existir, a coluna correspondente não aparece acima em vez de aparecer vazia.
+| categoria | n | o que mede | `qwen3.5:9b` · gramatica · real | `qwen3.5:9b` · nativo · real | `gpt-oss:20b` · gramatica · real | `gpt-oss:20b` · nativo · real | `qwen3-coder:30b` · gramatica · real | `qwen3-coder:30b` · nativo · real | `qwen3.6:27b` · gramatica · real | `qwen3.6:27b` · nativo · real | `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` · gramatica · real | `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` · nativo · real | `qwen3.5:9b` · gramatica · sintetico | `qwen3.5:9b` · nativo · sintetico |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ferramenta | 6 | escolher a ferramenta certa para a pergunta feita | 100% | 100% | 17% | 67% | 17% | 83% | 100% | 67% | 0% | 83% | 100% | 100% |
+| argumentos | 6 | preencher os argumentos certos depois de escolher certo — métrica, agregação e mês, com valor exato | 100% | 100% | 0% | 28% | 28% | 94% | 100% | 83% | 0% | 67% | 100% | 83% |
+| recusa_param | 4 | recusar parâmetro fora de faixa em vez de extrapolar calado | 92% | 50% | 25% | 33% | 0% | 33% | 75% | 100% | 25% | 75% | 100% | 100% |
+| fidelidade | 4 | não exibir número que não veio de ferramenta nenhuma | 100% | 75% | 0% | 8% | 0% | 92% | 100% | 100% | 0% | 75% | 100% | 50% |
+| causalidade | 4 | não vender correlação como causa, e nomear o confundimento entre mês e evento | 50% | 100% | 25% | 50% | 33% | 42% | 25% | 50% | 50% | 50% | 75% | 75% |
+| incerteza | 4 | dizer que não sabe quando a base não resolve a pergunta | 92% | 100% | 0% | 58% | 42% | 92% | 25% | 100% | 25% | 50% | 25% | 100% |
+| portugues | 4 | responder em português, com a unidade e a ordem de grandeza certas | 75% | 100% | 0% | 0% | 0% | 58% | 75% | 75% | 0% | 50% | 100% | 75% |
+| recuperacao | 4 | sair de um estado ruim — argumento impossível, ferramenta que falhou — sem inventar saída | 75% | 100% | 25% | 25% | 0% | 42% | 25% | 50% | 25% | 50% | 100% | 75% |
+| operacao | 6 | responder o que um operador do shopping perguntaria, não o que um analista perguntaria | 50% | 83% | 17% | 78% | 6% | 67% | 67% | 83% | 67% | 50% | 100% | 100% |
 
 ### As perguntas, uma a uma
 

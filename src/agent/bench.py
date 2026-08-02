@@ -933,6 +933,14 @@ def main(argv: list[str] | None = None) -> int:
         relatorio["protocolo"]["dados_medidos"] = sorted(
             set(anterior["protocolo"].get("dados_medidos") or [])
             | set(relatorio["protocolo"]["dados_medidos"]))
+        # `bases` carrega a procedência de cada base — rótulo, origem e sha256 da
+        # fonte — e acumula pela mesma razão: um arquivo com as duas bases que declara
+        # só a última mente sobre metade dos próprios números. E `matriz_confusao` lê
+        # o rótulo daqui, então sobrescrever fazia a matriz inteira sair etiquetada
+        # com a base da última invocação.
+        por_base = {b["base"]: b for b in (anterior.get("bases") or [])}
+        por_base.update({b["base"]: b for b in relatorio["bases"]})
+        relatorio["bases"] = [por_base[k] for k in sorted(por_base)]
         relatorio["modelos"] = list(anterior["modelos"])
         relatorio["corridas_anteriores"] = (
             anterior.get("corridas_anteriores", []) + [anterior["gerado_em"]])

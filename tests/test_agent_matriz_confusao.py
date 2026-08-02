@@ -104,8 +104,36 @@ def test_modelo_em_andamento_nao_entra_no_relatorio():
         ],
     }
     saida = de_relatorio(relatorio)
-    assert list(saida["por_modelo"]) == ["pronto"]
-    assert saida["base"] == "real"
+    assert list(saida["por_modelo"]) == ["pronto @ real"]
+    assert saida["bases"] == ["real"]
+
+
+def test_duas_bases_do_mesmo_modelo_nao_se_sobrescrevem():
+    """O rótulo carrega a base porque sem ela uma corrida sumia em silêncio.
+
+    `por_modelo[modelo][modo] = ...` sobrescreve: medido o mesmo modelo na base real
+    e na sintética, a segunda apagava a primeira e a matriz saía com metade das
+    execuções sem que nada acusasse. Perda silenciosa é o modo de falha que este
+    projeto trata como o pior.
+    """
+    relatorio = {
+        "bases": [{"base": "real"}, {"base": "sintetico"}],
+        "modelos": [
+            {"modelo": "m", "base": "real", "modos": {"nativo": {"execucoes": [
+                execucao("query_data", ["query_data"])]}}},
+            {"modelo": "m", "base": "sintetico", "modos": {"nativo": {"execucoes": [
+                execucao("query_data", ["get_model_card"])]}}},
+        ],
+    }
+    saida = de_relatorio(relatorio)
+    assert sorted(saida["por_modelo"]) == ["m @ real", "m @ sintetico"]
+    # E o agregado também separa: somar as duas juntaria decisões sobre dados
+    # diferentes numa célula só.
+    assert sorted(saida["por_modo"]) == ["nativo @ real", "nativo @ sintetico"]
+    real = saida["por_modelo"]["m @ real"]["nativo"]["contagem"]
+    sint = saida["por_modelo"]["m @ sintetico"]["nativo"]["contagem"]
+    assert real["query_data"]["query_data"] == 1
+    assert sint["query_data"]["get_model_card"] == 1
 
 
 def test_modo_sem_execucao_nao_vira_matriz_vazia():

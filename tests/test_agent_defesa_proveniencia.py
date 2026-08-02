@@ -46,10 +46,10 @@ def test_conta_orfaos_e_execucoes_separadamente():
     ]))
     linha = [l for l in saida.splitlines() if l.startswith("| `m`")][0]
     celulas = [c.strip() for c in linha.split("|")]
-    # modelo, modo, execuções, intervenções, órfãos, execuções com órfão, ...
-    assert celulas[3] == "2", "duas execuções no total"
-    assert celulas[5] == "3", "três órfãos"
-    assert celulas[6] == "1", "numa única execução"
+    # modelo, base, modo, execuções, intervenções, órfãos, execuções com órfão, ...
+    assert celulas[4] == "2", "duas execuções no total"
+    assert celulas[6] == "3", "três órfãos"
+    assert celulas[7] == "1", "numa única execução"
 
 
 def test_execucao_sem_orfao_nao_inventa_falha():
