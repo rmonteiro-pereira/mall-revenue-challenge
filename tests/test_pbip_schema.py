@@ -20,7 +20,7 @@ import shutil
 
 import pytest
 
-from src.ch4 import pbip_schema
+from src.reporting import pbip_schema
 
 # Import duro, não `importorskip`: `jsonschema` está declarado no extra `dev` do pyproject e o CI
 # roda `uv sync --all-extras`. Um gate que se auto-pula quando a dependência falta é a mesma falha
@@ -170,7 +170,7 @@ def test_gerador_reemite_exatamente_o_que_esta_commitado(tmp_path, monkeypatch):
     """Se o gerador e o arquivo commitado divergirem, um dos dois está obsoleto. Este teste é o que
     faz o conserto ser no gerador em vez de na mão — editar report.json sem editar
     `pbip_report.py` volta a quebrar na próxima regeração."""
-    from src.ch4 import pbip_report
+    from src.reporting import pbip_report
 
     original = pbip_report.DEF
     espelho = tmp_path / "MallRevenue.Report" / "definition"
@@ -191,7 +191,7 @@ def test_gerador_reemite_exatamente_o_que_esta_commitado(tmp_path, monkeypatch):
 # TMDL: o gate de JSON não olhava para cá, e era aqui que o projeto quebrava
 # --------------------------------------------------------------------------- #
 def _tmdls():
-    from src.ch4.sources import REPO_ROOT
+    from src.reporting.sources import REPO_ROOT
 
     return sorted((REPO_ROOT / "powerbi").rglob("*.tmdl"))
 
@@ -267,7 +267,7 @@ def test_relationships_nao_tem_descricao():
     justificativa de por que existem só dois relacionamentos mora em
     `docs/POWERBI-IMPORT.md` §6, que é onde ela cabe.
     """
-    from src.ch4.sources import REPO_ROOT
+    from src.reporting.sources import REPO_ROOT
 
     arq = (REPO_ROOT / "powerbi" / "MallRevenue.SemanticModel" / "definition"
            / "relationships.tmdl")

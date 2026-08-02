@@ -2,7 +2,7 @@
 // listas com "- ", **negrito**, *itálico* e `código`.
 //
 // Tem um segundo consumidor: a faixa de procedência do painel e da operação. Ela
-// vem de `src/ch4/sources.py`, que a redige em Markdown porque o RELATORIO.md a
+// vem de `src/reporting/sources.py`, que a redige em Markdown porque o RELATORIO.md a
 // renderiza — e por um tempo as duas telas despejaram essa string como texto puro,
 // deixando asteriscos e crases à mostra na PRIMEIRA frase que o leitor vê.
 //

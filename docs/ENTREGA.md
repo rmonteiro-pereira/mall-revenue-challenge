@@ -49,10 +49,10 @@ A estrutura de pastas do PBIP não foi inventada: foi conferida contra a documen
 Os quatro primeiros são **gerados**, nunca escritos à mão:
 
 ```
-uv run --no-sync python -m src.ch4 dashboard    # tabelas de apoio + valores esperados
-uv run --no-sync python -m src.ch4 build        # relatório, slide, dashboard, BUILD.md
-uv run --no-sync python -m src.ch4 exportar     # PDFs e PNG
-uv run --no-sync python -m src.ch4.pbip_report  # definição PBIR do relatório
+uv run --no-sync python -m src.reporting dashboard    # tabelas de apoio + valores esperados
+uv run --no-sync python -m src.reporting build        # relatório, slide, dashboard, BUILD.md
+uv run --no-sync python -m src.reporting exportar     # PDFs e PNG
+uv run --no-sync python -m src.reporting.pbip_report  # definição PBIR do relatório
 ```
 
 ---

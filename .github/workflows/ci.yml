@@ -75,7 +75,7 @@ jobs:
           # acabou de gerar. `report.json` já foi commitado sem duas propriedades que o
           # schema declarado nele mesmo exige, e o Desktop recusava abrir o projeto: a
           # entrega do dashboard não existia, e nenhum job ficava vermelho por isso.
-          # Os schemas são vendorizados em src/ch4/pbir_schemas/ — este passo não usa rede.
+          # Os schemas são vendorizados em src/reporting/pbir_schemas/ — este passo não usa rede.
           uv run --no-sync mall pbip
 
       - name: mall all

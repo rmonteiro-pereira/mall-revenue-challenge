@@ -129,7 +129,7 @@ def cmd_eda(_: argparse.Namespace) -> int:
 
 
 def cmd_report(a: argparse.Namespace) -> int:
-    from src.ch4.__main__ import COMANDOS
+    from src.reporting.__main__ import COMANDOS
 
     return COMANDOS[a.comando]()
 
@@ -303,12 +303,12 @@ def cmd_demo(a: argparse.Namespace) -> int:
 
 def cmd_pbip(a: argparse.Namespace) -> int:
     if a.gerar:
-        from src.ch4.pbip_report import main as gerar
+        from src.reporting.pbip_report import main as gerar
 
         rc = gerar()
         if rc:
             return rc
-    from src.ch4.pbip_schema import main as validar
+    from src.reporting.pbip_schema import main as validar
 
     return validar()
 

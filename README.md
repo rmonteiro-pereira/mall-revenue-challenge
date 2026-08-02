@@ -41,10 +41,10 @@ uv sync --all-extras                                       # 1. ambiente
 uv run --no-sync python -m src.pipeline --source auto      # 2. os 3 CSVs + data/processed/_fonte.json
 uv run --no-sync python -m src.eda.verify_contract_facts   # 3. re-deriva os fatos de docs/CONTRATO.md
 uv run --no-sync python -m src.analysis.run_all                 # 4. PCA, modelos, validação, SHAP -> reports/*.json
-uv run --no-sync python -m src.ch4 dashboard               # 5. powerbi/dados_apoio/*.csv + VALORES-ESPERADOS.md
-uv run --no-sync python -m src.ch4 build                   # 6. RELATORIO.md, slide.html, dashboard/index.html, BUILD.md
-uv run --no-sync python -m src.ch4 painel                  # 7. web/src/{painel,operacao}/dados.json
-uv run --no-sync python -m src.ch4 exportar                # 8. PDFs e PNG (precisa pandoc + Chrome/Edge)
+uv run --no-sync python -m src.reporting dashboard               # 5. powerbi/dados_apoio/*.csv + VALORES-ESPERADOS.md
+uv run --no-sync python -m src.reporting build                   # 6. RELATORIO.md, slide.html, dashboard/index.html, BUILD.md
+uv run --no-sync python -m src.reporting painel                  # 7. web/src/{painel,operacao}/dados.json
+uv run --no-sync python -m src.reporting exportar                # 8. PDFs e PNG (precisa pandoc + Chrome/Edge)
 uv run --no-sync python notebooks/build_eda.py             # 9. o notebook, em código
 uv run --no-sync jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 cd web ; npm ci --no-audit --no-fund ; npm run build ; cd ..   # 10. as três telas -> web/dist/
@@ -52,7 +52,7 @@ uv run --no-sync python -m src.agent.api                   # 11. demo do agente 
 ```
 
 **`mall all` não é a lista inteira.** Ele é `pipeline verify analysis eda report`, e `report` é só
-`python -m src.ch4 build`. Os passos **5, 7, 8 e 10** ficam de fora — as tabelas de apoio do Power
+`python -m src.reporting build`. Os passos **5, 7, 8 e 10** ficam de fora — as tabelas de apoio do Power
 BI, o JSON das telas React, os PDFs e o `web/dist/`. Num clone limpo isso não importa (nada disso é
 versionado a não ser o `dados.json`); **depois de trocar de base, importa muito** — ver §2.3.
 
@@ -146,13 +146,13 @@ versionado**. Regenerar é barato; publicar dado do cliente não tem desfazer.
 | `data/processed/*.csv`, `_fonte.json` | gerado | `python -m src.pipeline` | CI exige `rotulo=sintetico` no runner |
 | `reports/*.json` | gerado | `python -m src.analysis.run_all` | CI exige `fonte_dos_dados.rotulo` + `origem` em cada um |
 | `reports/benchmark-roster.json` | **versionado** (exceção) | `python -m src.agent.bench` | rótulo esperado `fixture-agente` |
-| `reports/RELATORIO.{md,html,pdf}` | gerado | `src.ch4 build` + `src.ch4 exportar` | CI exige a palavra "sintétic" no `.md` |
-| `slides/slide.{html,pdf,png}` | gerado | `src.ch4 build` + `exportar` | idem |
-| `dashboard/index.html` | gerado | `src.ch4 build` | — |
-| `powerbi/BUILD.md`, `powerbi/VALORES-ESPERADOS.md` | gerado | `src.ch4 build` / `src.ch4 dashboard` | — |
-| `powerbi/dados_apoio/*.csv` | gerado | `src.ch4 dashboard` | — |
-| `powerbi/MallRevenue.*/**` (PBIP/TMDL/PBIR) | **versionado** | `src/ch4/pbip_report.py` | `mall pbip` valida contra os schemas da Microsoft, **antes** do `mall all` |
-| `web/src/{painel,operacao}/dados.json` | **versionado** | `src.ch4 painel` | — |
+| `reports/RELATORIO.{md,html,pdf}` | gerado | `src.reporting build` + `src.reporting exportar` | CI exige a palavra "sintétic" no `.md` |
+| `slides/slide.{html,pdf,png}` | gerado | `src.reporting build` + `exportar` | idem |
+| `dashboard/index.html` | gerado | `src.reporting build` | — |
+| `powerbi/BUILD.md`, `powerbi/VALORES-ESPERADOS.md` | gerado | `src.reporting build` / `src.reporting dashboard` | — |
+| `powerbi/dados_apoio/*.csv` | gerado | `src.reporting dashboard` | — |
+| `powerbi/MallRevenue.*/**` (PBIP/TMDL/PBIR) | **versionado** | `src/reporting/pbip_report.py` | `mall pbip` valida contra os schemas da Microsoft, **antes** do `mall all` |
+| `web/src/{painel,operacao}/dados.json` | **versionado** | `src.reporting painel` | — |
 | `web/dist/` | gerado | `npm run build` | CI reprova se o build não produzir `dist/index.html` |
 | `docs/model_card.md`, `docs/CH2-ANALISE.md` | **versionado** | `src.analysis.run_all` | **`git diff --exit-code` na CI** |
 | `entrega/` | **nunca** versionado | `src.analysis.run_all` sobre base não-sintética | — |
@@ -189,8 +189,8 @@ lido é velho** — a não ser os detectores abaixo, que existem exatamente por 
 
 | como perceber | comando |
 |---|---|
-| falta alguma fonte da comunicação | `python -m src.ch4 status` — lista cada arquivo com `[ok]` ou `[FALTA]` |
-| a comunicação e a análise discordam de um número | `python -m src.ch4 conferir` — recomputa e acusa divergência; sai 1 |
+| falta alguma fonte da comunicação | `python -m src.reporting status` — lista cada arquivo com `[ok]` ou `[FALTA]` |
+| a comunicação e a análise discordam de um número | `python -m src.reporting conferir` — recomputa e acusa divergência; sai 1 |
 | qual base gerou o que está no disco | `data/processed/_fonte.json` → `rotulo`, e `fonte_dos_dados` em cada `reports/*.json` |
 | o entregável cita a base errada | a linha de procedência no topo do `RELATORIO.md` e no rodapé do slide |
 | o PBIP não abre no Desktop | `mall pbip` — 48 arquivos validados contra o schema que cada um declara |
@@ -198,7 +198,7 @@ lido é velho** — a não ser os detectores abaixo, que existem exatamente por 
 Duas armadilhas específicas de ordem:
 
 - **`ch4` sobre `reports/` velho publica número velho, e o build continua verde.** O render só exige
-  que todo token tenha *fonte*; não exige que a fonte esteja *atualizada*. `python -m src.ch4
+  que todo token tenha *fonte*; não exige que a fonte esteja *atualizada*. `python -m src.reporting
   conferir` é o que morde.
 - **`mall eda` depende de `mall pipeline`** porque a primeira célula lê `data/processed/_fonte.json`.
   Rodar `mall eda` sobre um build velho falha com `KeyError` no meio da execução do notebook,
@@ -227,10 +227,10 @@ uv run --no-sync python -m src.eda.verify_contract_facts      # 36/36 sobre a re
 uv run --no-sync python -m src.analysis.run_all
 
 # 3. refaz TODOS os entregáveis. mall all NÃO faz os passos 3b, 3c e 3d.
-uv run --no-sync python -m src.ch4 dashboard    # 3a: powerbi/dados_apoio/*.csv + VALORES-ESPERADOS.md
-uv run --no-sync python -m src.ch4 build        # 3b: RELATORIO.md, slide.html, dashboard/index.html, BUILD.md
-uv run --no-sync python -m src.ch4 painel       # 3c: web/src/{painel,operacao}/dados.json  (VERSIONADO)
-uv run --no-sync python -m src.ch4 exportar     # 3d: RELATORIO.html/.pdf, slide.pdf/.png
+uv run --no-sync python -m src.reporting dashboard    # 3a: powerbi/dados_apoio/*.csv + VALORES-ESPERADOS.md
+uv run --no-sync python -m src.reporting build        # 3b: RELATORIO.md, slide.html, dashboard/index.html, BUILD.md
+uv run --no-sync python -m src.reporting painel       # 3c: web/src/{painel,operacao}/dados.json  (VERSIONADO)
+uv run --no-sync python -m src.reporting exportar     # 3d: RELATORIO.html/.pdf, slide.pdf/.png
 cd web && npm run build && cd ..                # 3e: web/dist/ — as telas só mudam depois disto
 
 # 4. o notebook, se ele fizer parte do que você vai mostrar
@@ -240,7 +240,7 @@ uv run --no-sync mall eda
 **O que conferir depois, na ordem:**
 
 1. `data/processed/_fonte.json` → `rotulo` é o que você pediu.
-2. `python -m src.ch4 conferir` → *"sem divergência"*.
+2. `python -m src.reporting conferir` → *"sem divergência"*.
 3. `grep -c "sintétic" reports/RELATORIO.md` → a linha de procedência mudou de lado junto com a base.
 4. `git status` → **`web/src/*/dados.json` aparece modificado**, porque é versionado. Sobre a base
    real esse diff carrega números do empregador; decida conscientemente se ele vai para o commit.
@@ -301,7 +301,7 @@ O entregável é um projeto **PBIP** — texto versionado, TMDL para o modelo e 
 Não há `.pbix` e isso é deliberado (`docs/ENTREGA.md`).
 
 ```bash
-uv run --no-sync python -m src.ch4 dashboard      # quatro das sete consultas dependem de powerbi/dados_apoio/
+uv run --no-sync python -m src.reporting dashboard      # quatro das sete consultas dependem de powerbi/dados_apoio/
 ```
 
 **Nunca abra `powerbi/` do repositório direto no Power BI Desktop.** O Desktop **reescreve a pasta
@@ -321,10 +321,10 @@ sequência segura:
 6. Confira contra `powerbi/VALORES-ESPERADOS.md`. O atalho: se **`Vendas por m2 total`** não bater,
    um valor 100× maior é sempre a armadilha de cultura; texto com `Ã` é a de encoding.
 
-Alterações vão **no gerador** (`src/ch4/pbip_report.py`), nunca no JSON à mão — há teste que reprova
+Alterações vão **no gerador** (`src/reporting/pbip_report.py`), nunca no JSON à mão — há teste que reprova
 a divergência entre o commitado e o que o gerador emite hoje. E `mall pbip` valida os 48 arquivos de
 metadata contra o schema que cada um declara, sem rede (schemas vendorizados em
-`src/ch4/pbir_schemas/`).
+`src/reporting/pbir_schemas/`).
 
 > **`powerbi/**` está CONGELADO.** Ver `git log ca814fa`/`b7712c5`: o relatório foi verificado
 > visualmente no Desktop e qualquer mudança agora deixaria o arquivo pedindo reabertura.
@@ -530,7 +530,7 @@ Cada linha aconteceu nesta árvore. Sintoma → conserto.
 | Desktop **recusa abrir** o projeto inteiro, sem dizer qual visual quebrou | `report.json` commitado sem `layoutOptimization` e sem `themeCollection.baseTheme.reportVersionAtImport`, ambos `required` no schema que o próprio arquivo declara | emitidos pelo gerador; `mall pbip` é o gate |
 | `Unexpected line type: Empty!` / `Other!` ao abrir o PBIP | **TMDL não tem comentário livre.** `///` é a *descrição* do objeto imediatamente abaixo (linha em branco depois dela orfana a descrição), e `//` só existe **dentro de expressões M** | nenhuma `///` em `relationships.tmdl`; três lints de TMDL no gerador |
 | `A medida 'r' não pode ser criada porque já existe uma coluna com o mesmo nome` | `measure r` + `column r` na mesma tabela, e `verificar_referencias` unia colunas e medidas num só conjunto antes de conferir | renomeada; a interseção coluna∩medida é conferida no gerador |
-| no `RELATORIO.html`, os `R$` somem e o parágrafo vira itálico grudado | o `gfm` do pandoc liga `tex_math_dollars` por padrão: todo par de `R$` no mesmo parágrafo vira `<span class="math inline">` | `--from gfm-tex_math_dollars` em `src/ch4/exportar.py` |
+| no `RELATORIO.html`, os `R$` somem e o parágrafo vira itálico grudado | o `gfm` do pandoc liga `tex_math_dollars` por padrão: todo par de `R$` no mesmo parágrafo vira `<span class="math inline">` | `--from gfm-tex_math_dollars` em `src/reporting/exportar.py` |
 | metade do relatório vira texto cru com pipes literais | um `<svg>` inteiro numa célula de tabela: o pandoc fecha a `<table>` ali | `_celula()` achata, resume o SVG e escapa pipe **por último** |
 | duplo clique numa tela web dá **tela preta** | o Chrome bloqueia sub-recurso de documento `file://`, e `<script type="module" src="./assets/…">` some | JS e CSS inline no HTML, um passe de Vite por entrada (`npm run build`, nunca `vite build`) |
 | o scatter da página 2 mostra só a moldura e *«Remova os Valores…»* | com `loja` em Detalhes o Power BI recusa X/Y como coluna crua | X, Y e Size saem como `Aggregation` com `Function: 1` (Average); como `dim_loja` tem uma linha por loja, nenhum número muda |
@@ -618,10 +618,10 @@ devolve a razão, que vem da ontologia e não de o LLM ter lembrado do prompt:
 erro. A §6.1 do `reports/RELATORIO.md` desenvolve o argumento.
 
 Uma nota sobre esta página, já que ela argumenta contra texto duplicado: **no relatório
-essas frases não são copiadas** — `src/ch4/semantica.py` as lê do código por AST na hora
+essas frases não são copiadas** — `src/reporting/semantica.py` as lê do código por AST na hora
 do render, então o documento não pode divergir do sistema. **Aqui no README elas são
 cópia**, porque o README não passa por render. A diferença é vigiada por
-`tests/test_ch4_semantica.py::test_o_readme_cita_o_sem_soma_sem_divergir`, que compara a
+`tests/test_reporting_semantica.py::test_o_readme_cita_o_sem_soma_sem_divergir`, que compara a
 citação inteira com a constante e reprova se divergirem — e reprovava, quando esta seção
 trocou as aspas e cortou a última frase.
 
@@ -637,7 +637,7 @@ práticas:
 | `powerbi/*-real.pbix` | **o `.pbix` embute uma cópia das linhas** no modo Import | só na entrega privada; **é o sufixo `-real` que o `.gitignore` bloqueia** |
 | `reports/RELATORIO.*`, `slides/*`, `dashboard/index.html`, `powerbi/dados_apoio/*.csv` | reproduzem os valores linha a linha | gerados; ficam fora do git |
 | `notebooks/eda.ipynb` **executado** | as saídas mostram números por loja | `mall clean-notebook` antes de publicar — e há gate na CI |
-| `web/src/*/dados.json` | **é versionado**, e sobre a base real carrega os números | decisão consciente a cada `src.ch4 painel` |
+| `web/src/*/dados.json` | **é versionado**, e sobre a base real carrega os números | decisão consciente a cada `src.reporting painel` |
 
 A versão pública roda sobre `data/synthetic/`, gerado por `src/pipeline/generate_synthetic.py`.
 Esse arquivo **é** versionado — é o que permite a um leitor conferir cada afirmação em vez de
@@ -696,7 +696,7 @@ src/pipeline/     config, ingest, clean, validate, features, io, provenance, __m
 src/eda/          estimators, verify_contract_facts
 src/analysis/          PCA, modelos, validação, SHAP exato, diagnósticos -> reports/*.json e docs/
 src/ch3 (agent/)  agente, grafo (LangGraph), guardrail, tools, provedores/, bench, api, cli, app
-src/ch4/          livro de fatos, render dos templates, dashboard, painel, PBIP/PBIR, exportar
+src/reporting/          livro de fatos, render dos templates, dashboard, painel, PBIP/PBIR, exportar
 notebooks/        build_eda.py (fonte)  ->  eda.ipynb (gerado; commitado SEM saídas)
 web/              três entradas React -> web/dist/ (index, painel, operacao)
 powerbi/          PBIP: MallRevenue.SemanticModel (TMDL) + MallRevenue.Report (PBIR). CONGELADO

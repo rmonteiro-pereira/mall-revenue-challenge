@@ -1,4 +1,4 @@
-/// As quatro correlações da página 2, calculadas em Python (src/ch4/dashboard.py) e não em DAX.
+/// As quatro correlações da página 2, calculadas em Python (src/reporting/dashboard.py) e não em DAX.
 /// Uma segunda implementação da mesma correlação seria uma segunda chance de discordar do
 /// relatório — e o valor tem de ser o mesmo nos dois entregáveis.
 /// Fica SEM relacionamento: alimenta um visual só.

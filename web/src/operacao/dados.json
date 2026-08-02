@@ -1,5 +1,5 @@
 {
- "gerado_por": "python -m src.ch4 painel",
+ "gerado_por": "python -m src.reporting painel",
  "fonte": {
   "rotulo": "real",
   "descricao": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos. Se você reproduziu e obteve outro número, é isto, e não um erro. *(rótulo lido de `data/processed/_fonte.json` (campo `rotulo`, escrito pela fundação).)*",
@@ -2325,31 +2325,31 @@
    {
     "id": "ch4",
     "col": 5,
-    "rotulo": "src/ch4/",
+    "rotulo": "src/reporting/",
     "nota": "Renderiza os entregáveis a partir dos arquivos. Um número sem fonte não é escrito: o build falha em vez de preencher a lacuna.",
     "arquivos": [
      {
-      "caminho": "src/ch4/facts.py",
+      "caminho": "src/reporting/facts.py",
       "existe": true,
       "bytes": 39926
      },
      {
-      "caminho": "src/ch4/render.py",
+      "caminho": "src/reporting/render.py",
       "existe": true,
       "bytes": 5116
      },
      {
-      "caminho": "src/ch4/painel.py",
+      "caminho": "src/reporting/painel.py",
       "existe": true,
       "bytes": 42451
      },
      {
-      "caminho": "src/ch4/semantica.py",
+      "caminho": "src/reporting/semantica.py",
       "existe": true,
       "bytes": 5104
      },
      {
-      "caminho": "src/ch4/pbip_report.py",
+      "caminho": "src/reporting/pbip_report.py",
       "existe": true,
       "bytes": 32031
      }

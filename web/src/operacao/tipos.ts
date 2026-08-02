@@ -1,4 +1,4 @@
-/* Forma do `dados.json` gerado por `python -m src.ch4 painel` para a tela de operação.
+/* Forma do `dados.json` gerado por `python -m src.reporting painel` para a tela de operação.
  *
  * Escrito à mão pelo mesmo motivo do painel narrativo (ver `src/painel/tipos.ts`): o
  * tipo inferido do JSON descreveria o conteúdo de UMA rodada — inclusive travando as

@@ -9,7 +9,7 @@ O contrato diz: *"Todo número em relatório, slide ou resposta do agente sai de
 
 Isso não é seguido por disciplina, é imposto pelo build. Os entregáveis são **templates** com
 marcadores `{{token}}`; renderizar resolve cada marcador contra o **livro de fatos**
-(`src/ch4/facts.py`), em que cada fato declara de qual arquivo e de qual campo ele sai. Não existe
+(`src/reporting/facts.py`), em que cada fato declara de qual arquivo e de qual campo ele sai. Não existe
 valor padrão e não existe "deixa em branco":
 
 - marcador sem fato correspondente → **erro**, com o nome do marcador (alguém inventou um número);
@@ -21,16 +21,16 @@ estimador quando há mais de um, e o arquivo de origem de cada um.
 ## Comandos
 
 ```bash
-uv run --no-sync python -m src.ch4 status      # que fontes das outras camadas já existem
-uv run --no-sync python -m src.ch4 fatos       # todo fato resolvível agora, com valor e fonte
-uv run --no-sync python -m src.ch4 build       # renderiza relatório e slide
-uv run --no-sync python -m src.ch4 exportar    # PDF do relatório, PDF e PNG do slide
-uv run --no-sync python -m src.ch4 dashboard   # tabelas de apoio + valores esperados no Power BI
-uv run --no-sync python -m src.ch4 conferir    # recomputa o que a análise publica e acusa divergência
-uv run --no-sync python -m src.ch4.conferir_contrato   # re-deriva os "Fatos medidos" do contrato
+uv run --no-sync python -m src.reporting status      # que fontes das outras camadas já existem
+uv run --no-sync python -m src.reporting fatos       # todo fato resolvível agora, com valor e fonte
+uv run --no-sync python -m src.reporting build       # renderiza relatório e slide
+uv run --no-sync python -m src.reporting exportar    # PDF do relatório, PDF e PNG do slide
+uv run --no-sync python -m src.reporting dashboard   # tabelas de apoio + valores esperados no Power BI
+uv run --no-sync python -m src.reporting conferir    # recomputa o que a análise publica e acusa divergência
+uv run --no-sync python -m src.reporting.conferir_contrato   # re-deriva os "Fatos medidos" do contrato
 ```
 
-Tudo em `src/ch4/` usa **só a biblioteca padrão**. O `.venv` da raiz é da fundação e é reescrito
+Tudo em `src/reporting/` usa **só a biblioteca padrão**. O `.venv` da raiz é da fundação e é reescrito
 enquanto as outras camadas trabalham; esta camada não podia depender dele. `exportar` é a única exceção
 e chama binários externos (pandoc, Chrome), degradando com mensagem clara se faltarem.
 
@@ -75,8 +75,8 @@ regenera tudo sobre o sintético da fundação:
 ```bash
 uv run --no-sync python -m src.pipeline.generate_synthetic
 uv run --no-sync python -m src.pipeline --source synthetic
-uv run --no-sync python -m src.ch4 dashboard && uv run --no-sync python -m src.ch4 build
-uv run --no-sync python -m src.ch4 exportar
+uv run --no-sync python -m src.reporting dashboard && uv run --no-sync python -m src.reporting build
+uv run --no-sync python -m src.reporting exportar
 ```
 
 Nenhum template e nenhuma medida muda entre os dois modos — só os números.
@@ -93,7 +93,7 @@ como `Bin 0 -> 812345 bytes` e não se revisa, não se gera por código, e embut
   que impede a corrupção silenciosa em ambiente pt-BR (diagnóstico da fundação em `docs/POWERBI-IMPORT.md`);
 - os antigos `consultas.m` e `medidas.dax` foram **removidos**, não mantidos em paralelo: duas cópias
   da mesma medida são duas chances de divergir;
-- `src/ch4/pbip_report.py` emite os 20 JSON do PBIR e confere que **toda referência de campo do
+- `src/reporting/pbip_report.py` emite os 20 JSON do PBIR e confere que **toda referência de campo do
   relatório existe no TMDL** — renomear uma medida deixa de ser um visual em branco e passa a ser
   erro de build.
 

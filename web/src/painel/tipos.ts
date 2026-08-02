@@ -1,4 +1,4 @@
-/* Forma do `dados.json` gerado por `python -m src.ch4 painel`.
+/* Forma do `dados.json` gerado por `python -m src.reporting painel`.
  *
  * Os tipos são escritos à mão de propósito. `resolveJsonModule` já inferiria a
  * forma exata do arquivo — inclusive as chaves "1".."12" dos multiplicadores como

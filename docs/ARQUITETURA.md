@@ -44,7 +44,7 @@ flowchart TD
         guard["guardrail: verificador de<br/>proveniência numérica — é um NÓ"]
     end
 
-    subgraph CH4["Comunicação — src/ch4"]
+    subgraph CH4["Comunicação — src/reporting"]
         facts["livro de fatos: cada marcador declara<br/>arquivo e campo de origem — ou o build quebra"]
         entrega["relatório · slide · 3 telas web · PBIP<br/>com linha de proveniência gerada"]
     end
@@ -85,11 +85,11 @@ docstring de `src/cli.py` registra que isso foi descoberto clonando o repositór
 | 6 | `mall report painel` | CSVs + JSONs | `web/src/painel/dados.json` **e** `web/src/operacao/dados.json` |
 
 O passo 6 emite os dados das **duas** telas React num comando só
-(`src/ch4/painel.py:1-21`, despachado em `src/ch4/__main__.py:127-130`). A alternativa —
+(`src/reporting/painel.py:1-21`, despachado em `src/reporting/__main__.py:127-130`). A alternativa —
 um comando por tela — foi descartada porque seria um segundo jeito de uma delas ficar
 velha sem ninguém perceber. Ele **não** está dentro de `mall all`: `all` é
 `pipeline verify analysis eda report` (`ETAPAS_DE_ALL`, `src/cli.py`) e `report` chama
-`src.ch4 build` (`cmd_report`, `src/cli.py`). Os dois `dados.json` são versionados, então um clone limpo abre as telas
+`src.reporting build` (`cmd_report`, `src/cli.py`). Os dois `dados.json` são versionados, então um clone limpo abre as telas
 sem rodar nada — o custo é que regerá-los é um passo manual, e é a razão de a comunicação emitir os
 dois de uma vez.
 
@@ -127,10 +127,10 @@ Três propriedades do contrato importam mais que o resto:
    estimador (issue #8, `CONTRATO-ISSUES.md:401`) — registrados, decididos, e só então
    corrigidos.
 
-2. **Consumidor confere produtor, mas não o substitui.** `src/ch4/facts.py:967-1036`
+2. **Consumidor confere produtor, mas não o substitui.** `src/reporting/facts.py:967-1036`
    recomputa as 10 correlações por loja, as 6 correlações agregadas estimador a estimador, e
    o cenário de março a partir da elasticidade publicada; divergência acima da tolerância
-   **falha o build** (`src/ch4/__main__.py:103-108`). Quando bate, o valor da análise vale —
+   **falha o build** (`src/reporting/__main__.py:103-108`). Quando bate, o valor da análise vale —
    `facts.py:6-8` diz isso explicitamente. Do outro lado, `src/eda/verify_contract_facts.py`
    re-deriva os 36 fatos do contrato do zero. São verificações cruzadas, não cópias.
 
@@ -207,7 +207,7 @@ aceitável; cair de volta **caladinho** não é*.
 2. a análise propaga o rótulo para `fonte_dos_dados` em cada `reports/*.json`
    (`src/analysis/run_all.py:83,92,106,118,124,129`), resolvendo-o em `src/analysis/proveniencia.py:95-199`.
 3. a comunicação e o model card imprimem a linha de proveniência no cabeçalho — gerada, nunca
-   digitada (`src/ch4/sources.py:149-231`, e `docs/CH2-ANALISE.md:3-5` é o resultado disso).
+   digitada (`src/reporting/sources.py:149-231`, e `docs/CH2-ANALISE.md:3-5` é o resultado disso).
 4. o agente carrega a procedência em **toda** saída de ferramenta
    (`src/agent/tools.py:121-139`) e avisa quando está sobre fixture
    (`src/agent/loader.py:60-78`).
@@ -245,7 +245,7 @@ anterior escrevia o painel da base real num arquivo gitignored e deixava o `dado
 versionado com o **substituto** — a tela publicada mostrava o número errado, e havia dois
 testes chamando isso de proteção. O dono do projeto foi explícito mais de uma vez: o dado é
 público. Hoje há **um** destino, e ele publica a base que estiver montada
-(`src/ch4/painel.py:56-71`, `painel.py:256-263`); os dois testes foram reescritos, com o
+(`src/reporting/painel.py:56-71`, `painel.py:256-263`); os dois testes foram reescritos, com o
 motivo no docstring, para travar o comportamento correto em vez da premissa inventada. O
 que sobreviveu daquele desenho é a parte que continua certa — a tela **anuncia** de qual
 base os números saíram, em faixa no topo —, e `destino_para()` sobrevive como função porque
@@ -674,7 +674,7 @@ O mundo do agente é uma ontologia declarada, não uma inferência sobre o CSV:
 Essa é a peça que faz a recusa ser explicável em vez de dogmática: a operação ilegal está
 declarada na ontologia, então a explicação vem do modelo semântico e não de o LLM ter
 lembrado do prompt. E a comunicação lê essas três constantes **direto do código-fonte por AST**
-(`src/ch4/semantica.py:1-21`), sem importar `tools.py` — que puxaria pandas e quebraria a
+(`src/reporting/semantica.py:1-21`), sem importar `tools.py` — que puxaria pandas e quebraria a
 regra de a comunicação ser stdlib pura. Se `_SEM_SOMA` mudar, ou o relatório acompanha ou o build
 quebra com uma frase que diz o que fazer (`semantica.py:82-106`).
 
@@ -721,7 +721,7 @@ ao do primeiro, e entregá-lo seria vender distância como conteúdo. O gate
 que ele existe para fazer. `src/agent/offline.py` entrou junto: sem ele o caminho sem chave
 continuaria escrevendo "Para Janeiro, a projeção é…", reintroduzindo o defeito na única
 superfície que roda sem LLM. E na comunicação, `gerar_projecao` virou `gerar_ajuste_no_periodo`
-(`src/ch4/dashboard.py:82`) — o arquivo e as 5 colunas **não** mudaram, porque
+(`src/reporting/dashboard.py:82`) — o arquivo e as 5 colunas **não** mudaram, porque
 `projecao.tmdl` fixa os nomes e renomear quebraria um relatório que ninguém pode reabrir
 agora.
 
@@ -1212,18 +1212,18 @@ projeto não exercita seria promessa sem verificação.
 
 ---
 
-## 6. Camada de entrega (`src/ch4/`)
+## 6. Camada de entrega (`src/reporting/`)
 
 ### 6.1 O livro de fatos e o render sem escapatória
 
-`src/ch4/render.py:1-10` define a regra: um entregável é um template com marcadores
+`src/reporting/render.py:1-10` define a regra: um entregável é um template com marcadores
 `{{token}}`, e **não existe "deixe em branco" nem valor padrão**. Token desconhecido é erro —
 alguém inventou um número e lhe deu nome. Token cuja fonte não existe é erro **nomeando a
 camada que deve o arquivo** (`sources.py:42-53`), porque enquanto as camadas rodam em paralelo um
 arquivo faltando é o estado normal, não um bug. Assim, um relatório renderizado é, por
 construção, um relatório em que todo número veio de um arquivo.
 
-Executando `python -m src.ch4 fatos` neste worktree: **78 fatos resolvidos, 0 pendentes**.
+Executando `python -m src.reporting fatos` neste worktree: **78 fatos resolvidos, 0 pendentes**.
 Cada fato carrega `valor`, `texto`, `fonte` e, quando aplicável, `estimador`
 (`facts.py:78-84`), e o marcador `<!--PROVENIENCIA-->` no template é substituído pela tabela
 de auditoria completa (`render.py:102-125`).
@@ -1234,20 +1234,20 @@ métricas devolve uma tabela markdown; postos crus, o pandoc **fechava a `<table
 linha e metade dos fatos virava texto cru — corrompendo justamente a tabela que existe para
 provar que todo número tem fonte, sem nenhum gate ver.
 
-`src/ch4/__main__.py:20-28` lista os quatro alvos: `reports/RELATORIO.md`,
+`src/reporting/__main__.py:20-28` lista os quatro alvos: `reports/RELATORIO.md`,
 `slides/slide.html`, `powerbi/BUILD.md` e `dashboard/index.html`. O guia do Power BI é
 renderizado pelo mesmo motivo que a prosa: *um guia com número digitado à mão envelhece
 calado no dia em que a fundação regerar os CSVs*.
 
 ### 6.2 Gráficos e exportação
 
-`src/ch4/charts.py:1-11` gera SVG inline a partir dos CSVs, pelo mesmo motivo da prosa
+`src/reporting/charts.py:1-11` gera SVG inline a partir dos CSVs, pelo mesmo motivo da prosa
 templatizada: uma coordenada digitada à mão é um número sem fonte. A paleta é declarada e
 validada (worst CVD ΔE 24,7 em protanopia, visão normal 33,6) e a identidade **nunca é só
 cor** — os dois gráficos são rotulados diretamente além de legendados, porque o slide é
 impresso.
 
-`src/ch4/exportar.py:1-10` produz PDF e PNG via pandoc e um navegador headless. Ambas as
+`src/reporting/exportar.py:1-10` produz PDF e PNG via pandoc e um navegador headless. Ambas as
 ferramentas externas são **procuradas, não presumidas**, e a ausência degrada para uma
 mensagem clara nomeando o que instalar: o Markdown e o HTML já são entregáveis válidos por
 conta própria, então uma máquina sem Chrome perde os PDFs, não o trabalho.
@@ -1268,10 +1268,10 @@ código:
 2. **O modelo semântico é escrito à mão em TMDL e fica assim** — ele existe para ser lido e
    diffado. O relatório, ao contrário, são dezenas de JSONs pequenos que precisam concordar
    entre si sobre nomes de página, de visual e referências de campo, então ele é **emitido de
-   um lugar só** (`src/ch4/pbip_report.py:5-8`): renomear uma medida quebra o build aqui, em
+   um lugar só** (`src/reporting/pbip_report.py:5-8`): renomear uma medida quebra o build aqui, em
    vez de apagar um visual em silêncio no Power BI.
-3. **Texto permite gate.** `src/ch4/pbip_schema.py:1-21` valida cada arquivo de metadado
-   contra os schemas **da Microsoft**, vendorizados em `src/ch4/pbir_schemas/`. Os schemas são
+3. **Texto permite gate.** `src/reporting/pbip_schema.py:1-21` valida cada arquivo de metadado
+   contra os schemas **da Microsoft**, vendorizados em `src/reporting/pbir_schemas/`. Os schemas são
    vendorizados e não baixados por duas razões: a CI é offline por construção, e um gate cujo
    veredito pode mudar sem um commit não é um gate. A cobertura é por construção, não por
    lista: todo arquivo é descoberto em disco e um `$schema` sem cópia vendorizada é **falha**,
@@ -1349,7 +1349,7 @@ onde a loja de alto ticket é outra. Sobre o sintético o texto contradizia a ta
 dele, na mesma tela. Hoje diz "o ponto no alto tem a menor bolha" e deixa a identificação para
 o rótulo que o Power BI desenha do dado.
 
-`src/ch4/dashboard.py:1-16` complementa gerando os CSVs de apoio que o DAX **não** deve
+`src/reporting/dashboard.py:1-16` complementa gerando os CSVs de apoio que o DAX **não** deve
 reimplementar — as correlações sob três estimadores. Uma segunda
 implementação é uma segunda chance de discordar do relatório. Ele também imprime o valor
 esperado de cada número de cada página, para quem monta o arquivo no Desktop conferir.
@@ -1418,7 +1418,7 @@ isso cada cartão traz o valor do shopping ao lado, e a série mensal ganha a li
 shopping inteiro. Sem ela, "a loja subiu" não distingue a loja de dezembro.
 
 **Nenhum número é digitado em componente nas duas telas**: tudo vem dos dois `dados.json`
-gerados por `python -m src.ch4 painel`. Até o "7 perguntas" do subtítulo é `SECOES.length`, e a
+gerados por `python -m src.reporting painel`. Até o "7 perguntas" do subtítulo é `SECOES.length`, e a
 base do gráfico sazonal é a média geométrica dos 12 multiplicadores calculada do arquivo, não
 o literal 1. Zero dependência nova: os gráficos são SVG escrito à mão.
 
@@ -1615,7 +1615,7 @@ de fio aos literais pré-migração; `tests/test_agent_guardrail.py` (225) cobre
 `tests/test_provenance_interop.py` (144) existe especificamente porque um nome de chave errado
 apagou a origem de todos os reports sem nada quebrar; `tests/analysis/test_shapley.py` (484) e
 `tests/analysis/test_diagnosticos.py` (527) guardam as duas seções novas da análise; e
-`tests/test_pbip_schema.py` (295) e `tests/test_ch4_semantica.py` (223) guardam os dois gates
+`tests/test_pbip_schema.py` (295) e `tests/test_reporting_semantica.py` (223) guardam os dois gates
 da comunicação.
 
 ### 7.4 CI: a catraca
