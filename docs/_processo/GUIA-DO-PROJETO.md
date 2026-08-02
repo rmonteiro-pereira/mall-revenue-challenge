@@ -82,6 +82,31 @@ Consertado; os números publicados ainda são de antes (tarefa #21).
 
 Em ordem de retorno. Os quatro primeiros valem mais que todo o resto somado.
 
+### 2.0 A fronteira que não tinha vigia — e o que ela deixou passar
+
+Leia isto antes da lista, porque é o padrão que explica quase todos os itens dela.
+
+O projeto tem quatro consumidores da ontologia. Três — pipeline, análise, agente — têm
+teste de proveniência. O quarto, a **comunicação**, não tinha. Numa única madrugada
+apareceram por ali, em telas diferentes:
+
+- o cartão **"Visitantes do ano (mil)"** do Power BI, ligado à soma que `policy.py`
+  **recusa responder**;
+- a coluna **Segmento**, de um atributo que o agente diz ao usuário que não existe;
+- o KPI **"visitantes"** do dashboard HTML, acima da dobra, com a mesma soma proibida.
+
+Três achados, mesma fronteira, nenhum deles no código que tinha guarda. Hoje há três
+testes lá (`test_pbip_semantica.py` e o guarda de rótulo em `test_ch4_painel.py`), e a
+lição operacional é a que vale para o próximo pedaço de código: **a camada sem teste é
+onde a próxima contradição vai entrar**, e ela entra parecendo razoável.
+
+Um caso à parte, e o mais sério da entrega: `tools.py` digitava `+3.43%` numa ressalva, e
+`guardrail.coletar_permitidos` recolhe numerais de dentro das strings do payload para a
+lista de permitidos. **O número que alguém digita numa ressalva autoriza a si mesmo.** O
+mecanismo está certo — o agente precisa poder repetir uma ressalva —, mas ele transforma
+qualquer literal em algarismo com procedência. Se você for escrever ressalva com número,
+derive o número do dado. Há teste que cobra isso.
+
 ### 2.1 A massa de testes está no lugar errado
 
 Dos 630 testes, **447 (71%) são do agente**. A fundação — que todas as outras camadas

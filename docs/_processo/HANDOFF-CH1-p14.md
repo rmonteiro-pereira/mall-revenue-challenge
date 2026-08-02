@@ -154,6 +154,42 @@ que sustenta a coluna "antes" acima.
 
 ---
 
+## 3.1 A remoção de tudo que foi inventado
+
+Depois de descobrir que eu tinha inventado `config/store_areas.json`, o Rodrigo mandou
+remover **tudo** que não sai das seis colunas originais. Uma auditoria adversarial varreu
+o repositório antes de qualquer apagão, e achou mais do que o óbvio.
+
+**O que saiu:** a área por loja (40 a 400 m²) e o segmento das 10 lojas, mais a cadeia
+inteira — as três cifras em R$ absoluto, as quatro medidas DAX, as colunas do modelo, a
+expressão `premissa_area`, a coluna Segmento da página 2, os blocos de premissa nos três
+templates. **Nenhum teste dependia da invenção**, o que confirma o diagnóstico: o
+esqueleto analítico nunca precisou dela.
+
+**O que a entrega perde:** a resposta literal ao enunciado em reais. Passa a ser *"a base
+não permite, aqui está o que ela permite, e a GLA encabeça a lista do que pediríamos"*. O
+cenário de março, que é a recomendação central, já era em R$/m² e não se moveu.
+
+**Três invenções independentes que a auditoria achou, e uma é grave:**
+
+1. **Um número que autorizava a si mesmo.** `tools.py` digitava `+3.43%` numa ressalva
+   entregue ao usuário — e `guardrail.coletar_permitidos` recolhe numerais de dentro das
+   strings do payload para a lista de permitidos. O literal que eu escrevi virava
+   algarismo com procedência. **A camada anti-alucinação era contornada por dentro**, e
+   na fixture ele mentia (o degrau real ali é 3,38%). Hoje sai de `repo.fato`.
+2. **Cinco lugares afirmavam que a base é sintética** sem nunca consultar a procedência —
+   inclusive na recusa que o agente entrega ao usuário — enquanto `_fonte.json` diz
+   `empregador`. Todos passaram a descrever o *desenho* da amostra, não a origem.
+3. **Três frases no notebook**: a "faixa típica de mercado" sem fonte, o limiar de
+   renegociação em 10% que eu inventei, e a atribuição de ramo às lojas no mesmo notebook
+   que declara não haver segmento.
+
+**E o padrão que vale mais que os itens:** as três ocorrências do rótulo enganoso — o
+cartão "Visitantes do ano", a coluna Segmento e o KPI de fluxo no dashboard HTML —
+entraram todas pela **mesma fronteira**. As camadas com teste de proveniência (pipeline,
+análise, agente) estavam limpas. A comunicação era a única sem vigia. Hoje tem três
+guardas lá.
+
 ## 4. O que está aberto — e de quem é
 
 ### 4.1 Decisões suas
