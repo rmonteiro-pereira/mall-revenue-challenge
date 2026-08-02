@@ -901,17 +901,24 @@ def main(argv: list[str] | None = None) -> int:
     # perdoa pressa. Juntar corridas só é honesto se o protocolo for o mesmo, então
     # isso é conferido campo a campo e a divergência aborta.
     alvos = list(args.modelos)
+    # `None` = "meça tudo o que foi pedido"; só o caminho de `--continuar` restringe.
+    pendentes: set[tuple[str, str]] | None = None
     if args.continuar and destino.exists():
         anterior = json.loads(destino.read_text(encoding="utf-8"))
         # max_tokens entra aqui porque o teto de saída é o que separa "a gramática
         # falhou" de "o orçamento acabou": juntar uma corrida de 1500 com uma de
         # 4000 produziria uma coluna de schema validity que não compara nada.
-        # `dados_medidos` no lugar do antigo `dados`: aquele era constante
-        # ("fixture") em toda corrida, então a comparação passava sempre e este
-        # guarda deixava juntar, no mesmo arquivo, uma bateria sobre a base real com
-        # outra sobre a sintética sem dizer nada. Um campo constante numa lista de
-        # comparáveis não protege: ele só finge que protege.
-        comparaveis = ("num_ctx", "repeticoes", "modos", "casos", "dados_medidos",
+        # A base NÃO entra aqui, e isso é deliberado depois de eu ter errado nas duas
+        # direções. O campo antigo `dados` era constante ("fixture") em toda corrida,
+        # então comparar não protegia nada. Trocá-lo por `dados_medidos` protegeu
+        # demais: passou a RECUSAR acrescentar uma corrida sintética a um arquivo que
+        # já tinha a real — que é exatamente o arquivo de duas bases que a entrega
+        # pede. Base é uma DIMENSÃO do resultado, gravada por corrida em `base`, e não
+        # um parâmetro do protocolo. O que tem de bater é o que tornaria as células
+        # incomparáveis entre si: contexto, repetições, semente, casos, modos e o teto
+        # de saída — este último porque separa "a gramática falhou" de "o orçamento
+        # acabou", e juntar 1500 com 4000 daria uma coluna que não compara nada.
+        comparaveis = ("num_ctx", "repeticoes", "modos", "casos",
                        "temperatura", "max_tokens", "seed")
         divergencias = [c for c in comparaveis
                         if anterior["protocolo"].get(c) != relatorio["protocolo"][c]]
@@ -920,6 +927,12 @@ def main(argv: list[str] | None = None) -> int:
                 f"--continuar recusado: {destino} foi medido com outro protocolo "
                 f"({', '.join(divergencias)}). Juntar as duas corridas produziria "
                 f"uma tabela que compara coisas diferentes.")
+        # `dados_medidos` descreve o ARQUIVO, não a invocação: acumula. Sobrescrever
+        # com o desta corrida faria um arquivo com as duas bases dizer que só mediu a
+        # última — e o documento imprime esse campo.
+        relatorio["protocolo"]["dados_medidos"] = sorted(
+            set(anterior["protocolo"].get("dados_medidos") or [])
+            | set(relatorio["protocolo"]["dados_medidos"]))
         relatorio["modelos"] = list(anterior["modelos"])
         relatorio["corridas_anteriores"] = (
             anterior.get("corridas_anteriores", []) + [anterior["gerado_em"]])
@@ -938,23 +951,50 @@ def main(argv: list[str] | None = None) -> int:
             return (not m.get("erro") and not m.get("em_andamento")
                     and bool(m.get("modos")))
 
-        ja_medidos = {m["modelo"] for m in anterior["modelos"] if _tem_resultado(m)}
-        com_erro = {m["modelo"] for m in anterior["modelos"] if not _tem_resultado(m)}
+        # A chave é (modelo, BASE), não o modelo sozinho. O arquivo sempre guardou uma
+        # corrida por modelo x base, mas esta retomada olhava só o nome — então
+        # `--dados sintetico --continuar` sobre um arquivo que já tinha a base real
+        # respondia "já medidos, pulando" e saía sem medir nada. A comparação
+        # real-vs-sintético era impossível de montar por acumulação, que é justamente
+        # como ela foi pedida.
+        #
+        # Pior que o pulo: a remoção antes de remedir também ignorava a base. Retomar
+        # um modelo no sintético teria APAGADO a corrida real dele do arquivo — perda
+        # silenciosa de uma bateria de horas.
+        bases_pedidas = [rotulo for rotulo, _, _ in bases]
+
+        def _chave(m: dict) -> tuple[str, str]:
+            return (m["modelo"], m.get("base") or "real")
+
+        feitos = {_chave(m) for m in anterior["modelos"] if _tem_resultado(m)}
+        falhos = {_chave(m) for m in anterior["modelos"] if not _tem_resultado(m)}
+        pendentes = {(mo, b) for mo in alvos for b in bases_pedidas
+                     if (mo, b) not in feitos}
+
         if args.refazer:
+            # `--refazer` quer dizer TODOS os pares pedidos, inclusive os já medidos —
+            # senão a flag não faz nada, que foi o que aconteceu na primeira versão
+            # desta correção.
+            pendentes = {(mo, b) for mo in alvos for b in bases_pedidas}
             relatorio["modelos"] = [m for m in relatorio["modelos"]
-                                    if m["modelo"] not in set(alvos)]
+                                    if _chave(m) not in pendentes]
         else:
-            pulados = [m for m in alvos if m in ja_medidos]
-            retomados = [m for m in alvos if m in com_erro]
-            alvos = [m for m in alvos if m not in ja_medidos]
-            # A entrada de erro sai da lista antes de remedir, senão o modelo apareceria
-            # duas vezes no JSON — uma com a falha antiga, outra com o resultado novo.
+            pulados = sorted({f"{mo}@{b}" for mo in alvos for b in bases_pedidas
+                              if (mo, b) in feitos})
+            retomados = sorted({f"{mo}@{b}" for mo, b in pendentes
+                                if (mo, b) in falhos})
+            # A entrada sem resultado sai da lista antes de remedir, senão o par
+            # apareceria duas vezes no JSON — uma com a falha antiga, outra com o
+            # resultado novo. Só o PAR sai; as outras bases do mesmo modelo ficam.
             if retomados:
+                a_remover = {(mo, b) for mo, b in pendentes if (mo, b) in falhos}
                 relatorio["modelos"] = [m for m in relatorio["modelos"]
-                                        if m["modelo"] not in set(retomados)]
+                                        if _chave(m) not in a_remover]
                 print(f"retomando o que não tem resultado: {retomados}")
             if pulados:
                 print(f"já medidos, pulando: {pulados}  (use --refazer para remedir)")
+            com_pendencia = {mo for mo, _ in pendentes}
+            alvos = [mo for mo in alvos if mo in com_pendencia]
         if not alvos:
             print("nada novo a medir")
 
@@ -971,6 +1011,11 @@ def main(argv: list[str] | None = None) -> int:
     # carga de cada modelo uma vez por base, sem ganhar nada.
     for modelo in alvos:
         for rotulo_base, repo_base, fonte_base in bases:
+            # O par, e não o modelo. Sem isto, um modelo pendente só no sintético
+            # remediria também o real — horas de GPU para reescrever o que já estava
+            # medido, e com semente idêntica, então nem variância nova sairia.
+            if pendentes is not None and (modelo, rotulo_base) not in pendentes:
+                continue
             indice = len(relatorio["modelos"])
             relatorio["modelos"].append(
                 {"modelo": modelo, "base": rotulo_base, "em_andamento": True})
