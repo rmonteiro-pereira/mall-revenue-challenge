@@ -18,7 +18,7 @@ ollama serve                        # se ainda não estiver no ar
 ollama pull qwen3.5:9b              # o padrão do código; ver BENCHMARK-ROSTER.md
 python -m src.agent.cli             # conversa
 python -m src.agent.cli --roteiro   # as 5 perguntas ensaiadas
-make demo                           # a demo visual com painel de traço, em :8000
+uv run --no-sync mall demo          # a demo visual com painel de traço, em :8000
 ```
 
 O agente detecta o Ollama sozinho. Nenhuma variável de ambiente é necessária.

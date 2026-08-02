@@ -64,7 +64,7 @@ deixa de ser um visual em branco e passa a ser erro de build.
 Não edite `powerbi/**.json` à mão: o conserto é no gerador, e há teste que reprova a divergência
 entre o que está commitado e o que o gerador emite hoje.
 
-### O gate que faltava — `make pbip`
+### O gate que faltava — `mall pbip`
 
 A conferência acima é contra o **nosso** invariante, e não lê o schema da Microsoft. Foi por essa
 fresta que `report.json` foi commitado sem `layoutOptimization` e sem
@@ -74,7 +74,7 @@ Desktop recusa abrir o projeto**. A entrega do dashboard não existia, e nenhuma
 vermelha por causa disso.
 
 ```
-make pbip     # valida os 27 arquivos de metadata contra o schema declarado por cada um
+mall pbip     # valida os 27 arquivos de metadata contra o schema declarado por cada um
 ```
 
 Os schemas ficam vendorizados em `src/ch4/pbir_schemas/`, sob o caminho da própria URL — o gate não

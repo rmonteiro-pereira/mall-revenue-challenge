@@ -163,7 +163,7 @@ def _executores_padrao() -> dict:
 
 def executar_tudo(etapas: tuple[str, ...] = ETAPAS_DE_ALL,
                   executores: dict | None = None) -> int:
-    """`make all` como composição explícita: roda as etapas na ordem declarada.
+    """A cadeia da entrega como composição explícita, na ordem declarada.
 
     Para no primeiro código diferente de zero — uma etapa quebrada não pode
     deixar a seguinte renderizar entregável em cima de artefato velho.

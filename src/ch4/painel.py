@@ -846,7 +846,7 @@ def main() -> int:
         operacao = construir_operacao()
     except FonteAusente as e:
         print(f"painel: {e}")
-        print("Rode `make all` antes: o painel lê artefatos, não recalcula nada.")
+        print("Rode `mall all` antes: o painel lê artefatos, não recalcula nada.")
         return 1
     except SemanticaAusente as e:
         print(f"painel: {e}")

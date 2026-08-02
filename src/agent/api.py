@@ -109,7 +109,7 @@ def _traduzir(exc: Exception) -> ErroAmigavel:
             "dados_ausentes",
             "Os dados da análise não estão presentes",
             f"{exc}",
-            "Rode `make all` para gerar `data/processed/` e `reports/`. Ou marque "
+            "Rode `mall all` para gerar `data/processed/` e `reports/`. Ou marque "
             "**Forçar fixtures** para usar os dados de exemplo que acompanham o agente.",
             status=503,
         )
@@ -326,7 +326,7 @@ else:
                 "O front-end ainda não foi construído",
                 f"Não encontrei {DIST.relative_to(ROOT)}. A API está no ar, mas não há "
                 "tela para servir.",
-                "Rode `make demo`, que instala as dependências, constrói o SPA e sobe "
+                "Rode `mall demo`, que instala as dependências, constrói o SPA e sobe "
                 "este servidor num comando só.",
             ).payload()},
         )
@@ -337,7 +337,7 @@ def main() -> int:
 
     if not DIST.is_dir():
         print(f"aviso: {DIST} não existe — a API sobe, mas sem tela.")
-        print("       use `make demo` para construir o SPA antes de subir.")
+        print("       use `mall demo` para construir o SPA antes de subir.")
     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
     return 0
 

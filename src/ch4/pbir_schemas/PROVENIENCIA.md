@@ -78,7 +78,7 @@ for _ in range(10):
 PY
 ```
 
-Depois, `make pbip` e `pytest tests/test_pbip_schema.py`. Se um `required` novo aparecer, o gate
+Depois, `mall pbip` e `pytest tests/test_pbip_schema.py`. Se um `required` novo aparecer, o gate
 reprova — e o conserto é em `src/ch4/pbip_report.py`, que é quem emite o relatório, **nunca**
 editando `powerbi/**.json` à mão: `test_gerador_reemite_exatamente_o_que_esta_commitado` existe para
 tornar o conserto à mão insustentável por mais de um commit.

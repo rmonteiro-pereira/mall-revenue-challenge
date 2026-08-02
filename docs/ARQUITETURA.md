@@ -70,32 +70,32 @@ flowchart TD
 
 ### O fluxo, ponta a ponta, em comandos
 
-`make all` (Makefile:34) é literalmente `pipeline verify analysis eda report`, nessa ordem,
-e a ordem é deliberada: `reports/*.json` é gitignored, então num clone limpo ele não existe
-e, sem ele, o agente cai nas fixtures — o comentário no Makefile:30-33 registra que isso foi
-descoberto clonando o repositório do zero.
+`mall all` (`ETAPAS_DE_ALL`, `src/cli.py`) é literalmente `pipeline verify analysis eda report`,
+nessa ordem, e a ordem é deliberada — **e testada** (`tests/test_cli.py`): `reports/*.json` é
+gitignored, então num clone limpo ele não existe e, sem ele, o agente cai nas fixtures — a
+docstring de `src/cli.py` registra que isso foi descoberto clonando o repositório do zero.
 
 | passo | comando | entrada | saída |
 |---|---|---|---|
-| 1 | `python -m src.pipeline --source auto` | `data/raw/` **ou** `data/synthetic/` | `data/processed/*.csv` + `_fonte.json` |
-| 2 | `python -m src.eda.verify_contract_facts` | `data/processed/fato_loja_mes.csv` | placar dos 36 fatos do contrato |
-| 3 | `python -m src.analysis.run_all` | os 3 CSVs | `reports/*.json`, `docs/model_card.md`, `docs/CH2-ANALISE.md` |
-| 4 | `python notebooks/build_eda.py` + `nbconvert --execute` | `data/processed/` | `notebooks/eda.ipynb` executado |
-| 5 | `python -m src.ch4 build` | CSVs + JSONs | `reports/RELATORIO.md`, `slides/slide.html`, `dashboard/index.html`, `powerbi/BUILD.md` |
-| 6 | `python -m src.ch4 painel` | CSVs + JSONs | `web/src/painel/dados.json` **e** `web/src/operacao/dados.json` |
+| 1 | `mall pipeline --source auto` | `data/raw/` **ou** `data/synthetic/` | `data/processed/*.csv` + `_fonte.json` |
+| 2 | `mall verify` | `data/processed/fato_loja_mes.csv` | placar dos 36 fatos do contrato |
+| 3 | `mall analysis` | os 3 CSVs | `reports/*.json`, `docs/model_card.md`, `docs/CH2-ANALISE.md` |
+| 4 | `mall eda` | `data/processed/` | `notebooks/eda.ipynb` executado |
+| 5 | `mall report build` | CSVs + JSONs | `reports/RELATORIO.md`, `slides/slide.html`, `dashboard/index.html`, `powerbi/BUILD.md` |
+| 6 | `mall report painel` | CSVs + JSONs | `web/src/painel/dados.json` **e** `web/src/operacao/dados.json` |
 
 O passo 6 emite os dados das **duas** telas React num comando só
 (`src/ch4/painel.py:1-21`, despachado em `src/ch4/__main__.py:127-130`). A alternativa —
 um comando por tela — foi descartada porque seria um segundo jeito de uma delas ficar
-velha sem ninguém perceber. Ele **não** está dentro de `make all`: `all` é
-`pipeline verify analysis eda report` (Makefile:34) e `report` chama `src.ch4 build`
-(Makefile:67-68). Os dois `dados.json` são versionados, então um clone limpo abre as telas
+velha sem ninguém perceber. Ele **não** está dentro de `mall all`: `all` é
+`pipeline verify analysis eda report` (`ETAPAS_DE_ALL`, `src/cli.py`) e `report` chama
+`src.ch4 build` (`cmd_report`, `src/cli.py`). Os dois `dados.json` são versionados, então um clone limpo abre as telas
 sem rodar nada — o custo é que regerá-los é um passo manual, e é a razão de a comunicação emitir os
 dois de uma vez.
 
-Fora de `make all`, porque exigem GPU e horas: `make bench` (Makefile:111-114), o benchmark
-do roster de LLMs. E fora da CI por construção: `make demo`, que constrói o SPA React e sobe
-o FastAPI (Makefile:91-95).
+Fora de `mall all`, porque exigem GPU e horas: `mall bench` (subcomando de `src/cli.py`), o
+benchmark do roster de LLMs. E fora da CI por construção: `mall demo`, que constrói o SPA
+React e sobe o FastAPI num comando.
 
 O agente não entra nessa cadeia — ele a **lê**. `src/agent/loader.py:23-33` declara os sete
 artefatos que consome (3 CSVs da fundação, 4 JSONs da análise) e `loader.py:100-111` resolve cada
@@ -1628,9 +1628,9 @@ API por construção.
 |---|---|---|
 | `data/raw/` fora do índice | `ci.yml:35` | o `.gitignore` protege, mas nada impedia um `git add -f` |
 | o runner **não tem** `data/raw` | `ci.yml:46` | prova que o caminho sintético é o que está sendo exercitado |
-| notebook commitado sem saídas | `ci.yml:54` | roda **antes** do `make all`, porque a checagem posterior leria o notebook regenerado |
+| notebook commitado sem saídas | `ci.yml:54` | roda **antes** do `mall all`, porque a checagem posterior leria o notebook regenerado |
 | PBIP abre no Desktop | `ci.yml:105` | valida o que está **no índice**, não o que o runner gerou |
-| `make all` | `ci.yml:114` | a entrega inteira reproduz num clone limpo |
+| `mall all` | `ci.yml:114` | a entrega inteira reproduz num clone limpo |
 | `docs/` == render sintético | `ci.yml:117` | `git diff --exit-code` em `model_card.md` e `CH2-ANALISE.md` |
 | procedência propagada | `ci.yml:130` | todo `reports/*.json` com rótulo e origem; relatório e slide declarando |
 | notebook executou sem erro | `ci.yml:170` | zero erros e pelo menos um gráfico |
@@ -1760,8 +1760,8 @@ Esta seção existe porque a alternativa — descobrirem sozinhos — é pior.
   `web/src/*/dados.json` carregam números do empregador. As seções §4.6 e §4.7 são lidas de
   `reports/` e por isso trazem os dígitos reais, declarados como tais; a §4.2 traz os dois
   lados porque o ponteiro dela mudou de base.
-- **`make bench` exige Ollama servindo e GPU**, e está fora de `make all` e da CI de
-  propósito (Makefile:107-114).
+- **`mall bench` exige Ollama servindo e GPU**, e está fora de `mall all` e da CI de
+  propósito (`src/cli.py`).
 - **A exportação para PDF depende de pandoc e de um navegador headless** instalados
   (`exportar.py:20-32`); sem eles, o Markdown e o HTML seguem sendo os entregáveis.
 - **`.env.example` não existe** — conferido: o arquivo continua ausente. A pendência está

@@ -78,7 +78,7 @@ const REDE_CAIU: ErroAmigavel = {
   detalhe:
     'A página carregou, mas a API em /api não respondeu. Normalmente é o processo do ' +
     'FastAPI que parou.',
-  comofazer: 'Suba de novo com `make demo`, que constrói o SPA e sobe o servidor num comando só.',
+  comofazer: 'Suba de novo com `mall demo`, que constrói o SPA e sobe o servidor num comando só.',
 }
 
 /** Toda falha vira ErroAmigavel — a tela nunca recebe exceção crua. */

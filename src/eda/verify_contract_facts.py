@@ -197,7 +197,7 @@ def main() -> int:
         elif origem is not None:
             print("\n  Rodando sobre dado do empregador: registre em docs/_processo/CONTRATO-ISSUES.md.")
 
-    # The exit code is the gate the Makefile promises ("falha visivel se algo
+    # The exit code is the gate `mall verify` promises ("falha visivel se algo
     # divergir"). Until this returned 0 unconditionally - 30 [DIVERGE] and no
     # _fonte.json still exited green, so `make verify` was a printer, not a gate.
     if origem is None:

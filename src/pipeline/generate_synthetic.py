@@ -5,7 +5,7 @@ WHY THIS EXISTS
 `data/raw/base_shopping.csv` is the employer's data. It is gitignored and stays
 that way. Without a substitute, the public repository is a pipeline nobody can
 run - the reader has to take every number on trust. This module produces a file
-with the *same schema and the same qualitative structure*, so `make all` works
+with the *same schema and the same qualitative structure*, so `mall all` works
 end to end on a clean clone and every claim in the README is checkable.
 
 WHAT IS PRESERVED (structure, deliberately)

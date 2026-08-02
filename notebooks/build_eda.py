@@ -2,7 +2,7 @@
 
 The notebook is generated rather than hand-edited so it stays diffable in code
 review - a .ipynb is JSON with embedded outputs and reviews badly. Regenerate
-with `make eda`, which builds and executes it.
+with `mall eda`, which builds and executes it.
 
     uv run --no-sync python notebooks/build_eda.py
 """

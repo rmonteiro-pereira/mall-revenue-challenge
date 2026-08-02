@@ -149,7 +149,7 @@ def detectar_fonte() -> tuple[str, str]:
     """Which base the tidy files were built from — detected, not assumed.
 
     The point is a question the evaluator will actually ask: they read 0,93 in the report, run
-    `make all` on a clean clone, get 0,91, and find no explanation *in the document they are
+    `mall all` on a clean clone, get 0,91, and find no explanation *in the document they are
     reading*. The published artifacts were computed on the employer's base; a public clone has only
     the synthetic substitute, because `data/raw/` is not versioned.
 

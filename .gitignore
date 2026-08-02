@@ -46,7 +46,7 @@ reports/*.json
 # protegido acima. Renderizados sobre a base do empregador eles reproduzem os mesmos valores
 # (projecao.csv traz serie_mensal linha a linha; o SVG do slide codifica os 12 meses nas coordenadas),
 # entao commita-los anularia a protecao. Mesma logica do *-real.pbix.
-# Regenerar com: python -m src.ch4 build && python -m src.ch4 exportar
+# Regenerar com: mall report build && mall report exportar
 powerbi/dados_apoio/*.csv
 reports/RELATORIO.md
 reports/RELATORIO.html

@@ -30,10 +30,10 @@ Requisito único para o caminho principal: [`uv`](https://docs.astral.sh/uv/). E
 
 ```bash
 uv sync --all-extras              # uma vez — e sempre com --all-extras
-make all                          # pipeline + verificação dos fatos + análise + EDA + entregáveis
+uv run --no-sync mall all         # pipeline + verificação dos fatos + análise + EDA + entregáveis
 ```
 
-Sem `make` (PowerShell serve), a **sequência canônica completa**, na ordem em que uma coisa depende
+Por baixo do `mall all`, a **sequência canônica completa**, na ordem em que uma coisa depende
 da anterior:
 
 ```powershell
@@ -51,7 +51,7 @@ cd web ; npm ci --no-audit --no-fund ; npm run build ; cd ..   # 10. as três te
 uv run --no-sync python -m src.agent.api                   # 11. demo do agente em http://127.0.0.1:8000
 ```
 
-**`make all` não é a lista inteira.** Ele é `pipeline verify analysis eda report`, e `report` é só
+**`mall all` não é a lista inteira.** Ele é `pipeline verify analysis eda report`, e `report` é só
 `python -m src.ch4 build`. Os passos **5, 7, 8 e 10** ficam de fora — as tabelas de apoio do Power
 BI, o JSON das telas React, os PDFs e o `web/dist/`. Num clone limpo isso não importa (nada disso é
 versionado a não ser o `dados.json`); **depois de trocar de base, importa muito** — ver §2.3.
@@ -82,7 +82,7 @@ rm -rf .venv && uv sync --all-extras
 ```
 
 **3. `uv run` sem `--no-sync` re-sincroniza antes de executar**, e por isso todo comando deste
-README traz `--no-sync`. O `Makefile` faz o mesmo (`UV := uv run --no-sync`).
+README traz `--no-sync`. Os comandos `mall` também: `uv run --no-sync mall ...`.
 
 | em vez de | use |
 |---|---|
@@ -106,7 +106,7 @@ uv sync --all-extras --dry-run     # "Would make no changes" = está sincronizad
 | não existe | `data/synthetic/` (versionado) | `[fonte] data/raw/ nao encontrado -> usando o SUBSTITUTO SINTETICO` |
 
 Nenhuma flag é necessária. Para **exigir** o dado real e falhar caso não exista — útil antes de
-gerar entregável —, `make pipeline-real` (`--source raw`). Para forçar o sintético mesmo com
+gerar entregável —, `mall pipeline --source raw`. Para forçar o sintético mesmo com
 `data/raw/` presente, `--source synthetic`.
 
 Quem responde "qual base está montada agora" é **`data/processed/_fonte.json`**, escrito por último
@@ -122,7 +122,7 @@ arquivo por arquivo.
 
 ## O que esperar da verificação
 
-Sobre o **dado real**, `make verify` re-deriva **36 de 36** fatos de `docs/CONTRATO.md`. Conferido
+Sobre o **dado real**, `mall verify` re-deriva **36 de 36** fatos de `docs/CONTRATO.md`. Conferido
 nesta árvore: `36/36 fatos reproduzidos`.
 
 Sobre o **sintético**, as checagens estruturais passam e as de valor divergem. **Isso é o
@@ -151,7 +151,7 @@ versionado**. Regenerar é barato; publicar dado do cliente não tem desfazer.
 | `dashboard/index.html` | gerado | `src.ch4 build` | — |
 | `powerbi/BUILD.md`, `powerbi/VALORES-ESPERADOS.md` | gerado | `src.ch4 build` / `src.ch4 dashboard` | — |
 | `powerbi/dados_apoio/*.csv` | gerado | `src.ch4 dashboard` | — |
-| `powerbi/MallRevenue.*/**` (PBIP/TMDL/PBIR) | **versionado** | `src/ch4/pbip_report.py` | `make pbip` valida contra os schemas da Microsoft, **antes** do `make all` |
+| `powerbi/MallRevenue.*/**` (PBIP/TMDL/PBIR) | **versionado** | `src/ch4/pbip_report.py` | `mall pbip` valida contra os schemas da Microsoft, **antes** do `mall all` |
 | `web/src/{painel,operacao}/dados.json` | **versionado** | `src.ch4 painel` | — |
 | `web/dist/` | gerado | `npm run build` | CI reprova se o build não produzir `dist/index.html` |
 | `docs/model_card.md`, `docs/CH2-ANALISE.md` | **versionado** | `src.analysis.run_all` | **`git diff --exit-code` na CI** |
@@ -162,19 +162,19 @@ versionado**. Regenerar é barato; publicar dado do cliente não tem desfazer.
 ### Os dois gates de diff que mordem quando você regenera e commita sem querer
 
 **`docs/model_card.md` e `docs/CH2-ANALISE.md`.** A versão versionada é **sempre** a renderizada
-sobre o sintético — a única que qualquer clone reproduz. A CI roda `make all` num runner sem
+sobre o sintético — a única que qualquer clone reproduz. A CI roda `mall all` num runner sem
 `data/raw/` e depois `git diff --exit-code` nos dois arquivos. Se você rodar `src.analysis.run_all` com
 `data/raw/` presente, o roteamento manda os renders para `entrega/` (gitignored) e **não** toca em
 `docs/` — a condição é "só o que é comprovadamente sintético toca `docs/`", e a dúvida vai para a
 entrega (CONTRATO-ISSUES #23). Mas se você regenerar sobre o sintético e commitar junto de outra
 mudança, o diff aparece e é legítimo — só precisa ser intencional.
 
-**`notebooks/eda.ipynb`.** O gate roda **antes** do `make all`, sobre o que está no índice. Com
-`data/raw/` presente, `make eda` reescreve o notebook rastreado com valores do empregador nas
+**`notebooks/eda.ipynb`.** O gate roda **antes** do `mall all`, sobre o que está no índice. Com
+`data/raw/` presente, `mall eda` reescreve o notebook rastreado com valores do empregador nas
 saídas. Antes de commitar:
 
 ```bash
-make clean-notebook     # limpa outputs E metadata.execution
+uv run --no-sync mall clean-notebook   # limpa outputs E metadata.execution
 ```
 
 ## 2.2 A ordem importa — e como perceber que você publicou número velho
@@ -193,21 +193,21 @@ lido é velho** — a não ser os detectores abaixo, que existem exatamente por 
 | a comunicação e a análise discordam de um número | `python -m src.ch4 conferir` — recomputa e acusa divergência; sai 1 |
 | qual base gerou o que está no disco | `data/processed/_fonte.json` → `rotulo`, e `fonte_dos_dados` em cada `reports/*.json` |
 | o entregável cita a base errada | a linha de procedência no topo do `RELATORIO.md` e no rodapé do slide |
-| o PBIP não abre no Desktop | `make pbip` — 48 arquivos validados contra o schema que cada um declara |
+| o PBIP não abre no Desktop | `mall pbip` — 48 arquivos validados contra o schema que cada um declara |
 
 Duas armadilhas específicas de ordem:
 
 - **`ch4` sobre `reports/` velho publica número velho, e o build continua verde.** O render só exige
   que todo token tenha *fonte*; não exige que a fonte esteja *atualizada*. `python -m src.ch4
   conferir` é o que morde.
-- **`make eda` depende de `make pipeline`** porque a primeira célula lê `data/processed/_fonte.json`.
-  Rodar `make eda` sobre um build velho falha com `KeyError` no meio da execução do notebook,
-  apontando para o leitor em vez de para o build defasado. Por isso o alvo `eda` já depende de
-  `pipeline` no `Makefile`.
+- **`mall eda` depende de `mall pipeline`** porque a primeira célula lê `data/processed/_fonte.json`.
+  Rodar `mall eda` sobre um build velho falha com `KeyError` no meio da execução do notebook,
+  apontando para o leitor em vez de para o build defasado. Por isso `mall eda` roda o pipeline
+  antes, por construção (`src/cli.py`).
 
 Se o agente rodar antes do pipeline, ele **não** falha em silêncio: cai nas fixtures e avisa em voz
 alta que *"os números abaixo NÃO são medições do shopping"*. É o comportamento correto, mas os
-números da demo só são reais depois de `make all`.
+números da demo só são reais depois de `mall all`.
 
 ## 2.3 Trocar de base é uma operação, não um flag
 
@@ -226,7 +226,7 @@ uv run --no-sync python -m src.eda.verify_contract_facts      # 36/36 sobre a re
 # 2. refaz TODOS os artefatos de modelo — o agente e a comunicação leem daqui
 uv run --no-sync python -m src.analysis.run_all
 
-# 3. refaz TODOS os entregáveis. make all NÃO faz os passos 3b, 3c e 3d.
+# 3. refaz TODOS os entregáveis. mall all NÃO faz os passos 3b, 3c e 3d.
 uv run --no-sync python -m src.ch4 dashboard    # 3a: powerbi/dados_apoio/*.csv + VALORES-ESPERADOS.md
 uv run --no-sync python -m src.ch4 build        # 3b: RELATORIO.md, slide.html, dashboard/index.html, BUILD.md
 uv run --no-sync python -m src.ch4 painel       # 3c: web/src/{painel,operacao}/dados.json  (VERSIONADO)
@@ -234,7 +234,7 @@ uv run --no-sync python -m src.ch4 exportar     # 3d: RELATORIO.html/.pdf, slide
 cd web && npm run build && cd ..                # 3e: web/dist/ — as telas só mudam depois disto
 
 # 4. o notebook, se ele fizer parte do que você vai mostrar
-make eda
+uv run --no-sync mall eda
 ```
 
 **O que conferir depois, na ordem:**
@@ -262,7 +262,7 @@ Construir:
 
 ```bash
 cd web && npm ci --no-audit --no-fund && npm run build
-# ou, da raiz:  make web-build
+# ou, da raiz:  uv run --no-sync mall web
 ```
 
 **Use `npm run build`, nunca `vite build` direto.** `npm run build` é `tsc -b && node build.mjs`, e
@@ -288,7 +288,7 @@ A demo do agente (`index.html`) precisa do backend porque a resposta vem de `/ap
 
 ```bash
 uv run --no-sync python -m src.agent.api     # serve web/dist/ E a API, um processo, porta 8000
-make demo                                    # npm ci + npm run build + sobe o servidor
+uv run --no-sync mall demo                   # npm ci + npm run build + sobe o servidor
 ```
 
 Confere que subiu inteiro: `curl http://127.0.0.1:8000/api/saude` deve devolver
@@ -322,7 +322,7 @@ sequência segura:
    um valor 100× maior é sempre a armadilha de cultura; texto com `Ã` é a de encoding.
 
 Alterações vão **no gerador** (`src/ch4/pbip_report.py`), nunca no JSON à mão — há teste que reprova
-a divergência entre o commitado e o que o gerador emite hoje. E `make pbip` valida os 48 arquivos de
+a divergência entre o commitado e o que o gerador emite hoje. E `mall pbip` valida os 48 arquivos de
 metadata contra o schema que cada um declara, sem rede (schemas vendorizados em
 `src/ch4/pbir_schemas/`).
 
@@ -430,14 +430,14 @@ fábrica, mas quem configurou uma chave quis configurá-la.
 ## 2.7 O benchmark do agente (`src/agent/bench.py`)
 
 Transforma "qual modelo usar" numa medição: a mesma suíte de 36 perguntas, N modelos, os mesmos
-`num_ctx` e temperatura, dois (ou três) modos de tool calling. Fora de `make all` e fora da CI de
+`num_ctx` e temperatura, dois (ou três) modos de tool calling. Fora de `mall all` e fora da CI de
 propósito — exige Ollama servindo, GPU, e horas de relógio.
 
 ```bash
 uv run --no-sync python -m src.agent.bench --listar                    # catálogo local, residentes, commit e VRAM
 uv run --no-sync python -m src.agent.bench --modelos qwen3.5:9b
 uv run --no-sync python -m src.agent.bench_tabela                      # escreve as tabelas em docs/BENCHMARK-ROSTER.md
-make bench                                                            # os 4 modelos do roster, em série
+uv run --no-sync mall bench                                           # o roster publicado, em série, e as tabelas do MESMO arquivo
 ```
 
 **As bases têm que estar montadas antes.** `--dados` é `real` por padrão e o runner **exige**
@@ -523,11 +523,11 @@ Cada linha aconteceu nesta árvore. Sintoma → conserto.
 |---|---|---|
 | `ModuleNotFoundError: httpx` e a demo nem inicia | `uv sync --extra analysis` — **não é aditivo**, remove o extra `agent` | `uv sync --all-extras` |
 | `sklearn`/`numpy` com metadados faltando, `ImportError` no que estava instalado | `uv sync` interrompido no meio deixa o venv corrompido | `rm -rf .venv && uv sync --all-extras` |
-| perguntas do agente respondem com **fixture** | `reports/*.json` é gerado e não existe no clone | rode `src.analysis.run_all` (é o passo `analysis` do `make all`) |
+| perguntas do agente respondem com **fixture** | `reports/*.json` é gerado e não existe no clone | rode `src.analysis.run_all` (é o passo `analysis` do `mall all`) |
 | `ImportError: _lazywhere` — toda a regressão da análise morta | `statsmodels 0.14.4` importa um privado que o `scipy 1.18` removeu, e declara `scipy>=1.8` sem teto | `statsmodels==0.14.6`, pinado no `pyproject.toml` |
 | `UnicodeEncodeError: '▸'` — a demo morria na 1ª pergunta | console do Windows abre em cp1252 e o traço usa `▸`, `✓` e acentos | `reconfigure(encoding="utf-8", errors="replace")` na CLI |
 | relatório do Power BI **abre vazio**, sem erro e com as 6 tabelas no painel | `definition/version.json` com `"1.0.0"`; o Desktop testa **igualdade exata** contra `"2.0.0"` para decidir se `definition/` é PBIR — com `1.0.0` classifica como PBIR-Legacy e não acha nada. E a regex do schema da Microsoft aceita **os dois**, então o gate jamais pegaria | `"version": "2.0.0"` no gerador |
-| Desktop **recusa abrir** o projeto inteiro, sem dizer qual visual quebrou | `report.json` commitado sem `layoutOptimization` e sem `themeCollection.baseTheme.reportVersionAtImport`, ambos `required` no schema que o próprio arquivo declara | emitidos pelo gerador; `make pbip` é o gate |
+| Desktop **recusa abrir** o projeto inteiro, sem dizer qual visual quebrou | `report.json` commitado sem `layoutOptimization` e sem `themeCollection.baseTheme.reportVersionAtImport`, ambos `required` no schema que o próprio arquivo declara | emitidos pelo gerador; `mall pbip` é o gate |
 | `Unexpected line type: Empty!` / `Other!` ao abrir o PBIP | **TMDL não tem comentário livre.** `///` é a *descrição* do objeto imediatamente abaixo (linha em branco depois dela orfana a descrição), e `//` só existe **dentro de expressões M** | nenhuma `///` em `relationships.tmdl`; três lints de TMDL no gerador |
 | `A medida 'r' não pode ser criada porque já existe uma coluna com o mesmo nome` | `measure r` + `column r` na mesma tabela, e `verificar_referencias` unia colunas e medidas num só conjunto antes de conferir | renomeada; a interseção coluna∩medida é conferida no gerador |
 | no `RELATORIO.html`, os `R$` somem e o parágrafo vira itálico grudado | o `gfm` do pandoc liga `tex_math_dollars` por padrão: todo par de `R$` no mesmo parágrafo vira `<span class="math inline">` | `--from gfm-tex_math_dollars` em `src/ch4/exportar.py` |
@@ -535,7 +535,7 @@ Cada linha aconteceu nesta árvore. Sintoma → conserto.
 | duplo clique numa tela web dá **tela preta** | o Chrome bloqueia sub-recurso de documento `file://`, e `<script type="module" src="./assets/…">` some | JS e CSS inline no HTML, um passe de Vite por entrada (`npm run build`, nunca `vite build`) |
 | o scatter da página 2 mostra só a moldura e *«Remova os Valores…»* | com `loja` em Detalhes o Power BI recusa X/Y como coluna crua | X, Y e Size saem como `Aggregation` com `Function: 1` (Average); como `dim_loja` tem uma linha por loja, nenhum número muda |
 | `401` na tela e o guardrail bloqueando `['4','5','401']` | chave **inválida** não caía para offline (só chave **ausente** caía), e os dígitos da mensagem de erro viravam órfãos | 401/403 levantam `SemCredencial`; turno terminado em erro não passa pelo guardrail |
-| `make eda` falha com `KeyError` no meio do notebook | a primeira célula lê `data/processed/_fonte.json` de um build defasado | o alvo `eda` depende de `pipeline`; rode o pipeline antes |
+| `mall eda` falha com `KeyError` no meio do notebook | a primeira célula lê `data/processed/_fonte.json` de um build defasado | o alvo `eda` depende de `pipeline`; rode o pipeline antes |
 | cliques automatizados no Desktop "não surtem efeito", sem aviso | o Bitdefender bloqueia script PowerShell com `mouse_event`/`SetCursorPos` | não automatize o Desktop; abra à mão, numa cópia |
 
 ---
@@ -579,13 +579,13 @@ Ollama, em `localhost`. Não é preciso chave, não custa nada e não depende de
 ```bash
 ollama serve && ollama pull qwen3.5:9b               # uma vez
 uv run --no-sync python -m src.agent.cli --roteiro   # as 5 perguntas da demo
-make demo                                            # a demo com painel de traço, em :8000
+uv run --no-sync mall demo                           # a demo com painel de traço, em :8000
 ```
 
 O modelo padrão **não foi escolhido por preferência**: `docs/BENCHMARK-ROSTER.md` mede o roster
 inteiro × 2 modos de tool calling × 36 perguntas, e o `qwen3.5:9b` é o que combina melhor
 sucesso comparável (89%) com latência aceitável nesta máquina. O documento é **gerado** por
-`python -m src.agent.bench_tabela` a partir de `reports/benchmark-roster.json` — a contagem de
+`mall bench --so-tabelas` a partir de `reports/benchmark-roster-v2.json` (a bateria publicada) — a contagem de
 modelos muda quando o roster cresce, então leia o número lá, não aqui. Trocar de modelo é uma
 variável de ambiente: `LLM_MODEL=<outro>`.
 
@@ -636,7 +636,7 @@ práticas:
 | `data/processed/*.csv` | derivado dele — as médias por loja são dado do empregador | só na entrega privada |
 | `powerbi/*-real.pbix` | **o `.pbix` embute uma cópia das linhas** no modo Import | só na entrega privada; **é o sufixo `-real` que o `.gitignore` bloqueia** |
 | `reports/RELATORIO.*`, `slides/*`, `dashboard/index.html`, `powerbi/dados_apoio/*.csv` | reproduzem os valores linha a linha | gerados; ficam fora do git |
-| `notebooks/eda.ipynb` **executado** | as saídas mostram números por loja | `make clean-notebook` antes de publicar — e há gate na CI |
+| `notebooks/eda.ipynb` **executado** | as saídas mostram números por loja | `mall clean-notebook` antes de publicar — e há gate na CI |
 | `web/src/*/dados.json` | **é versionado**, e sobre a base real carrega os números | decisão consciente a cada `src.ch4 painel` |
 
 A versão pública roda sobre `data/synthetic/`, gerado por `src/pipeline/generate_synthetic.py`.

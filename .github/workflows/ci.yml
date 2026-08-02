@@ -8,7 +8,7 @@ name: CI
 # aquela checagem no que ela precisava ser.
 #
 # Sem docker e sem chave de API por construção: o agente da CH-3 tem caminho
-# offline, e `make all` não chama serviço externo nenhum.
+# offline, e `mall all` não chama serviço externo nenhum.
 
 on:
   push:
@@ -53,13 +53,13 @@ jobs:
 
       # O notebook COMMITADO carrega as saídas de propósito. O gate que proibia isso saiu
       # daqui: ele existia para impedir que valores da base do empregador chegassem ao
-      # repositório pelas saídas do `make eda`, e a base deixou de ser confidencial. Com o
+      # repositório pelas saídas do `mall eda`, e a base deixou de ser confidencial. Com o
       # notebook vazio, quem abre o repo lê o código da análise sem ver um número nem um
       # gráfico — o `eda.ipynb` é entregável, não script.
       #
       # O que continua valendo: `data/raw/` segue fora do índice (gate acima), e o passo
-      # "O notebook executou sem erro", depois do `make all`, continua provando que ele roda
-      # num clone limpo. `make clean-notebook` segue disponível para quem quiser a versão
+      # "O notebook executou sem erro", depois do `mall all`, continua provando que ele roda
+      # num clone limpo. `mall clean-notebook` segue disponível para quem quiser a versão
       # limpa.
 
       - uses: astral-sh/setup-uv@v5
@@ -71,25 +71,25 @@ jobs:
 
       - name: O PBIP commitado abre no Power BI Desktop
         run: |
-          # Roda ANTES do `make all` e valida o que está no índice, não o que o runner
+          # Roda ANTES do `mall all` e valida o que está no índice, não o que o runner
           # acabou de gerar. `report.json` já foi commitado sem duas propriedades que o
           # schema declarado nele mesmo exige, e o Desktop recusava abrir o projeto: a
           # entrega do dashboard não existia, e nenhum job ficava vermelho por isso.
           # Os schemas são vendorizados em src/ch4/pbir_schemas/ — este passo não usa rede.
-          uv run --no-sync python -m src.ch4.pbip_schema
+          uv run --no-sync mall pbip
 
-      - name: make all
-        run: make all
+      - name: mall all
+        run: uv run --no-sync mall all
 
       - name: O CI é o dono de docs/model_card.md e docs/CH2-ANALISE.md
         run: |
           # CONTRATO-ISSUES #21: a versão versionada é SEMPRE a sintética — a
-          # única que qualquer clone reproduz. O `make all` acima acabou de
+          # única que qualquer clone reproduz. O `mall all` acima acabou de
           # renderizar os dois no clone limpo; se o que está commitado divergir
           # do que este runner renderiza, o arquivo ficou obsoleto (ou alguém
           # commitou um render sobre o dado do empregador) e este gate morde.
           if ! git diff --exit-code -- docs/model_card.md docs/CH2-ANALISE.md; then
-            echo "::error::docs/model_card.md ou docs/CH2-ANALISE.md commitado diverge do render sintético do clone limpo. Rode 'python -m src.pipeline --source synthetic && python -m src.analysis.run_all' e commite o resultado."
+            echo "::error::docs/model_card.md ou docs/CH2-ANALISE.md commitado diverge do render sintético do clone limpo. Rode 'uv run --no-sync mall pipeline --source synthetic && uv run --no-sync mall analysis' e commite o resultado."
             exit 1
           fi
           echo "ok  docs/ == render sintético do clone limpo"
@@ -149,7 +149,7 @@ jobs:
           if erros:
               sys.exit(f"notebook com {len(erros)} erro(s): {erros[0].get('ename')}")
           if graficos == 0:
-              sys.exit("notebook executou sem produzir gráfico - make eda rodou?")
+              sys.exit("notebook executou sem produzir gráfico - mall eda rodou?")
           PY
 
       - name: Suíte de testes
