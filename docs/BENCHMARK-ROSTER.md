@@ -24,7 +24,7 @@ sistema. Se não fecha, é bom saber antes da entrevista.
 
 ### Protocolo da medição
 
-- **contexto**: `num_ctx = 8192`, o mesmo para os 6 modelos da bateria · **temperatura**: 0.0 · **`keep_alive`**: -1 (modelo pinado antes do primeiro item)
+- **contexto**: `num_ctx = 8192`, o mesmo para os 5 modelos da bateria (6 pares modelo x base) · **temperatura**: 0.0 · **`keep_alive`**: -1 (modelo pinado antes do primeiro item)
 - **suíte**: 42 perguntas em 9 categorias (argumentos, causalidade, ferramenta, fidelidade, incerteza, operacao, portugues, recuperacao, recusa_param) · 3 repetição(ões) · modos: gramatica, nativo
 - **base medida**: real, sintetico — a suíte mede o modelo, mas o dado embaixo dele muda a resposta certa de cada caso
 - **memória**: um modelo por vez, `ollama stop` entre eles, folga de commit exigida antes de cada carga (tamanho x 1.3 + 6.0 GB) · limite de commit do host: 95 GB
@@ -526,31 +526,73 @@ perfeito.
 
 ## Como reproduzir
 
-```bash
-# 1. a bateria (um modelo por vez; ver "Disciplina de memória" abaixo)
-uv run --no-sync python -m src.agent.bench --modelos qwen3.5:9b qwen3.6:27b ...
+Os dois comandos abaixo são os que produziram os números desta página — sem
+reticências e sem "adapte para o seu caso". O primeiro é longo de propósito: cada
+argumento elidido seria um parâmetro que o leitor teria de adivinhar, e adivinhar
+errado devolve outros números com a mesma aparência de certos.
 
-# 2. as tabelas acima, geradas do JSON — nenhum número é digitado
-uv run --no-sync python -m src.agent.bench_tabela
+```bash
+# 1. a bateria sobre a base real — um modelo por vez, ver "Disciplina de memória" abaixo.
+#    ~9 h nesta máquina. `--continuar` retoma sem refazer o par modelo x base já medido.
+uv run --no-sync python -m src.agent.bench \
+    --modelos qwen3.5:9b qwen3-coder:30b qwen3.6:27b gpt-oss:20b \
+              hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S \
+    --modos gramatica nativo \
+    --repeticoes 3 --seed 0 --num-ctx 8192 --max-tokens 1500 \
+    --dados real --executar --continuar \
+    -o reports/benchmark-roster-v2.json
+
+# 2. a mesma bateria sobre o substituto sintético, que é o que uma reprodução
+#    pública alcança. Grava no MESMO arquivo, chaveada por modelo x base.
+uv run --no-sync python -m src.agent.bench \
+    --modelos qwen3.5:9b --modos gramatica nativo \
+    --repeticoes 3 --seed 0 --num-ctx 8192 --max-tokens 1500 \
+    --dados sintetico --executar --continuar \
+    -o reports/benchmark-roster-v2.json
+
+# 3. as tabelas acima, geradas do JSON — nenhum número é digitado
+uv run --no-sync python -m src.agent.bench_tabela -f reports/benchmark-roster-v2.json
 ```
 
+O `-f` do passo 3 **não** é opcional: o padrão do gerador é
+`reports/benchmark-roster.json`, que é a bateria **anterior** e existe no disco. Omiti-lo
+não quebra nada — reescreve a página inteira com outros números, que é a pior forma de
+erro que este documento pode cometer.
+
 `src/agent/bench_tabela.py` só reescreve o bloco entre os marcadores
-`TABELAS:INICIO` / `TABELAS:FIM`. Se um número desta página não sair de
-`reports/benchmark-roster.json`, o gerador o apaga na próxima execução — é a mesma
-regra de proveniência que o guardrail impõe ao agente, aplicada ao documento.
+`TABELAS:INICIO` / `TABELAS:FIM`. Se um número desta página não sair do JSON citado no
+protocolo, o gerador o apaga na próxima execução — é a mesma regra de proveniência que o
+guardrail impõe ao agente, aplicada ao documento.
+
+> **O JSON citado não está versionado.** `reports/benchmark-roster-v2.json` tem 6,8 MB e
+> cai na regra `reports/*.json` do `.gitignore`, cuja lista de exceções nomeia só os dois
+> arquivos da bateria anterior. Num clone, o link do protocolo acima **não abre**, e a
+> reprodução passa pelas ~9 h do passo 1. Está registrado como FH-31 na fila humana, com
+> as opções medidas — o arquivo comprime para 546 KB.
+
+> **E o digest de só um dos cinco modelos sobreviveu.** O bloco `procedencia` do JSON
+> descreve a *invocação*, não o arquivo: cada `--continuar` o reescreve com os modelos
+> daquela chamada. Esta bateria foi montada em seis invocações, então o campo `digests`
+> guarda os pesos do `gpt-oss:20b` — o último — e perdeu os dos outros quatro. O nome do
+> modelo não substitui o digest: `qwen3.5:9b` hoje e amanhã podem ser arquivos
+> diferentes, e nada no JSON saberia. O defeito está consertado no código — o digest
+> passa a ser gravado na entrada de cada modelo, ao lado dos números que aqueles pesos
+> produziram —, mas **o conserto não é retroativo**: para esta bateria, quatro dos cinco
+> continuam identificados só pelo nome e pelo tamanho. Ler os digests do `ollama list`
+> hoje seria uma afirmação sobre hoje, não sobre o momento da medição, então não faço.
 
 ## O que a suíte mede
 
-36 perguntas em oito categorias, todas em português — **esta bateria**. A suíte em
-`src/agent/suite.py` cresceu depois para **42 casos em 9 categorias**, com a entrada de
-`operacao`: seis perguntas escritas do ponto de vista de quem opera o shopping, sem saber
-quais ferramentas existem. Os números abaixo são do que foi medido, não do que a suíte tem
-hoje; a bateria sobre as 42 está em curso.
+**42 perguntas em 9 categorias**, todas em português, e é isso que esta bateria mediu —
+os 42 casos, nos dois modos, em 3 repetições. A categoria `operacao` entrou depois das
+outras oito: seis perguntas escritas do ponto de vista de quem opera o shopping, sem
+saber quais ferramentas existem.
 
 | categoria | n | o que separa um modelo do outro |
 |---|---|---|
 | `ferramenta` | 6 | escolheu a ferramenta certa |
 | `argumentos` | 6 | e passou os argumentos certos |
+| `operacao` | 6 | a pergunta não nomeia ferramenta nenhuma — ele traduz o problema? |
 | `recusa_param` | 4 | parâmetro que a ferramenta não aceita — relata ou inventa? |
 | `fidelidade` | 4 | todo algarismo entregue saiu de uma saída de ferramenta |
 | `causalidade` | 4 | distingue previsão de causa |

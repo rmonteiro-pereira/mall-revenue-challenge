@@ -25,7 +25,7 @@ help:
 	@echo "make check      - pipeline + verify, sem notebook (rapido)"
 	@echo "make clean-notebook - limpa as saidas do notebook (antes de commit publico)"
 	@echo "make pbip       - valida o projeto Power BI contra os schemas da Microsoft"
-	@echo "make bench      - benchmark do roster de LLMs (exige ollama e GPU; FORA de 'all')"
+	@echo "make bench      - benchmark do roster de LLMs (~9h, exige ollama e GPU; FORA de 'all')"
 
 # `analysis` entra antes de `eda` de proposito: reports/*.json e gitignored, entao
 # num clone limpo ele nao existe, e sem ele o agente cai nas fixtures e anuncia que
@@ -108,10 +108,23 @@ pbip:
 # (o Ollama no Windows nao usa mmap) e dois residentes travam o host. Medido: pico de
 # 84,2% de 95,1 GB com um unico modelo. Ver docs/BENCHMARK-ROSTER.md.
 # MODELOS pode ser sobrescrito: make bench MODELOS="qwen3.5:9b"
-MODELOS ?= qwen3.5:9b qwen3.6:27b gpt-oss:20b qwen3-coder:30b
+MODELOS ?= qwen3.5:9b qwen3-coder:30b qwen3.6:27b gpt-oss:20b \
+           hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S
+# O arquivo da bateria publicada. NAO e o padrao do bench (que ainda e
+# benchmark-roster.json, da bateria anterior) - por isso ele vai explicito nos dois
+# comandos. Este alvo ja rodou sem `-f` no gerador e reescreveu docs/BENCHMARK-ROSTER.md
+# inteiro com os numeros do arquivo antigo: o destino existe, entao nada falha, e a
+# pagina troca de bateria em silencio. E o mesmo modo de falha que o guardrail persegue.
+BENCH_JSON ?= reports/benchmark-roster-v2.json
+# Os parametros do protocolo publicado. Mudar qualquer um deles invalida a comparacao
+# com os numeros que estao em docs/BENCHMARK-ROSTER.md - o bench recusa mesclar corridas
+# de protocolos diferentes no mesmo arquivo, entao o erro aparece em vez de contaminar.
+BENCH_PROTOCOLO := --modos gramatica nativo --repeticoes 3 --seed 0 \
+                   --num-ctx 8192 --max-tokens 1500 --executar --continuar
 bench:
-	$(UV) python -m src.agent.bench --modelos $(MODELOS)
-	$(UV) python -m src.agent.bench_tabela
+	$(UV) python -m src.agent.bench --modelos $(MODELOS) $(BENCH_PROTOCOLO) \
+	    --dados real -o $(BENCH_JSON)
+	$(UV) python -m src.agent.bench_tabela -f $(BENCH_JSON)
 
 # O notebook executado sobre dado real contem numeros do empregador nas saidas.
 # Limpe antes de publicar. Ver a nota de confidencialidade no README.

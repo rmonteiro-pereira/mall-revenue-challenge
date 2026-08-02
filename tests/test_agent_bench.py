@@ -19,6 +19,7 @@ import pytest
 
 from src.agent import suite, tools
 from src.agent.bench import _percentil, _taxa, agregar
+from src.agent.bench_tabela import montar
 from src.agent.loader import Repositorio
 from src.agent.medidas import (marca_de_chamada, validar_chamada,
                                validar_gramatica)
@@ -236,3 +237,119 @@ def test_em_portugues():
         "The store with the highest sales per square meter for the year was "
         "Joias Elegance, based on the data we have.") is False
     assert em_portugues("ok") is None
+
+
+# --------------------------------------------------------------------------- #
+# o bloco de protocolo que o documento publica
+# --------------------------------------------------------------------------- #
+def _rel_de_duas_bases() -> dict:
+    """O mesmo modelo medido em duas bases — a forma que falseava a contagem."""
+    return {
+        "gerado_em": "2026-08-02T00:00:00+00:00",
+        "bases": [{"base": "real"}, {"base": "sintetico"}],
+        "host": {},
+        "protocolo": {
+            "num_ctx": 8192, "keep_alive": -1, "seed": 0, "temperatura": 0.0,
+            "max_tokens": 1500, "repeticoes": 3, "casos": 42,
+            "modos": ["gramatica", "nativo"],
+            "categorias": ["ferramenta"],
+            "dados_medidos": ["real", "sintetico"],
+            "folga_commit_exigida": "tamanho x 1.3 + 6.0 GB",
+        },
+        "modelos": [
+            {"modelo": "m", "base": "real", "modos": None},
+            {"modelo": "m", "base": "sintetico", "modos": None},
+            {"modelo": "outro", "base": "real", "modos": None},
+        ],
+    }
+
+
+def test_o_protocolo_conta_modelos_distintos_e_nao_linhas():
+    """Uma linha é um par modelo x base; contá-las publicava um roster inflado.
+
+    Com `m` medido em duas bases e `outro` numa, `len(rel["modelos"])` diz 3 e a
+    bateria tem 2 modelos. O documento chegou a publicar "6 modelos" para 5 — é a
+    terceira contagem que a entrada da base numa chave falseou, então o par sai
+    declarado ao lado do total em vez de ficar implícito.
+    """
+    saida = montar(_rel_de_duas_bases())
+    assert "2 modelos da bateria (3 pares modelo x base)" in saida
+
+
+def test_a_fonte_publicada_e_a_que_foi_medida():
+    """O link do protocolo não pode ser a constante: o gerador aceita outro arquivo.
+
+    Apontar para o padrão seria a pior forma de link quebrado — o destino existe e
+    contém outros números.
+    """
+    saida = montar(_rel_de_duas_bases(), fonte="reports/benchmark-roster-v2.json")
+    assert "[`reports/benchmark-roster-v2.json`]" in saida
+    assert "benchmark-roster.json`]" not in saida
+
+
+def test_a_tabela_de_categorias_do_documento_bate_com_a_suite():
+    """O documento publicava 36 casos em 8 categorias; a suíte tem 42 em 9.
+
+    A `operacao` entrou depois e a seção escrita à mão não acompanhou — ficou
+    dizendo "a bateria sobre as 42 está em curso" numa página cujo bloco gerado,
+    dez linhas acima, já publicava as 42. Duas afirmações contraditórias no mesmo
+    arquivo, e a errada era a que o leitor encontra primeiro.
+
+    Este guarda existe porque a tabela é escrita à mão de propósito: a coluna "o
+    que separa um modelo do outro" é julgamento editorial e não sai de `suite.py`.
+    O que não pode divergir são os nomes e as contagens.
+    """
+    import collections
+    import re
+    from pathlib import Path
+
+    doc = Path("docs/BENCHMARK-ROSTER.md")
+    if not doc.exists():                       # pragma: no cover - clone parcial
+        pytest.skip("docs/BENCHMARK-ROSTER.md ausente")
+
+    secao = doc.read_text(encoding="utf-8").split("## O que a suíte mede")[1]
+    secao = secao.split("\n## ")[0]
+    publicado = {m[1]: int(m[2]) for m in
+                 re.finditer(r"^\| `(\w+)` \| (\d+) \|", secao, re.M)}
+    medido = dict(collections.Counter(c.categoria for c in suite.CASOS))
+
+    assert publicado == medido, (
+        "a tabela de categorias do documento divergiu de src/agent/suite.py")
+    assert f"**{len(suite.CASOS)} perguntas em {len(medido)} categorias**" in secao
+
+
+def test_o_digest_do_modelo_fica_ao_lado_dos_numeros_que_ele_produziu(monkeypatch):
+    """`procedencia.digests` guarda a INVOCAÇÃO, e a bateria teve seis delas.
+
+    Cada `--continuar` reescreve aquele bloco com os modelos daquela chamada, então
+    o arquivo publicado terminou com o digest de **um** dos cinco modelos medidos —
+    enquanto a condição de entrega pede o de cada um. O digest passa a ser gravado
+    na entrada do modelo, que é onde os números dele estão e o que `--continuar`
+    preserva. Mesma classe de defeito que `bases` e `dados_medidos`: um campo
+    acumulável sendo sobrescrito.
+    """
+    from src.agent import bench
+
+    monkeypatch.setattr(bench, "catalogo",
+                        lambda: {"m": {"size": 1 << 30, "digest": "abc123"}})
+    monkeypatch.setattr(bench, "residentes", lambda: [])
+    monkeypatch.setattr(bench, "vram_agora", lambda: None)
+    monkeypatch.setattr(bench, "commit_agora", lambda: None)
+    monkeypatch.setattr(bench, "carregar",
+                        lambda *a, **k: {"carregou": False, "erro": "sem gpu no teste"})
+
+    saida = bench.rodar_modelo("m", modos=("nativo",), repeticoes=1, num_ctx=8192,
+                               casos=[], repo=None, verboso=False)
+    assert saida["digest"] == "abc123"
+    assert saida["erro"] == "sem gpu no teste"
+
+
+def test_modelo_ausente_do_ollama_tambem_declara_o_campo_digest():
+    """O campo existe sempre — quem lê o JSON não precisa distinguir ausência de None."""
+    from src.agent import bench
+
+    saida = bench.rodar_modelo("nao-existe-em-lugar-nenhum:0b", modos=("nativo",),
+                               repeticoes=1, num_ctx=8192, casos=[], repo=None,
+                               verboso=False)
+    assert saida["baixado"] is False
+    assert "digest" in saida and saida["digest"] is None

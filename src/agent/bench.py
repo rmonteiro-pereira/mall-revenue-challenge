@@ -453,6 +453,13 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
     tamanho_gb = _bytes_gb((entrada or {}).get("size"))
     saida: dict[str, Any] = {
         "modelo": modelo, "tamanho_gb": tamanho_gb, "num_ctx": num_ctx,
+        # O digest fica AQUI, ao lado dos números que estes pesos produziram, e não só
+        # em `procedencia.digests`. Aquele bloco descreve a INVOCAÇÃO: ele é reescrito a
+        # cada `--continuar` e guarda os digests dos modelos daquela chamada. Numa
+        # bateria montada em seis invocações — que é como esta foi — sobrava o digest de
+        # UM modelo, e a condição de entrega pede o de cada um. O nome não substitui:
+        # `qwen3.5:9b` hoje e amanhã podem ser arquivos diferentes.
+        "digest": (entrada or {}).get("digest"),
         "baixado": entrada is not None,
         "medido_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "versao_do_codigo": versao_do_codigo(),

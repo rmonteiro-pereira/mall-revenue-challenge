@@ -464,9 +464,15 @@ def montar(rel: dict, fonte: str = FONTE_PADRAO) -> str:
     p = rel["protocolo"]
     host = rel.get("host") or {}
     ci = host.get("commit_inicial") or {}
+    # `len(rel["modelos"])` conta LINHAS, e uma linha é um par modelo x base — o
+    # mesmo modelo medido em duas bases ocupa duas. Contando assim, o documento
+    # publicou "6 modelos" para uma bateria de 5. É a terceira vez que a entrada da
+    # base numa chave falseia uma contagem publicada; por isso o par vai declarado.
+    distintos = {m["modelo"] for m in rel["modelos"]}
     protocolo = (
         f"- **contexto**: `num_ctx = {p['num_ctx']}`, o mesmo para os "
-        f"{len(rel['modelos'])} modelos da bateria · "
+        f"{len(distintos)} modelos da bateria "
+        f"({len(rel['modelos'])} pares modelo x base) · "
         f"**temperatura**: {p['temperatura']} · "
         f"**`keep_alive`**: {p['keep_alive']} (modelo pinado antes do primeiro item)\n"
         f"- **suíte**: {p['casos']} perguntas em {len(p['categorias'])} categorias "
