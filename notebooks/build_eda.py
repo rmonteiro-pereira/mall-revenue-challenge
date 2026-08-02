@@ -274,14 +274,16 @@ plt.tight_layout(); plt.show()
 
 md(
     """
-De 7,25% a 10,10% — a faixa típica de aluguel percentual em shopping. **Isso inverte a seta causal:**
+De 7,25% a 10,10% nas 10 lojas desta base — não tenho referência de mercado para dizer se é
+típico. **Isso inverte a seta causal:**
 quando o aluguel é uma fração das vendas, são as vendas que determinam o aluguel, não o contrário.
 Somando ao *proxy* de qualidade de loja e ao degrau de julho, são três motivos independentes pelos
 quais "efeito causal do aluguel sobre vendas" não é estimável aqui.
 
 Vale notar quem está nos extremos: a loja de maior venda por m² paga o **menor** percentual, e a de
-menor venda paga o **maior**. Como leitura operacional, o percentual é um indicador de saúde do
-contrato — quem está acima de 10% é candidato a renegociação ou a revisão de mix.
+menor venda paga o **maior**. Onde fica o limiar de renegociação é decisão de negócio, e a base não
+sustenta nenhum corte: não há custo de ocupação, margem, prazo de contrato nem meta aqui. O que o
+dado dá é a posição relativa das lojas.
 
 ## 5. Correlações: o número muda conforme o estimador
 
@@ -314,9 +316,9 @@ Leia a tabela na diagonal — os dois pares se invertem:
 - **vendas ~ fluxo**: fraca agrupada (0,51), fortíssima dentro da loja (0,91–0,95). O contrário.
 
 O caso do fluxo é um Simpson prático: agrupado, ele parece o pior preditor dos dois; dentro da loja,
-é de longe o melhor. O que atrapalha a versão agrupada é o tamanho da loja — uma joalheria vende
-muito por m² com pouca gente, uma praça de alimentação vende menos por m² com muita. Controlando a
-loja, a relação aparece limpa.
+é de longe o melhor. O que atrapalha a versão agrupada é a heterogeneidade entre lojas: há lojas que vendem muito por m²
+com pouco fluxo e lojas que vendem pouco por m² com muito. A base não traz o ramo de cada uma, então
+não dá para nomear o mecanismo — só medi-lo. Controlando a loja, a relação aparece limpa.
 
 **Consequência para a modelagem:** o preditor acionável é o **fluxo**, e ele só se comporta
 com efeito fixo de loja.

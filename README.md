@@ -662,8 +662,9 @@ valores**. Se reproduzisse os valores seria uma transcrição do dado do emprega
    são diferentes: Nov/Dez é problema de **capacidade**, Março/Setembro é problema de **atração**.
 4. **O aluguel é etiqueta de loja, não alavanca** — varia ~10× mais entre lojas do que dentro de uma,
    e seu único movimento no ano é um reajuste contratual de **+3,4% em julho**.
-5. Como percentual das vendas, o aluguel vai de **7,25% a 10,10%** — indicador direto de saúde de
-   contrato e de candidatos a renegociação.
+5. Como percentual das vendas, o aluguel vai de **7,25% a 10,10%** — a dispersão é medida; onde
+   fica o limiar de renegociação não é, e a base não tem custo de ocupação, margem nem prazo de
+   contrato para sustentar um corte.
 
 **Não sustentado pelo dado — e este é o ponto**
 
