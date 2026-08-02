@@ -29,7 +29,7 @@ try:
 except Exception:
     pass
 
-st.set_page_config(page_title="Agente do Shopping — CH-3", page_icon="🛍️", layout="wide")
+st.set_page_config(page_title="Agente do Shopping — agente", page_icon="🛍️", layout="wide")
 
 
 # --------------------------------------------------------------------------- #
@@ -45,7 +45,7 @@ def montar_agente(modo: str, forcar_fixture: bool) -> Agente:
 
 def barra_lateral() -> tuple[str, bool, bool]:
     st.sidebar.title("🛍️ Agente do Shopping")
-    st.sidebar.caption("Lane CH-3 · ferramentas determinísticas em mundo fechado")
+    st.sidebar.caption("Camada agente · ferramentas determinísticas em mundo fechado")
 
     modo = st.sidebar.radio(
         "Modo", ["auto", "offline", "online"], index=0,
@@ -53,7 +53,7 @@ def barra_lateral() -> tuple[str, bool, bool]:
              "'auto' usa o LLM se houver chave configurada.")
     forcar_fixture = st.sidebar.checkbox(
         "Forçar fixtures", value=False,
-        help="Ignora data/processed e reports e usa os dados de exemplo da CH-3.")
+        help="Ignora data/processed e reports e usa os dados de exemplo do agente.")
     violacao = st.sidebar.checkbox(
         "Plantar violação na próxima resposta", value=False,
         help="Injeta números que nenhuma ferramenta devolveu, para mostrar o "

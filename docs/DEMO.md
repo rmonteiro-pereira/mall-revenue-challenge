@@ -116,7 +116,7 @@ python -m pytest tests -k agent -q     # 119 testes
 ```
 
 No Streamlit, os cinco botões do roteiro estão na barra lateral, em ordem. Confira o
-rodapé: `dados: fato_loja_mes=producao`. Se disser `fixture`, os artefatos da CH-1/CH-2
+rodapé: `dados: fato_loja_mes=producao`. Se disser `fixture`, os artefatos da fundação/análise
 não estão presentes e os números na tela são de exemplo — o agente avisa sozinho, mas é
 melhor descobrir antes.
 
@@ -234,4 +234,4 @@ python -m src.agent.gravar_demo --producao    # dado real -> reports/ (fora do g
 O vídeo é **renderizado**, não capturado: determinístico, roda sem sessão gráfica e não
 filma a área de trabalho de ninguém. A versão versionada roda **sobre as fixtures** de
 propósito — um vídeo do roteiro sobre `data/processed/` embutiria os números do empregador
-quadro a quadro, mesma razão pela qual a CH-4 parou de versionar `RELATORIO.pdf`.
+quadro a quadro, mesma razão pela qual a comunicação parou de versionar `RELATORIO.pdf`.

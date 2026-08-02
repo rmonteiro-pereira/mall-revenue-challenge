@@ -71,7 +71,7 @@ def transcricao(agente: Agente) -> list[tuple[str, str]]:
     linhas: list[tuple[str, str]] = []
     add = lambda t, e="texto": linhas.extend(_quebrar(t, e))  # noqa: E731
 
-    add("Agente do Shopping — CH-3", "titulo")
+    add("Agente do Shopping — agente", "titulo")
     add(f"  modo: {agente.descricao_modo}", "cinza")
     origem = agente.repo.procedencia.resumo()["origem"]
     add("  dados: " + ", ".join(f"{k}={v}" for k, v in sorted(origem.items())), "cinza")

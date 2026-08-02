@@ -1,6 +1,6 @@
-"""Loading of the files CH-4 is allowed to read, and nothing else.
+"""Loading of the files comunicação is allowed to read, and nothing else.
 
-CH-4 reads CH-1's tidy CSVs, CH-2's model JSONs and its own assumption file. It never reads
+comunicação reads fundação's tidy CSVs, análise's model JSONs and its own assumption file. It never reads
 data/raw/ — that is employer data, and a communication lane has no business touching it.
 
 A missing upstream file is reported as "this lane owes this file", not as a stack trace, because
@@ -20,22 +20,22 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 @dataclass(frozen=True)
 class Source:
     path: str
-    lane: str
+    camada: str
     descricao: str
 
 
 SOURCES: dict[str, Source] = {
-    "fato": Source("data/processed/fato_loja_mes.csv", "CH-1", "tabela analítica base, 120 linhas"),
-    "dim": Source("data/processed/dim_loja.csv", "CH-1", "atributos por loja"),
-    "serie": Source("data/processed/serie_mensal.csv", "CH-1", "agregado mensal do shopping"),
-    "sazonal": Source("reports/modelo_sazonal.json", "CH-2", "modelo incondicional (projeção)"),
-    "elasticidade": Source("reports/modelo_elasticidade.json", "CH-2", "modelo condicional (cenário)"),
-    "pca": Source("reports/pca.json", "CH-2", "PCA agrupado e within"),
-    "model_card": Source("reports/model_card.json", "CH-2", "o que não se pode afirmar"),
-    "insights": Source("reports/insights.json", "CH-2", "achados e o cenário de março"),
-    "validacao": Source("reports/validacao.json", "CH-2", "LOSO, baseline e comparação com GBM"),
-    "diag_aluguel": Source("reports/diagnostico_aluguel.json", "CH-2", "por que o aluguel não é alavanca"),
-    "areas": Source("config/store_areas.json", "CH-4", "premissa de área (ABL) por loja"),
+    "fato": Source("data/processed/fato_loja_mes.csv", "fundação", "tabela analítica base, 120 linhas"),
+    "dim": Source("data/processed/dim_loja.csv", "fundação", "atributos por loja"),
+    "serie": Source("data/processed/serie_mensal.csv", "fundação", "agregado mensal do shopping"),
+    "sazonal": Source("reports/modelo_sazonal.json", "análise", "modelo incondicional (projeção)"),
+    "elasticidade": Source("reports/modelo_elasticidade.json", "análise", "modelo condicional (cenário)"),
+    "pca": Source("reports/pca.json", "análise", "PCA agrupado e within"),
+    "model_card": Source("reports/model_card.json", "análise", "o que não se pode afirmar"),
+    "insights": Source("reports/insights.json", "análise", "achados e o cenário de março"),
+    "validacao": Source("reports/validacao.json", "análise", "LOSO, baseline e comparação com GBM"),
+    "diag_aluguel": Source("reports/diagnostico_aluguel.json", "análise", "por que o aluguel não é alavanca"),
+    "areas": Source("config/store_areas.json", "comunicação", "premissa de área (ABL) por loja"),
 }
 
 
@@ -47,8 +47,8 @@ class FonteAusente(Exception):
         self.key = key
         self.source = src
         super().__init__(
-            f"falta {src.path} (dono: {src.lane} — {src.descricao}). "
-            f"Enquanto a lane {src.lane} não entregar esse arquivo, todo número que depende dele "
+            f"falta {src.path} (dono: {src.camada} — {src.descricao}). "
+            f"Enquanto a camada {src.camada} não entregar esse arquivo, todo número que depende dele "
             f"fica sem fonte, e sem fonte o número não existe."
         )
 
@@ -87,8 +87,8 @@ RAW = "data/raw/base_shopping.csv"
 SINTETICO = "data/synthetic/base_shopping_synthetic.csv"
 MANIFESTO = "data/processed/_fonte.json"
 
-# Rótulos combinados em docs/_processo/PROVENIENCIA-PENDENTE.md: a CH-1 grava um destes no manifesto e a
-# CH-2 propaga o mesmo valor para `fonte_dos_dados` nos seus JSONs.
+# Rótulos combinados em docs/_processo/PROVENIENCIA-PENDENTE.md: a fundação grava um destes no manifesto e a
+# análise propaga o mesmo valor para `fonte_dos_dados` nos seus JSONs.
 ROTULOS = {"empregador": "real", "sintetico": "sintetico", "sintético": "sintetico"}
 
 
@@ -106,7 +106,7 @@ def _ler_json(caminho: Path) -> dict | None:
 def _rotulo_de(valor) -> str | None:
     """Extract the agreed label from whatever shape it arrives in.
 
-    CH-1 writes `{"rotulo": "empregador", ...}`; CH-2 nests the same label inside an object under
+    fundação writes `{"rotulo": "empregador", ...}`; análise nests the same label inside an object under
     `fonte_dos_dados`. The agreement in docs/_processo/PROVENIENCIA-PENDENTE.md fixed the *labels*, not the
     schema around them, so this reads a bare string, an object with the label under any key, or one
     level of nesting — and does not care which key carries it.
@@ -121,7 +121,7 @@ def _rotulo_de(valor) -> str | None:
 
 
 def _do_manifesto() -> tuple[str, str, str | None] | None:
-    """(chave, origem do rótulo, nota pronta da CH-1) — ou None se o manifesto não servir."""
+    """(chave, origem do rótulo, nota pronta da fundação) — ou None se o manifesto não servir."""
     dados = _ler_json(REPO_ROOT / MANIFESTO)
     if dados is None:
         return None
@@ -129,7 +129,7 @@ def _do_manifesto() -> tuple[str, str, str | None] | None:
         rotulo = _rotulo_de(valor)
         if rotulo:
             nota = dados.get("nota")
-            return rotulo, f"`{MANIFESTO}` (campo `{chave}`, escrito pela CH-1)", (
+            return rotulo, f"`{MANIFESTO}` (campo `{chave}`, escrito pela fundação)", (
                 nota.strip() if isinstance(nota, str) and nota.strip() else None
             )
     return None
@@ -156,32 +156,32 @@ def detectar_fonte() -> tuple[str, str]:
 
     Three sources of truth, in order of authority:
 
-    1. **CH-1's manifest** (`data/processed/_fonte.json`). The pipeline already picks the source and
+    1. **fundação's manifest** (`data/processed/_fonte.json`). The pipeline already picks the source and
        says so out loud; the manifest is that choice written down. Authoritative when present.
-    2. **CH-2's label**, once `fonte_dos_dados` carries `empregador`/`sintetico` instead of the
+    2. **análise's label**, once `fonte_dos_dados` carries `empregador`/`sintetico` instead of the
        intermediate path — the path is the same either way, which is exactly why it did not work.
     3. **Comparison**, which needs nobody: the synthetic base *is* versioned, so it can be compared
        against what the pipeline produced. Matches it, the run was synthetic; does not, the numbers
        came from a base absent from this repository, which is the employer's since that is the only
        other one.
 
-    Written so the label upgrades on its own the day CH-1 and CH-2 land their parts — nothing here
+    Written so the label upgrades on its own the day fundação and análise land their parts — nothing here
     needs a second pass, and the artifact is correct in the meantime.
     """
     achado = _do_manifesto()
 
     if achado is None:
-        # A CH-2 propaga o mesmo rótulo dentro de `fonte_dos_dados`; vale como segunda autoridade.
+        # A análise propaga o mesmo rótulo dentro de `fonte_dos_dados`; vale como segunda autoridade.
         for chave in ("insights", "elasticidade", "sazonal"):
             dados = _ler_json(REPO_ROOT / SOURCES[chave].path)
             rotulo = _rotulo_de(dados.get("fonte_dos_dados")) if dados else None
             if rotulo:
-                achado = (rotulo, f"`{SOURCES[chave].path}` (rótulo propagado pela CH-2)", None)
+                achado = (rotulo, f"`{SOURCES[chave].path}` (rótulo propagado pela análise)", None)
                 break
 
     processado = _impressao_digital(REPO_ROOT / SOURCES["fato"].path, ",", 4)
     if processado is None and achado is None:
-        return "ausente", "Os dados processados ainda não existem; rode o pipeline da CH-1."
+        return "ausente", "Os dados processados ainda não existem; rode o pipeline da fundação."
 
     if achado is not None:
         rotulo, origem, nota = achado
@@ -190,7 +190,7 @@ def detectar_fonte() -> tuple[str, str]:
                  "As conclusões são as mesmas da entrega feita sobre a base do empregador; "
                  "os dígitos, não.")
         if nota:
-            # A CH-1 escreve `nota` já redigida para ser impressa, e o próprio manifesto pede que
+            # A fundação escreve `nota` já redigida para ser impressa, e o próprio manifesto pede que
             # seja ela a sair. Publicar o texto dela em vez de reescrevê-lo é o que impede as duas
             # lanes de dizerem a mesma coisa com palavras diferentes.
             return rotulo, f"{nota} {fecho} *(rótulo lido de {origem}.)*"

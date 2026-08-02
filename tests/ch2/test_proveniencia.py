@@ -98,7 +98,7 @@ def test_ler_o_csv_do_empregador_direto_dispensa_a_ch1(fonte_json):
 
     assert bloco["rotulo"] == "empregador"
     assert "problema" not in bloco
-    assert "CH-2" in bloco["declarado_por"]
+    assert "análise" in bloco["declarado_por"]
 
 
 # ---------------------------------------------------------- o hash como fallback
@@ -171,7 +171,7 @@ def test_le_todos_os_campos_que_a_ch1_entrega(fonte_json):
     assert bloco["origem"] == "data/raw/base_shopping.csv"
     assert bloco["hash_origem"] == FONTE_CH1["sha256"]
     assert bloco["descricao"] == FONTE_CH1["nota"]
-    assert bloco["descricao_por"] == "CH-1, campo 'nota'"
+    assert bloco["descricao_por"] == "fundação, campo 'nota'"
     assert bloco["linhas_conferidas"] == 120
     assert "problema" not in bloco
 

@@ -29,7 +29,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOLS = REPO_ROOT / "src" / "agent" / "tools.py"
 
 # Caminho relativo, para a linha de procedência do relatório.
-ORIGEM = "src/agent/tools.py (CH-3, lido por AST)"
+ORIGEM = "src/agent/tools.py (agente, lido por AST)"
 
 
 class SemanticaAusente(Exception):

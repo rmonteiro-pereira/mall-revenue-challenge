@@ -1,4 +1,4 @@
-/// Agregado mensal do shopping (CH-1), 12 linhas.
+/// Agregado mensal do shopping (fundação), 12 linhas.
 /// NÃO é tabela de calendário: não tem data de verdade e o dado é de um único ciclo de 12 meses.
 /// Não marcar como tabela de datas e não usar time intelligence — não existe período anterior.
 table serie_mensal

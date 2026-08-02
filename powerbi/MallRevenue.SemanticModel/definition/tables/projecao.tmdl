@@ -1,4 +1,4 @@
-/// Observado contra o modelo sazonal da CH-2 (reports/modelo_sazonal.json).
+/// Observado contra o modelo sazonal da análise (reports/modelo_sazonal.json).
 /// O ajuste é quase perfeito — e é por isso que a página 3 imprime o rótulo de premissa em cima:
 /// R² alto aqui é ajuste DENTRO da amostra sobre um ano liso, não acurácia de previsão.
 /// Fica SEM relacionamento: ligá-la a serie_mensal por mes_num faria a projeção ser filtrada

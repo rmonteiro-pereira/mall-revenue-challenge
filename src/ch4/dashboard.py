@@ -163,7 +163,7 @@ def valores_esperados(livro: Livro) -> str:
         try:
             pagina3.append((rotulo, t(token)))
         except FonteAusente as exc:
-            pagina3.append((rotulo, f"— pendente: {exc.source.path} ({exc.source.lane})"))
+            pagina3.append((rotulo, f"— pendente: {exc.source.path} ({exc.source.camada})"))
     partes.append(_bloco("Página 3 — Projeção e cenário", pagina3))
 
     return "\n".join(partes)

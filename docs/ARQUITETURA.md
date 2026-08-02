@@ -19,25 +19,25 @@ flowchart TD
         synth["data/synthetic/<br/>substituto sintético — versionado"]
     end
 
-    subgraph CH1["CH-1 · Fundação — src/pipeline"]
+    subgraph CH1["Fundação — src/pipeline"]
         pipe["ingest → valida → limpa → features<br/>validação falha alto: 120 linhas, 10×12, zero nulos"]
         fonte["data/processed/_fonte.json<br/>rótulo empregador ou sintetico + sha256"]
         csvs["data/processed/<br/>fato_loja_mes · dim_loja · serie_mensal"]
     end
 
-    subgraph CH2["CH-2 · Análise — src/ch2"]
+    subgraph CH2["Análise — src/ch2"]
         modelos["PCA ×2 · modelo sazonal · elasticidade<br/>validação LOSO · diagnóstico do aluguel"]
         reports["reports/*.json<br/>cada um com fonte_dos_dados propagada"]
         card["docs/model_card.md + reports/model_card.json<br/>o que PODE e o que NÃO PODE ser afirmado"]
     end
 
-    subgraph CH3["CH-3 · Agente — src/agent"]
+    subgraph CH3["Agente — src/agent"]
         tools["5 ferramentas determinísticas<br/>ressalva viaja no payload"]
         llm["LLM local via Ollama<br/>tool calling por gramática"]
         guard["guardrail: verificador de<br/>proveniência numérica"]
     end
 
-    subgraph CH4["CH-4 · Comunicação — src/ch4"]
+    subgraph CH4["Comunicação — src/ch4"]
         facts["livro de fatos: cada marcador declara<br/>arquivo e campo de origem — ou o build quebra"]
         entrega["relatório · slide · dashboard web · PBIP<br/>com linha de proveniência gerada"]
     end
@@ -62,32 +62,32 @@ flowchart TD
 
 ## As quatro camadas e o contrato entre elas
 
-O trabalho foi dividido em quatro lanes que rodaram **em paralelo**. O que permitiu isso foi
+O trabalho foi dividido em quatro camadas que rodaram **em paralelo**. O que permitiu isso foi
 fixar a **interface antes da implementação**: `docs/CONTRATO.md` define o esquema exato dos
-3 CSVs que a CH-1 produz, dos JSONs que a CH-2 produz, e os "Fatos medidos" que toda lane
+3 CSVs que a fundação produz, dos JSONs que a análise produz, e os "Fatos medidos" que toda camada
 deve conferir — não redescobrir — no dia 1.
 
 | camada | produz | consome | doc |
 |---|---|---|---|
-| **CH-1** fundação | `data/processed/*.csv` + `_fonte.json`, EDA, gerador sintético | `data/raw/` ou `data/synthetic/` | `README.md`, `docs/DICIONARIO-DADOS.md` |
-| **CH-2** análise | `reports/*.json`, model card | os CSVs da CH-1 | `docs/CH2-ANALISE.md`, `docs/model_card.md` |
-| **CH-3** agente | CLI + demo Streamlit | CSVs da CH-1 + JSONs da CH-2 (fixtures como fallback declarado) | `docs/AGENTE.md`, `docs/DEMO.md` |
-| **CH-4** comunicação | relatório, slide, dashboard, projeto Power BI | CSVs da CH-1 + JSONs da CH-2 | `docs/COMUNICACAO.md`, `docs/ENTREGA.md` |
+| **fundação** | `data/processed/*.csv` + `_fonte.json`, EDA, gerador sintético | `data/raw/` ou `data/synthetic/` | `README.md`, `docs/DICIONARIO-DADOS.md` |
+| **análise** | `reports/*.json`, model card | os CSVs da fundação | `docs/CH2-ANALISE.md`, `docs/model_card.md` |
+| **agente** | CLI + demo Streamlit | CSVs da fundação + JSONs da análise (fixtures como fallback declarado) | `docs/AGENTE.md`, `docs/DEMO.md` |
+| **comunicação** | relatório, slide, dashboard, projeto Power BI | CSVs da fundação + JSONs da análise | `docs/COMUNICACAO.md`, `docs/ENTREGA.md` |
 
 Duas propriedades do contrato importam mais que o resto:
 
 1. **Ninguém muda o contrato sozinho.** Divergência vira issue registrada
-   (`docs/_processo/CONTRATO-ISSUES.md`) e a lane segue no formato vigente até haver acordo.
+   (`docs/_processo/CONTRATO-ISSUES.md`) e a camada segue no formato vigente até haver acordo.
    Foi esse protocolo que pegou, por exemplo, números de mandato que mudavam conforme o
    estimador (#8) e um ranking errado (#7) — registrados, decididos, e só então corrigidos.
-2. **Consumidor confere produtor, mas não o substitui.** A CH-4 recomputa o que a CH-2
-   publica e **falha** se divergir; quando bate, o valor da CH-2 vale. A EDA da CH-1
+2. **Consumidor confere produtor, mas não o substitui.** A comunicação recomputa o que a análise
+   publica e **falha** se divergir; quando bate, o valor da análise vale. A EDA da fundação
    re-deriva os 36 fatos do contrato do zero. São verificações cruzadas, não cópias.
 
 ## Por que ferramentas determinísticas em mundo fechado
 
 O agente (requisito 4) não escreve código nem SQL. Ele tem **cinco ferramentas nomeadas**,
-funções Python determinísticas sobre os artefatos da CH-1/CH-2 — descritiva, projeção,
+funções Python determinísticas sobre os artefatos da fundação/análise — descritiva, projeção,
 cenário, efeito de mês e model card. A alternativa (um `run_sql` somente-leitura sobre
 DuckDB) foi avaliada e **recusada com argumento**, não ignorada — os três motivos estão em
 `docs/AGENTE.md`; em uma linha: sobre 120 linhas e 6 colunas, a flexibilidade extra compra
@@ -152,8 +152,8 @@ A cadeia que resolve isso é gerada de ponta a ponta:
 
 1. o pipeline grava `data/processed/_fonte.json` — rótulo (`empregador`|`sintetico`),
    caminho e hash da base lida;
-2. a CH-2 propaga o rótulo para `fonte_dos_dados` em cada `reports/*.json`;
-3. a CH-4 e o model card imprimem a linha de proveniência no cabeçalho — gerada, nunca
+2. a análise propaga o rótulo para `fonte_dos_dados` em cada `reports/*.json`;
+3. a comunicação e o model card imprimem a linha de proveniência no cabeçalho — gerada, nunca
    digitada;
 4. o agente carrega a procedência em toda saída de ferramenta e avisa quando está sobre
    fixture.
@@ -182,8 +182,8 @@ declarada no relatório e no slide, o notebook executando sem erro, e a suíte d
 
 ## Como foi construído — o processo em um parágrafo
 
-Quatro lanes paralelas partiram de mandatos escritos (`docs/_processo/MANDATE-CH*.md`) com
-a interface fixada antes em `docs/CONTRATO.md`. Divergências entre lane e contrato viraram
+Quatro camadas paralelas partiram de mandatos escritos (`docs/_processo/MANDATE-CH*.md`) com
+a interface fixada antes em `docs/CONTRATO.md`. Divergências entre camada e contrato viraram
 issues numeradas com resolução registrada (`docs/_processo/CONTRATO-ISSUES.md`), em vez de
 correções silenciosas. A entrega foi testada como o avaliador a recebe — clone limpo,
 seguindo o README ao pé da letra (`docs/_processo/ACHADOS-CLONE-LIMPO.md`) — e cada

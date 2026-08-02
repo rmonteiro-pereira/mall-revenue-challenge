@@ -1,4 +1,4 @@
-# CH-2 — Análise, PCA e modelos
+# Análise, PCA e modelos
 
 **Proveniência:** sintetico — Apurado sobre o SUBSTITUTO SINTÉTICO, não sobre a base do empregador. O gerador reproduz a estrutura do problema, nunca os valores: os números aqui ficam próximos dos da base real, não idênticos.  
 **Arquivo lido:** `data/processed/fato_loja_mes.csv` · **hash:** `sha256:838740792bfc…`  
@@ -150,7 +150,7 @@ Os dados são sintéticos e quase determinísticos: `log_vendas ~ C(loja) + C(me
 
 O que é defensável são os erros fora da loja retida (4.25% e 3.38%), com o nível calibrado, e ainda assim dentro do mesmo ano.
 
-## Arquivos desta lane
+## Arquivos desta camada
 
 | arquivo | conteúdo |
 |---|---|

@@ -198,16 +198,16 @@ class Livro:
         return sorted(_REGISTRO)
 
 
-F1 = "data/processed/fato_loja_mes.csv (CH-1)"
-F2 = "data/processed/dim_loja.csv (CH-1)"
-F3 = "data/processed/serie_mensal.csv (CH-1)"
-J_EL = "reports/modelo_elasticidade.json (CH-2)"
-J_SZ = "reports/modelo_sazonal.json (CH-2)"
-J_PCA = "reports/pca.json (CH-2)"
-J_IN = "reports/insights.json (CH-2)"
-J_VL = "reports/validacao.json (CH-2)"
-J_DG = "reports/diagnostico_aluguel.json (CH-2)"
-CFG = "config/store_areas.json (CH-4, premissa)"
+F1 = "data/processed/fato_loja_mes.csv (fundação)"
+F2 = "data/processed/dim_loja.csv (fundação)"
+F3 = "data/processed/serie_mensal.csv (fundação)"
+J_EL = "reports/modelo_elasticidade.json (análise)"
+J_SZ = "reports/modelo_sazonal.json (análise)"
+J_PCA = "reports/pca.json (análise)"
+J_IN = "reports/insights.json (análise)"
+J_VL = "reports/validacao.json (análise)"
+J_DG = "reports/diagnostico_aluguel.json (análise)"
+CFG = "config/store_areas.json (comunicação, premissa)"
 
 
 # ---------------------------------------------------------------- 0. procedência da base
@@ -545,7 +545,7 @@ CENARIO_FLUXO = 0.10
 @fato("cenario_fluxo_delta")
 def _(l):
     return Fato("cenario_fluxo_delta", CENARIO_FLUXO, fmt.delta_pct(CENARIO_FLUXO, 0),
-                "premissa de cenário da CH-4: aumento de fluxo que a campanha precisa entregar")
+                "premissa de cenário da comunicação: aumento de fluxo que a campanha precisa entregar")
 
 
 @fato("cenario_vendas_delta")
@@ -793,12 +793,12 @@ def conferencias(livro: Livro) -> list[str]:
 
     faltando = set(ch2) ^ set(ch4)
     if faltando:
-        problemas.append(f"lojas divergentes entre corr_por_loja (CH-2) e fato_loja_mes (CH-1): {sorted(faltando)}")
+        problemas.append(f"lojas divergentes entre corr_por_loja (análise) e fato_loja_mes (fundação): {sorted(faltando)}")
     for loja in sorted(set(ch2) & set(ch4)):
         if abs(ch2[loja] - ch4[loja]) > 0.01:
             problemas.append(
-                f"correlação vendas~fluxo de {loja}: CH-2 diz {ch2[loja]:.3f}, "
-                f"CH-4 recomputa {ch4[loja]:.3f} sobre fato_loja_mes.csv — diferença acima de 0,01"
+                f"correlação vendas~fluxo de {loja}: análise diz {ch2[loja]:.3f}, "
+                f"comunicação recomputa {ch4[loja]:.3f} sobre fato_loja_mes.csv — diferença acima de 0,01"
             )
 
     # 2. as seis correlações agregadas, estimador por estimador
@@ -820,7 +820,7 @@ def conferencias(livro: Livro) -> list[str]:
             obtido = livro.get(token).valor
             if abs(esperado - obtido) > 0.001:
                 problemas.append(
-                    f"{par} [{chave}]: CH-2 diz {esperado:.4f}, CH-4 recomputa {obtido:.4f}"
+                    f"{par} [{chave}]: análise diz {esperado:.4f}, comunicação recomputa {obtido:.4f}"
                 )
 
     # 3. o cenário de março, recomputado da elasticidade
@@ -833,14 +833,14 @@ def conferencias(livro: Livro) -> list[str]:
             recomputado = ((1 + lift) ** elast - 1) * 100
             if abs(recomputado - float(linha["ganho_vendas_pct"])) > 0.1:
                 problemas.append(
-                    f"cenário lift {linha['lift_fluxo_pct']}%: CH-2 diz +{linha['ganho_vendas_pct']}% de vendas, "
-                    f"CH-4 recomputa +{recomputado:.2f}% aplicando a elasticidade publicada"
+                    f"cenário lift {linha['lift_fluxo_pct']}%: análise diz +{linha['ganho_vendas_pct']}% de vendas, "
+                    f"comunicação recomputa +{recomputado:.2f}% aplicando a elasticidade publicada"
                 )
             ganho = base * ((1 + lift) ** elast - 1)
             if abs(ganho - float(linha["ganho_r$_por_m2"])) > 1.0:
                 problemas.append(
-                    f"cenário lift {linha['lift_fluxo_pct']}%: CH-2 diz R$ {linha['ganho_r$_por_m2']}/m², "
-                    f"CH-4 recomputa R$ {ganho:.2f}/m² sobre a base de março"
+                    f"cenário lift {linha['lift_fluxo_pct']}%: análise diz R$ {linha['ganho_r$_por_m2']}/m², "
+                    f"comunicação recomputa R$ {ganho:.2f}/m² sobre a base de março"
                 )
     except (FonteAusente, KeyError, ValueError) as exc:
         problemas.append(f"cenário não conferido: {exc}")

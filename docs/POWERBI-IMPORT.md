@@ -1,6 +1,6 @@
 # Importar `data/processed/*.csv` no Power BI sem corromper os dados
 
-Para a **CH-4**. Leia a seção 1 antes de clicar em "Obter dados" — o modo padrão de importação
+Para a **comunicação**. Leia a seção 1 antes de clicar em "Obter dados" — o modo padrão de importação
 corrompe estes arquivos em silêncio, e o resultado tem cara de normal.
 
 ---
@@ -27,7 +27,7 @@ na casa dos R$ 140 mil. Se ninguém olhar um valor absoluto, isso vai para o sli
 
 ### Armadilha B — `Csv.Document` sem encoding assume Windows-1252
 
-Os arquivos são UTF-8 **sem BOM** (de propósito: com BOM, o `pd.read_csv` da CH-2/CH-3 leria a
+Os arquivos são UTF-8 **sem BOM** (de propósito: com BOM, o `pd.read_csv` da análise/agente leria a
 primeira coluna como `\ufeffloja`). Sem BOM e sem argumento de encoding, o Power Query assume 1252:
 
 | esperado | o que aparece |

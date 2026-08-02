@@ -43,7 +43,7 @@ reports/*.json
 !reports/benchmark-roster.json
 !reports/benchmark-teto-saida.json
 
-# --- CH-4: entregaveis renderizados sobre dado REAL ---
+# --- Comunicacao: entregaveis renderizados sobre dado REAL ---
 # O relatorio, o slide e as tabelas de apoio sao gerados a partir de data/processed/, que ja esta
 # protegido acima. Renderizados sobre a base do empregador eles reproduzem os mesmos valores
 # (projecao.csv traz serie_mensal linha a linha; o SVG do slide codifica os 12 meses nas coordenadas),

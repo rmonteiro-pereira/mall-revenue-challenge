@@ -1,4 +1,4 @@
-# CH-1 - fundação. `make all` reproduz tudo.
+# Fundação. `make all` reproduz tudo.
 #
 # No Windows, rode a partir do Git Bash. Se preferir PowerShell, cada alvo tem o
 # comando `uv` equivalente logo abaixo dele - nada aqui depende do make.

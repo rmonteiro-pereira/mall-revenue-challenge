@@ -40,7 +40,7 @@ def renderizar(
     L: list[str] = []
     a = L.append
 
-    a("# CH-2 — Análise, PCA e modelos")
+    a("# Análise, PCA e modelos")
     a("")
     a(f"**Proveniência:** {fonte['rotulo']} — {fonte['descricao']}  ")
     a(f"**Arquivo lido:** `{fonte['arquivo_lido']}` · **hash:** "
@@ -285,7 +285,7 @@ def renderizar(
       "assim dentro do mesmo ano.")
     a("")
 
-    a("## Arquivos desta lane")
+    a("## Arquivos desta camada")
     a("")
     a("| arquivo | conteúdo |")
     a("|---|---|")

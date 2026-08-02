@@ -44,7 +44,7 @@ except Exception:
 ROOT = Path(__file__).resolve().parents[2]
 DIST = ROOT / "web" / "dist"
 
-app = FastAPI(title="Agente do Shopping — CH-3", docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Agente do Shopping — agente", docs_url="/api/docs", redoc_url=None)
 
 
 # --------------------------------------------------------------------------- #

@@ -104,7 +104,7 @@ Tipado = Table.TransformColumnTypes(Cabecalho, { … }, "en-US")
 ```
 
 `Encoding = 65001` e o `"en-US"` no fim **não podem sair**. Como reforço, `model.tmdl` fixa
-`sourceQueryCulture: en-US`. Diagnóstico completo em `docs/POWERBI-IMPORT.md` (CH-1).
+`sourceQueryCulture: en-US`. Diagnóstico completo em `docs/POWERBI-IMPORT.md` (fundação).
 
 As partições leem `data/processed/`, **nunca `data/raw/`** — o arquivo bruto é `;` e é dado do
 empregador.
@@ -150,7 +150,7 @@ salve como `powerbi/dashboard-real.pbix`, porque **é o sufixo `-real` que o `.g
 Também ficam fora do git, pelo mesmo motivo, os arquivos gerados que carregam valores da base real:
 `powerbi/dados_apoio/*.csv`, `powerbi/VALORES-ESPERADOS.md`, este `BUILD.md`, `dashboard/index.html`
 e os renderizados do relatório e do slide. Todos voltam com dois comandos, sobre a base real ou
-sobre o sintético da CH-1 — o esquema é o mesmo e nenhuma medida muda:
+sobre o sintético da fundação — o esquema é o mesmo e nenhuma medida muda:
 
 ```
 uv run --no-sync python -m src.pipeline.generate_synthetic

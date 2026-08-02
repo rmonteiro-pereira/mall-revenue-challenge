@@ -1,22 +1,22 @@
-# Contrato entre as lanes
+# Contrato entre as camadas
 
-Quatro lanes trabalham em paralelo neste repositório. Este arquivo é a **interface** entre elas:
-enquanto cada lane respeitar o contrato, nenhuma precisa esperar a outra terminar.
+Quatro camadas trabalham em paralelo neste repositório. Este arquivo é a **interface** entre elas:
+enquanto cada camada respeitar o contrato, nenhuma precisa esperar a outra terminar.
 
 **Quem muda este arquivo:** ninguém sozinho. Se um contrato estiver errado, escreva o problema em
-`docs/_processo/CONTRATO-ISSUES.md` e siga com o formato atual até haver acordo. Uma lane que muda o contrato
+`docs/_processo/CONTRATO-ISSUES.md` e siga com o formato atual até haver acordo. Uma camada que muda o contrato
 silenciosamente quebra as outras três.
 
-## Lanes
+## Camadas
 
-| lane | dono | entrega |
-|---|---|---|
-| **CH-1** | fundação | pipeline, dados limpos, EDA, gerador sintético |
-| **CH-2** | análise | PCA, modelos, validação, model card |
-| **CH-3** | agente | ferramentas, guardrail, demo |
-| **CH-4** | comunicação | Power BI, relatório, slide |
+| camada | entrega |
+|---|---|
+| **fundação** | pipeline, dados limpos, EDA, gerador sintético |
+| **análise** | PCA, modelos, validação, model card |
+| **agente** | ferramentas, guardrail, demo |
+| **comunicação** | Power BI, relatório, slide |
 
-## Arquivos que CH-1 produz e todos consomem
+## Arquivos que a fundação produz e todos consomem
 
 Todos em `data/processed/`, CSV UTF-8, separador `,`, decimal `.`, sempre com cabeçalho.
 
@@ -40,7 +40,7 @@ mes_num,mes_nome,evento,vendas_m2_media,fluxo_mil_medio,vendas_por_visitante,ind
 ```
 `indice_*` normalizado pela média anual (1.0 = média).
 
-## Arquivos que CH-2 produz e CH-3/CH-4 consomem
+## Arquivos que a análise produz e o agente/a comunicação consomem
 
 Em `reports/`, JSON UTF-8, indentado.
 
@@ -92,7 +92,7 @@ Em `reports/`, JSON UTF-8, indentado.
 
 ## Fatos medidos — não redescubra, mas CONFIRA no dia 1
 
-Todos verificados sobre `data/raw/base_shopping.csv`. A EDA da CH-1 deve re-derivar cada um; se
+Todos verificados sobre `data/raw/base_shopping.csv`. A EDA da fundação deve re-derivar cada um; se
 algum divergir, isso é um achado, não um erro de digitação — registre.
 
 - 120 linhas, 10 lojas × 12 meses, 0 nulos, 0 duplicatas
@@ -109,11 +109,11 @@ algum divergir, isso é um achado, não um erro de digitação — registre.
 - **Dezembro** +34.9%, **Novembro** +22.5% em vendas
 - dados quase determinísticos: `log(vendas) ~ FE loja + FE mês` dá R² 0.963; com fluxo, 0.994
 
-## Regras que valem para todas as lanes
+## Regras que valem para todas as camadas
 
 1. **Confidencialidade.** `data/raw/` é dado do empregador e está no `.gitignore`. Nunca comite,
    nunca cole valor bruto em issue ou PR. A versão pública roda sobre dado sintético do gerador
-   da CH-1. **O `.pbix` embute os dados** — o arquivo com dado real vai só na entrega privada.
+   da fundação. **O `.pbix` embute os dados** — o arquivo com dado real vai só na entrega privada.
 2. **Nenhum número inventado.** Todo número em relatório, slide ou resposta do agente sai de um
    arquivo em `reports/` ou `data/processed/`. Se não existe arquivo, o número não existe.
 3. **R² alto não é acurácia.** Os dados são sintéticos e lisos. Todo ajuste é dentro da amostra

@@ -44,7 +44,7 @@ A estrutura de pastas do PBIP não foi inventada: foi conferida contra a documen
 | **Dashboard web** | HTML auto-contido, claro e escuro | `dashboard/index.html` |
 | **Projeto Power BI** | PBIP: TMDL + PBIR, texto | `powerbi/MallRevenue.pbip` e as duas pastas |
 | **Como abrir e conferir** | Markdown | `powerbi/BUILD.md` |
-| **Modelo, pipeline, agente** | código | CH-1, CH-2, CH-3 |
+| **Modelo, pipeline, agente** | código | fundação, análise, agente |
 
 Os quatro primeiros são **gerados**, nunca escritos à mão:
 
@@ -69,7 +69,7 @@ linha, e o SVG do slide codifica os doze meses nas coordenadas dos pontos. Versi
 proteção. Ficam fora do git e vão na entrega privada.
 
 O que **é** versionado é a fonte: templates, livro de fatos, geradores de gráfico, o TMDL e o PBIR.
-Quem clonar o repo público regenera tudo sobre o sintético da CH-1, com nenhum template e nenhuma
+Quem clonar o repo público regenera tudo sobre o sintético da fundação, com nenhum template e nenhuma
 medida alterados — só os números mudam.
 
 **Nenhum `.pbix`.** Se alguém quiser um, abre o PBIP e faz *Salvar como*. Feito sobre a base real,
@@ -86,7 +86,7 @@ de qual arquivo e campo sai, e marcador sem fonte **quebra o build** em vez de v
 relatório fecha com a tabela de procedência dos seus 53 números.
 
 O mecanismo completo — o livro de fatos, os três comandos de conferência cruzada e o que cada um
-recomputa — está em **`docs/COMUNICACAO.md`**, que é o documento da lane que o implementa.
+recomputa — está em **`docs/COMUNICACAO.md`**, que é o documento da camada que o implementa.
 
 ---
 
@@ -94,7 +94,7 @@ recomputa — está em **`docs/COMUNICACAO.md`**, que é o documento da lane que
 
 Em `docs/_processo/CONTRATO-ISSUES.md`:
 
-- **#7** — o mandato da CH-4 dizia que Joias Elegance tinha o *segundo* menor fluxo. Tem o **menor**
+- **#7** — o mandato da comunicação dizia que Joias Elegance tinha o *segundo* menor fluxo. Tem o **menor**
   dos dez. A versão correta é mais forte: a loja é o extremo dos dois eixos ao mesmo tempo, e é isso
   que faz a leitura agrupada enganar.
 - **#8** — três números citados nos mandatos mudam conforme o estimador, entre eles o "aluguel ≈8,5%

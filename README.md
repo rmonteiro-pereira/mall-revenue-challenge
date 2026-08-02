@@ -5,9 +5,9 @@ Desafio técnico para **Lead Data Scientist / AI Engineer**. Enunciado em `docs/
 Base: 10 lojas × 12 meses = 120 observações, com vendas/m², aluguel/m², fluxo de visitantes e um
 rótulo de evento por mês.
 
-> **Este README cobre a lane CH-1 (fundação).** O trabalho está dividido em quatro lanes paralelas —
-> CH-1 fundação, CH-2 análise e modelos, CH-3 agente de IA, CH-4 Power BI e relatório. A interface
-> entre elas está em `docs/CONTRATO.md`.
+> **Este README cobre a camada de fundação.** O trabalho está dividido em quatro camadas que rodaram
+> em paralelo — fundação, análise e modelos, agente de IA, e comunicação (Power BI e relatório). A
+> interface entre elas está em `docs/CONTRATO.md`.
 
 ## Por onde começar
 
@@ -144,9 +144,9 @@ divergindo — é o comportamento correto, não um defeito.
 
 ---
 
-## O que a CH-1 entrega
+## O que a fundação entrega
 
-**1. Os três CSVs do contrato** — `data/processed/`, consumidos pelas outras três lanes.
+**1. Os três CSVs do contrato** — `data/processed/`, consumidos pelas outras três camadas.
 
 | arquivo | grão | linhas |
 |---|---|---|
@@ -243,10 +243,10 @@ docs/             índice em docs/README.md — ARQUITETURA, CONTRATO, DICIONARI
 docs/_processo/   diário de obra (mandatos, issues de contrato) — histórico, não entrega
 ```
 
-## Ambiente — protocolo entre as lanes
+## Ambiente — protocolo entre as camadas
 
-As quatro lanes dividem **um** `.venv/` e **um** `pyproject.toml`. `uv sync` não é aditivo: ele
-remove do venv tudo que não está no lockfile, apagando as dependências das outras lanes sem aviso.
+As quatro camadas dividem **um** `.venv/` e **um** `pyproject.toml`. `uv sync` não é aditivo: ele
+remove do venv tudo que não está no lockfile, apagando as dependências das outras camadas sem aviso.
 Isso já quebrou uma vez nesta sessão (`docs/_processo/CONTRATO-ISSUES.md` #3).
 
 | em vez de | use |

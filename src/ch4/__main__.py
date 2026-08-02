@@ -30,11 +30,11 @@ TEMPLATES = REPO_ROOT / "src" / "ch4"
 
 
 def cmd_status() -> int:
-    print("Fontes que a CH-4 consome:\n")
+    print("Fontes que a comunicação consome:\n")
     faltando = 0
     for _key, src, existe in status():
         marca = "ok  " if existe else "FALTA"
-        print(f"  [{marca}] {src.path:<42} {src.lane}  {src.descricao}")
+        print(f"  [{marca}] {src.path:<42} {src.camada}  {src.descricao}")
         faltando += 0 if existe else 1
     if faltando:
         print(f"\n{faltando} arquivo(s) ainda não entregue(s). Os entregáveis que dependem deles não renderizam.")
@@ -69,9 +69,9 @@ def cmd_fatos() -> int:
 def cmd_conferir() -> int:
     problemas = conferencias(Livro())
     if not problemas:
-        print("Conferência CH-4 × CH-2: sem divergência.")
+        print("Conferência comunicação × análise: sem divergência.")
         return 0
-    print("Conferência CH-4 × CH-2 encontrou divergência:\n")
+    print("Conferência comunicação × análise encontrou divergência:\n")
     for p in problemas:
         print(f"  - {p}")
     print("\nIsso é achado, não erro de digitação. Registre em docs/_processo/CONTRATO-ISSUES.md.")
@@ -98,7 +98,7 @@ def cmd_build() -> int:
 
     problemas = conferencias(livro)
     if problemas:
-        print("\nAtenção — divergência CH-4 × CH-2:")
+        print("\nAtenção — divergência comunicação × análise:")
         for p in problemas:
             print(f"  - {p}")
         falhou = True

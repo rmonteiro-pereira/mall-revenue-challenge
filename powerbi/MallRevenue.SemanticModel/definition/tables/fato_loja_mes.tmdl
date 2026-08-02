@@ -1,4 +1,4 @@
-/// Tabela analítica base: 10 lojas × 12 meses = 120 linhas, produzida pela CH-1.
+/// Tabela analítica base: 10 lojas × 12 meses = 120 linhas, produzida pela fundação.
 table fato_loja_mes
 
 	column loja

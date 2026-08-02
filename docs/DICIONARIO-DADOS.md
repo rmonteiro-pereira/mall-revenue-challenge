@@ -1,6 +1,6 @@
 # Dicionário de dados — `data/processed/`
 
-Definição exata de cada coluna que a CH-1 entrega. Se um número seu não bate com o de outra lane,
+Definição exata de cada coluna que a fundação entrega. Se um número seu não bate com o de outra camada,
 a resposta quase sempre está aqui.
 
 **Dialeto de todos os arquivos:** CSV UTF-8 **sem BOM**, separador `,`, decimal `.`, quebra de linha
@@ -33,7 +33,7 @@ dado do empregador, e o contrato proíbe commitar valor bruto. Para os limites e
 
 Zero nulos, zero duplicatas, todas as medidas > 0. As três medidas são **por metro quadrado ou em
 milhares** — nenhuma é um valor absoluto em reais. Converter para receita exige área (GLA) por loja,
-que **não está no dado**. A CH-4 mantém a premissa de área em `config/store_areas.json`; qualquer
+que **não está no dado**. A comunicação mantém a premissa de área em `config/store_areas.json`; qualquer
 número em R$ absolutos herda a incerteza dessa premissa e precisa dizer isso.
 
 ---
@@ -84,8 +84,8 @@ origem["rotulo"]                    # -> "empregador" | "sintetico"
 arquivo não existe carimbaria uma afirmação de origem não merecida num entregável — exatamente a
 falha que este arquivo existe para impedir.
 
-- **CH-2:** use `rotulo` como `fonte_dos_dados` em `reports/*.json`, no lugar do caminho intermediário.
-- **CH-4:** para qualquer coisa renderizada, prefira o `uma_linha()` da CH-2 a este `nota` — ver abaixo.
+- **análise:** use `rotulo` como `fonte_dos_dados` em `reports/*.json`, no lugar do caminho intermediário.
+- **comunicação:** para qualquer coisa renderizada, prefira o `uma_linha()` da análise a este `nota` — ver abaixo.
 
 ### Os nomes das chaves são carregantes
 
@@ -95,16 +95,16 @@ de caminho é lido de `("caminho", "caminho_origem", "origem", "arquivo", "path"
 A primeira versão deste arquivo chamava esse campo de `arquivo_origem`, que **não está nessa lista**.
 Nada quebrava: `rotulo` e `sha256` resolviam normalmente e o caminho de origem simplesmente sumia
 de todo `reports/*.json`, sem erro em lugar nenhum. Hoje o campo se chama `caminho` — a grafia que
-o `MANDATE-CH1-FONTE.md` especifica e que os próprios testes da CH-2 usam.
+o `MANDATE-CH1-FONTE.md` especifica e que os próprios testes da análise usam.
 
-`tests/test_provenance_interop.py` lê as tuplas de grafias direto do módulo da CH-2 e falha se
+`tests/test_provenance_interop.py` lê as tuplas de grafias direto do módulo da análise e falha se
 alguma delas deixar de casar. Se aquela tupla mudar, o teste quebra em vez de o campo sumir calado.
 
 ### Uma frase, não duas
 
-A CH-2 expõe `uma_linha()`, que compõe a frase de origem a partir dos rótulos dela. O `nota` daqui é
+A análise expõe `uma_linha()`, que compõe a frase de origem a partir dos rótulos dela. O `nota` daqui é
 a mesma frase, escrita de forma independente. Para **qualquer artefato renderizado** — cabeçalho do
-relatório, rodapé do slide, dashboard — use o `uma_linha()` da CH-2, para haver uma fonte só e as
+relatório, rodapé do slide, dashboard — use o `uma_linha()` da análise, para haver uma fonte só e as
 duas não divergirem com o tempo. O `nota` é para quem abre o `_fonte.json` direto.
 
 ---
@@ -173,7 +173,7 @@ anual — não "22,5% acima de Outubro", e não "22,5% de crescimento".
 
 ---
 
-## A nota de confundimento — vale para todas as lanes
+## A nota de confundimento — vale para todas as camadas
 
 `evento` é uma **função determinística** de `mes_num`: 12 eventos distintos para 12 meses, um por
 mês. Março é o único mês sem evento, e é rotulado "Sem evento especial".
@@ -188,4 +188,4 @@ O que não se pode: *"A Black Friday elevou as vendas em 22,5%."*
 
 A segunda frase precisaria de pelo menos um novembro sem Black Friday para ser testada, e o dado tem
 um único ciclo de 12 meses. A distinção entre as duas é provavelmente o ponto mais avaliado do
-desafio inteiro — está em `notebooks/eda.ipynb` e vai para o `model_card.json` da CH-2.
+desafio inteiro — está em `notebooks/eda.ipynb` e vai para o `model_card.json` da análise.

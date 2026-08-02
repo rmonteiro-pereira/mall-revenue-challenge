@@ -1,4 +1,4 @@
-# Model card — CH-2
+# Model card
 
 **Proveniência:** sintetico — Apurado sobre o SUBSTITUTO SINTÉTICO, não sobre a base do empregador. O gerador reproduz a estrutura do problema, nunca os valores: os números aqui ficam próximos dos da base real, não idênticos.  
 **Arquivo lido:** `data/processed/fato_loja_mes.csv` · **hash:** `sha256:838740792bfc…`  

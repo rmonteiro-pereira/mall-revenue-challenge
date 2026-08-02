@@ -1,7 +1,7 @@
 [project]
 name = "mall-revenue-challenge"
 version = "0.1.0"
-description = "Mall revenue challenge - CH-1 foundation: pipeline, tidy data, EDA, synthetic generator"
+description = "Mall revenue challenge - foundation layer: pipeline, tidy data, EDA, synthetic generator"
 requires-python = "==3.12.*"
 dependencies = [
     "pandas==2.2.3",

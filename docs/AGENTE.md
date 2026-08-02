@@ -1,4 +1,4 @@
-# CH-3 — Agente de IA
+# Agente de IA
 
 Entregável do requisito 4 do enunciado: um agente baseado em LLM que responde perguntas
 preditivas sobre projeção de vendas e impacto de eventos e campanhas.
@@ -257,14 +257,14 @@ LLM_TIMEOUT=180
 
 ## De onde vêm os dados
 
-`loader.py` prefere sempre os artefatos de produção — `data/processed/*.csv` da CH-1 e
-`reports/*.json` da CH-2 — e só cai para as fixtures da CH-3 quando o arquivo real não
+`loader.py` prefere sempre os artefatos de produção — `data/processed/*.csv` da fundação e
+`reports/*.json` da análise — e só cai para as fixtures do agente quando o arquivo real não
 existe. Quando cai, a procedência viaja em **toda** saída de ferramenta e o agente é
 obrigado a avisar logo no começo da resposta. Um número de fixture apresentado como
 medição é exatamente a falha que este entregável não pode ter.
 
 As fixtures (`src/agent/fixtures/`) existem para o agente ser construído e testado antes
-de as outras lanes entregarem, e para os testes rodarem sem tocar em dado do empregador.
+de as outras camadas entregarem, e para os testes rodarem sem tocar em dado do empregador.
 Ver o README de lá: nenhum valor sai de `data/raw/`, e a forma vem dos fatos publicados no
 `CONTRATO.md`.
 
@@ -280,7 +280,7 @@ python -m pytest tests -k agent -q
 119 testes, sem rede e sem depender do Ollama estar no ar. O que cobrem, além do óbvio:
 
 - as 5 perguntas do roteiro passam no guardrail — contra as fixtures **e** contra os
-  dados reais da CH-1/CH-2, quando presentes;
+  dados reais da fundação/análise, quando presentes;
 - as 4 armadilhas do mandato são recusadas, e perguntas legítimas parecidas **não** são
   (regressão de falso positivo: "ao longo do tempo", "ação de marketing");
 - o dialeto do Ollama: `tool_calls` sem `id`, `arguments` como objeto ou como string,

@@ -50,7 +50,7 @@ def main() -> int:
             divergencias.append(f"{rotulo}: obtido {obtido:.4f}, contrato {esperado}")
 
     print("Conferência da seção 'Fatos medidos' de docs/CONTRATO.md")
-    print("Fonte: data/processed/*.csv (CH-1)\n")
+    print("Fonte: data/processed/*.csv (fundação)\n")
 
     print("-- forma da base --")
     checa("linhas", float(len(rows)), "120", 0)
@@ -119,7 +119,7 @@ def main() -> int:
     try:
         num = sum(r["aluguel_m2"] * livro.area(r["loja"]) for r in rows)
         den = sum(r["vendas_m2"] * livro.area(r["loja"]) for r in rows)
-        print(_linha("agregado ponderado pela área suposta (CH-4)", 100 * num / den, None, 2))
+        print(_linha("agregado ponderado pela área suposta (comunicação)", 100 * num / den, None, 2))
     except Exception as exc:  # noqa: BLE001
         print(f"      ponderado por área indisponível: {exc}")
 
@@ -156,7 +156,7 @@ def main() -> int:
         f"{r['loja']} {r['fluxo_mil_medio']:.2f}" for r in ordem_fluxo[:3]))
     if pos_fluxo != 2:
         divergencias.append(
-            f"Joias Elegance é o {pos_fluxo}º menor fluxo, não o 2º menor como diz o mandato da CH-4"
+            f"Joias Elegance é o {pos_fluxo}º menor fluxo, não o 2º menor como diz o mandato da comunicação"
         )
 
     print()

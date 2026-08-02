@@ -1,4 +1,4 @@
-/// Grade do cenário de campanha em março, vinda pronta de reports/insights.json (CH-2).
+/// Grade do cenário de campanha em março, vinda pronta de reports/insights.json (análise).
 /// Nenhum coeficiente é digitado em DAX: a elasticidade mora num arquivo, e copiá-la para cá
 /// criaria uma segunda fonte que envelhece.
 /// Fica SEM relacionamento: alimenta a página 3 e a segmentação de lift.
@@ -22,7 +22,7 @@ table cenario_marco
 		sourceColumn: vendas_m2_projetada
 		formatString: \R\$ #,##0.00
 
-	/// A chave original da CH-2 tem "$", que é nome inválido de coluna em DAX. É a única
+	/// A chave original da análise tem "$", que é nome inválido de coluna em DAX. É a única
 	/// alteração feita nos números deles: o nome, nunca o valor.
 	column ganho_rs_por_m2
 		dataType: double
