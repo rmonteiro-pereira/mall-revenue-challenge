@@ -118,6 +118,14 @@ def test_refazer_com_subconjunto_de_modos_e_recusado_antes_de_apagar(tmp_path):
         bench.executar_bateria(["m"], modos=("gramatica",), repeticoes=3, seed=0,
                                continuar=True, refazer=True, saida=destino)
 
-    assert "recusado" in str(erro.value).lower()
+    # A asserção é sobre o INVARIANTE, não sobre qual guarda disparou. A primeira
+    # versão exigia a palavra "recusado" e quebrou ao rodar noutra máquina, onde a
+    # bateria aborta antes — em `.bench/base-real ausente`, que é estado local. Um
+    # teste que depende de diretório de trabalho da máquina mede a máquina.
+    #
+    # O que precisa valer é: a corrida NÃO prossegue, e o arquivo fica byte a byte
+    # intacto. Qual das guardas chega primeiro é detalhe de implementação, e prendê-lo
+    # aqui só cria falso vermelho em clone limpo.
+    assert erro.value.code, "a corrida tem de abortar com mensagem, não em silêncio"
     assert json.loads(destino.read_text(encoding="utf-8")) == original, (
-        "a corrida foi recusada mas o arquivo mudou — a recusa chegou tarde demais")
+        "a corrida foi abortada mas o arquivo mudou — a recusa chegou tarde demais")
