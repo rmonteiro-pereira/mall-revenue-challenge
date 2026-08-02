@@ -34,6 +34,7 @@ reproduzível num clone limpo. O que se mede aqui é o modelo, não o dado.
 from __future__ import annotations
 
 import argparse
+import atexit
 import json
 import os
 import statistics
@@ -545,7 +546,28 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
         fracao_vram = round(na_gpu / tot, 3) if tot else None
     saida["carga"]["fracao_em_vram"] = fracao_vram
     saida["carga"]["inferencia_em_gpu"] = (fracao_vram is not None and fracao_vram >= 0.9)
-    if fracao_vram is not None and fracao_vram < 0.9:
+
+    # Este guarda FALHAVA ABERTO, e falhava justamente no caso que ele existe para
+    # pegar. A condição era `fracao_vram is not None and fracao_vram < 0.9`: quando a
+    # consulta a /api/ps voltava vazia, `fracao_vram` ficava None e a corrida seguia
+    # como se estivesse tudo bem. Só que consulta vazia É o sintoma — o modelo não
+    # está residente. Aconteceu com o `qwen3.6:27b` nesta bateria: gravou null e
+    # mediu 126 execuções mesmo assim.
+    #
+    # "Não consegui medir" e "medi e está bom" são resultados diferentes, e só um
+    # deles autoriza continuar. Uma checagem que trata ausência de dado como
+    # aprovação não é checagem, é decoração — e esta em particular guarda a coluna de
+    # latência inteira.
+    if fracao_vram is None:
+        aviso = ("carreguei o modelo mas /api/ps não o devolve — não dá para saber se "
+                 "ele está em VRAM ou em RAM. Isso costuma significar que outra coisa "
+                 "o despejou logo depois da carga (outra bateria? outro cliente?). "
+                 "Medir latência sem saber onde o modelo está não mede o modelo.")
+        saida["erro"] = aviso
+        if verboso:
+            print(f"  ABORTADO: {aviso}")
+        return saida
+    if fracao_vram < 0.9:
         aviso = (f"modelo carregou com apenas {fracao_vram:.0%} em VRAM — a inferência "
                  f"sai em CPU e a latência medida NÃO é do modelo. Descarregue o que "
                  f"estiver residente e refaça.")
@@ -662,6 +684,65 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
 
 
 # --------------------------------------------------------------------------- #
+def _processo_vivo(pid: int) -> bool:
+    """`os.kill(pid, 0)` não existe no Windows; `OpenProcess` responde o mesmo."""
+    if os.name != "nt":
+        try:
+            os.kill(pid, 0)
+            return True
+        except (ProcessLookupError, PermissionError):
+            return os.name != "nt"
+    import ctypes
+    handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+    if not handle:
+        return False
+    codigo = ctypes.c_ulong()
+    ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(codigo))
+    ctypes.windll.kernel32.CloseHandle(handle)
+    return codigo.value == 259          # STILL_ACTIVE
+
+
+def _tomar_a_trava(destino: Path) -> Path:
+    """Impede duas baterias de escreverem o mesmo JSON — e de brigarem pela GPU.
+
+    Isto existe porque aconteceu, e custou horas. Duas invocações rodaram ao mesmo
+    tempo sobre `reports/benchmark-roster-v2.json`: uma carregou um modelo de 20,45 GB
+    e a outra um de 16 GB, numa placa de 24 GB. O Ollama passou a despejar um para
+    carregar o outro A CADA CASO, e o custo por caso foi de 34s para 130s — um fator
+    de 3,7x que eu persegui em GPU, em CPU, em `keep_alive` e no prompt antes de olhar
+    a lista de processos.
+
+    `--continuar` NÃO protege disto: ele impede refazer trabalho, não impede corrida
+    concorrente. E o guarda de folga de memória também não, porque ele lê a VRAM livre
+    no instante da carga — e no instante em que a segunda subiu havia folga, já que a
+    primeira estava entre modelos.
+
+    A trava guarda PID e horário, e um lock cujo dono morreu pode ser tomado: uma
+    bateria que caiu no meio não pode deixar o arquivo inutilizável até alguém apagar
+    um `.lock` à mão.
+    """
+    trava = destino.with_suffix(destino.suffix + ".lock")
+    if trava.exists():
+        try:
+            dono = json.loads(trava.read_text(encoding="utf-8"))
+            pid, desde = int(dono["pid"]), dono.get("desde", "?")
+        except (json.JSONDecodeError, KeyError, ValueError, OSError):
+            pid, desde = -1, "?"
+        if pid > 0 and _processo_vivo(pid):
+            raise SystemExit(
+                f"outra bateria já está escrevendo {destino}: PID {pid}, desde {desde}.\n"
+                f"Duas corridas simultâneas disputam a GPU e o Ollama passa a despejar "
+                f"um modelo para carregar o outro a cada caso — medido: 34s por caso "
+                f"vira 130s.\nEspere ela terminar, ou pare o PID {pid}, ou use "
+                f"`-o` com outro arquivo.")
+        print(f"  (trava órfã de PID {pid} removida — o processo não existe mais)")
+    trava.write_text(json.dumps(
+        {"pid": os.getpid(), "desde": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+         "saida": str(destino)}, ensure_ascii=False), encoding="utf-8")
+    atexit.register(lambda: trava.unlink(missing_ok=True))
+    return trava
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Benchmark do roster de LLMs locais.")
     ap.add_argument("-m", "--modelos", nargs="+", required=False, default=[])
@@ -813,6 +894,7 @@ def main(argv: list[str] | None = None) -> int:
 
     destino = Path(args.saida)
     destino.parent.mkdir(parents=True, exist_ok=True)
+    trava = _tomar_a_trava(destino)
 
     # --continuar: a bateria não cabe numa sessão só — modelos terminam de baixar em
     # horários diferentes, e um host que trava com dois modelos residentes não
