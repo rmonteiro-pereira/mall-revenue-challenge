@@ -1591,7 +1591,7 @@
   "sha256_confere": true,
   "linhas": 120,
   "lojas": 10,
-  "gerado_em": "2026-08-02T01:38:56+00:00",
+  "gerado_em": "2026-08-02T00:22:07+00:00",
   "processados": [
    {
     "caminho": "data/processed/fato_loja_mes.csv",
@@ -2186,12 +2186,12 @@
      {
       "caminho": "src/pipeline/clean.py",
       "existe": true,
-      "bytes": 1756
+      "bytes": 1709
      },
      {
       "caminho": "src/pipeline/validate.py",
       "existe": true,
-      "bytes": 3801
+      "bytes": 3686
      },
      {
       "caminho": "src/pipeline/features.py",
@@ -2206,7 +2206,7 @@
      {
       "caminho": "src/pipeline/provenance.py",
       "existe": true,
-      "bytes": 7504
+      "bytes": 7509
      }
     ]
    },
@@ -2255,7 +2255,7 @@
      {
       "caminho": "src/analysis/models.py",
       "existe": true,
-      "bytes": 11415
+      "bytes": 12916
      },
      {
       "caminho": "src/analysis/validation.py",
@@ -2275,7 +2275,7 @@
      {
       "caminho": "src/analysis/model_card.py",
       "existe": true,
-      "bytes": 15881
+      "bytes": 15862
      }
     ]
    },
@@ -2288,37 +2288,37 @@
      {
       "caminho": "reports/pca.json",
       "existe": true,
-      "bytes": 4005
+      "bytes": 4019
      },
      {
       "caminho": "reports/modelo_sazonal.json",
       "existe": true,
-      "bytes": 3797
+      "bytes": 3811
      },
      {
       "caminho": "reports/modelo_elasticidade.json",
       "existe": true,
-      "bytes": 3824
+      "bytes": 4375
      },
      {
       "caminho": "reports/validacao.json",
       "existe": true,
-      "bytes": 8694
+      "bytes": 8708
      },
      {
       "caminho": "reports/diagnostico_aluguel.json",
       "existe": true,
-      "bytes": 5017
+      "bytes": 5031
      },
      {
       "caminho": "reports/insights.json",
       "existe": true,
-      "bytes": 10225
+      "bytes": 10239
      },
      {
       "caminho": "reports/model_card.json",
       "existe": true,
-      "bytes": 10377
+      "bytes": 10373
      }
     ]
    },
@@ -2331,27 +2331,27 @@
      {
       "caminho": "src/reporting/facts.py",
       "existe": true,
-      "bytes": 39926
+      "bytes": 39305
      },
      {
       "caminho": "src/reporting/render.py",
       "existe": true,
-      "bytes": 5116
+      "bytes": 5122
      },
      {
       "caminho": "src/reporting/painel.py",
       "existe": true,
-      "bytes": 42451
+      "bytes": 42491
      },
      {
       "caminho": "src/reporting/semantica.py",
       "existe": true,
-      "bytes": 5104
+      "bytes": 5110
      },
      {
       "caminho": "src/reporting/pbip_report.py",
       "existe": true,
-      "bytes": 32031
+      "bytes": 32945
      }
     ]
    },
@@ -2364,7 +2364,7 @@
      {
       "caminho": "src/agent/tools.py",
       "existe": true,
-      "bytes": 51959
+      "bytes": 56655
      },
      {
       "caminho": "src/agent/agent.py",
@@ -2392,27 +2392,27 @@
      {
       "caminho": "reports/RELATORIO.md",
       "existe": true,
-      "bytes": 43861
+      "bytes": 25012
      },
      {
       "caminho": "slides/slide.html",
       "existe": true,
-      "bytes": 15069
+      "bytes": 15074
      },
      {
       "caminho": "dashboard/index.html",
       "existe": true,
-      "bytes": 36351
+      "bytes": 36252
      },
      {
       "caminho": "web/painel.html",
       "existe": true,
-      "bytes": 388
+      "bytes": 401
      },
      {
       "caminho": "web/operacao.html",
       "existe": true,
-      "bytes": 408
+      "bytes": 421
      }
     ]
    }
