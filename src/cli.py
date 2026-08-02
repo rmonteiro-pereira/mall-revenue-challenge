@@ -310,7 +310,7 @@ def cmd_pbip(a: argparse.Namespace) -> int:
         rc = gerar()
         if rc:
             return rc
-    from src.reporting.pbip_schema import main as validar
+    from src.reporting.pbip_report import validar_schemas as validar
 
     return validar()
 

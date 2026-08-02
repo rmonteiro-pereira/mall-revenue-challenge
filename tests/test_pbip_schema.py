@@ -20,7 +20,7 @@ import shutil
 
 import pytest
 
-from src.reporting import pbip_schema
+from src.reporting import pbip_report as pbip_schema
 
 # Import duro, não `importorskip`: `jsonschema` está declarado no extra `dev` do pyproject e o CI
 # roda `uv sync --all-extras`. Um gate que se auto-pula quando a dependência falta é a mesma falha

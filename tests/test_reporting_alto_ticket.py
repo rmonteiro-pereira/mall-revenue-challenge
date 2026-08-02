@@ -23,7 +23,7 @@ import re
 
 import pytest
 
-from src.reporting.charts_dash import dispersao_lojas
+from src.reporting.charts import dispersao_lojas
 from src.reporting.facts import (
     MARGEM_MIN,
     POS_FLUXO_MAX,
@@ -41,7 +41,7 @@ from src.reporting.sources import REPO_ROOT
 # (`test_gerador_reemite_exatamente_o_que_esta_commitado`), então nem cabia trocar o nome cravado
 # por uma consulta ao dado: o título passou a descrever a forma do gráfico, e quem é a loja o
 # próprio visual escreve, lendo do modelo.
-MODULOS = ["facts.py", "charts_dash.py", "conferir_contrato.py", "dashboard.py", "pbip_report.py"]
+MODULOS = ["facts.py", "charts.py", "conferir_contrato.py", "dashboard.py", "pbip_report.py"]
 
 
 def _linha(loja: str, aluguel: float, vendas: float, fluxo: float, pct: float = 8.5) -> dict:

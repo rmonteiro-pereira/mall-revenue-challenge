@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import csv
 
-from . import fmt
+from .facts import brl, num
 from .facts import Livro, loja_alto_ticket, mean
 from .sources import REPO_ROOT, FonteAusente
 
@@ -122,9 +122,9 @@ def valores_esperados(livro: Livro) -> str:
     media_vendas = total_vendas / len(livro.fato_rows)
 
     partes.append(_bloco("Página 1 — Visão executiva", [
-        ("Vendas/m² — média mensal por loja", fmt.brl(media_vendas)),
-        ("Vendas/m² — soma das 120 linhas", fmt.brl(total_vendas)),
-        ("Fluxo — soma anual das 10 lojas", fmt.num(total_fluxo, 2) + " mil visitantes"),
+        ("Vendas/m² — média mensal por loja", brl(media_vendas)),
+        ("Vendas/m² — soma das 120 linhas", brl(total_vendas)),
+        ("Fluxo — soma anual das 10 lojas", num(total_fluxo, 2) + " mil visitantes"),
         ("Aluguel como % das vendas — média entre lojas", t("aluguel_pct_medio")),
         ("Melhor mês (vendas vs média anual)", "Dezembro " + t("dez_vendas_delta")),
         ("Pior mês (vendas vs média anual)", "Março " + t("marco_vendas_delta")),
@@ -156,7 +156,7 @@ def valores_esperados(livro: Livro) -> str:
             (f"{alto.loja} — posição em fluxo",
              t("alto_ticket_fluxo_posicao") + f" de {alto.n_lojas} (menor)"),
             ("loja de alto ticket — razão vendas/m² por mil visitantes",
-             t("alto_ticket_razao") + f" ({fmt.num(alto.margem, 2)}× a 2ª colocada, {alto.vice})"),
+             t("alto_ticket_razao") + f" ({num(alto.margem, 2)}× a 2ª colocada, {alto.vice})"),
         ]
     else:
         pagina2 += [

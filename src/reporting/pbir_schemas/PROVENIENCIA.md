@@ -11,7 +11,7 @@ edição de uma linha.
 | copiado em | 2026-08-01 |
 
 O caminho de cada arquivo aqui é **o caminho da própria URL** que ele serve, menos o prefixo
-`https://developer.microsoft.com/json-schemas/`. Isso não é organização, é o mapeamento: `pbip_schema.py`
+`https://developer.microsoft.com/json-schemas/`. Isso não é organização, é o mapeamento: `pbip_report.validar_schemas`
 converte a URL declarada no `$schema` de cada arquivo do PBIP para um caminho aqui por strip de
 prefixo, e o teste `test_cada_schema_vendorizado_esta_sob_o_caminho_da_propria_url` confere que o
 `$id` de cada schema bate com a URL sob a qual ele é registrado. Um schema no diretório errado

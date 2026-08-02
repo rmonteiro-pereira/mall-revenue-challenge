@@ -16,8 +16,60 @@ import math
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from . import fmt
 from .sources import FonteAusente, detectar_fonte, read_csv, read_json
+
+
+# -------------------------------------------------------------------------- #
+# formatação canônica dos números publicados (ex-src/reporting/fmt.py)
+# -------------------------------------------------------------------------- #
+MINUS = "−"  # true minus sign, not a hyphen — renders correctly next to digits
+
+
+def num(value: float, casas: int = 2) -> str:
+    """1422.38 -> '1.422,38'."""
+    negative = value < 0
+    text = f"{abs(value):,.{casas}f}"
+    # en-US grouping -> pt-BR grouping, via a placeholder so the swap cannot collide
+    text = text.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+    return (MINUS + text) if negative else text
+
+
+def pct(value: float, casas: int = 1) -> str:
+    """0.171 -> '17,1%'. Takes a fraction, not an already-multiplied percentage."""
+    return num(value * 100, casas) + "%"
+
+
+def pct_pts(value: float, casas: int = 2) -> str:
+    """Already-in-percent value: 8.5 -> '8,50%'."""
+    return num(value, casas) + "%"
+
+
+def delta_pct(value: float, casas: int = 1) -> str:
+    """Signed change from a fraction: -0.171 -> '−17,1%', 0.349 -> '+34,9%'."""
+    body = num(abs(value) * 100, casas)
+    return (MINUS if value < 0 else "+") + body + "%"
+
+
+def brl(value: float, casas: int = 2) -> str:
+    return "R$ " + num(value, casas)
+
+
+def brl_compact(value: float) -> str:
+    """Large money in a form a director reads at a glance: 'R$ 1,2 mi'."""
+    if abs(value) >= 1_000_000:
+        return "R$ " + num(value / 1_000_000, 2) + " mi"
+    if abs(value) >= 1_000:
+        return "R$ " + num(value / 1_000, 1) + " mil"
+    return brl(value)
+
+
+def ratio(value: float, casas: int = 3) -> str:
+    """Correlations, elasticities, R^2 — no unit, no percent."""
+    return num(value, casas)
+
+
+def interval(low: float, high: float, casas: int = 2) -> str:
+    return f"[{num(low, casas)}; {num(high, casas)}]"
 
 MESES = {
     1: "Janeiro", 2: "Fevereiro", 3: "Março", 4: "Abril", 5: "Maio", 6: "Junho",
@@ -234,25 +286,25 @@ def _delta_indice(livro: Livro, mes: int, coluna: str) -> float:
 @fato("marco_vendas_delta")
 def _(l):
     v = _delta_indice(l, 3, "indice_vendas")
-    return Fato("marco_vendas_delta", v, fmt.delta_pct(v), f"{F3}, indice_vendas do mês 3 menos 1")
+    return Fato("marco_vendas_delta", v, delta_pct(v), f"{F3}, indice_vendas do mês 3 menos 1")
 
 
 @fato("marco_fluxo_delta")
 def _(l):
     v = _delta_indice(l, 3, "indice_fluxo")
-    return Fato("marco_fluxo_delta", v, fmt.delta_pct(v), f"{F3}, indice_fluxo do mês 3 menos 1")
+    return Fato("marco_fluxo_delta", v, delta_pct(v), f"{F3}, indice_fluxo do mês 3 menos 1")
 
 
 @fato("dez_vendas_delta")
 def _(l):
     v = _delta_indice(l, 12, "indice_vendas")
-    return Fato("dez_vendas_delta", v, fmt.delta_pct(v), f"{F3}, indice_vendas do mês 12 menos 1")
+    return Fato("dez_vendas_delta", v, delta_pct(v), f"{F3}, indice_vendas do mês 12 menos 1")
 
 
 @fato("nov_vendas_delta")
 def _(l):
     v = _delta_indice(l, 11, "indice_vendas")
-    return Fato("nov_vendas_delta", v, fmt.delta_pct(v), f"{F3}, indice_vendas do mês 11 menos 1")
+    return Fato("nov_vendas_delta", v, delta_pct(v), f"{F3}, indice_vendas do mês 11 menos 1")
 
 
 def _vpv_indice(livro: Livro) -> dict[int, float]:
@@ -266,7 +318,7 @@ def _vpv_fato(nome: str, mes: int):
     def _(l, _mes=mes, _nome=nome):
         v = _vpv_indice(l)[_mes]
         return Fato(
-            _nome, v, fmt.num(v, 3),
+            _nome, v, num(v, 3),
             f"{F3}, vendas_por_visitante do mês {_mes} dividida pela média dos 12 meses",
         )
 
@@ -449,7 +501,7 @@ def alto_ticket_confirmado(livro: "Livro") -> AltoTicket:
 def _(l):
     row = min(l.dim, key=lambda r: r["aluguel_pct_vendas"])
     return Fato("aluguel_pct_min", row["aluguel_pct_vendas"],
-                fmt.pct_pts(row["aluguel_pct_vendas"]), f"{F2}, menor aluguel_pct_vendas")
+                pct_pts(row["aluguel_pct_vendas"]), f"{F2}, menor aluguel_pct_vendas")
 
 
 @fato("aluguel_pct_min_loja")
@@ -462,7 +514,7 @@ def _(l):
 def _(l):
     row = max(l.dim, key=lambda r: r["aluguel_pct_vendas"])
     return Fato("aluguel_pct_max", row["aluguel_pct_vendas"],
-                fmt.pct_pts(row["aluguel_pct_vendas"]), f"{F2}, maior aluguel_pct_vendas")
+                pct_pts(row["aluguel_pct_vendas"]), f"{F2}, maior aluguel_pct_vendas")
 
 
 @fato("aluguel_pct_max_loja")
@@ -477,7 +529,7 @@ def _(l):
     # suposta — isto é, citando uma premissa da CH-4 como se fosse medida. Ver #8(b) em
     # docs/_processo/CONTRATO-ISSUES.md. A coluna já vem em pontos percentuais (#6 da CH-1).
     v = mean(r["aluguel_pct_vendas"] for r in l.dim)
-    return Fato("aluguel_pct_medio", v, fmt.pct_pts(v, 1),
+    return Fato("aluguel_pct_medio", v, pct_pts(v, 1),
                 f"{F2}, média simples de aluguel_pct_vendas nas 10 lojas",
                 "média simples entre lojas")
 
@@ -485,13 +537,13 @@ def _(l):
 @fato("vendas_m2_media_mensal")
 def _(l):
     v = mean(r["vendas_m2"] for r in l.fato_rows)
-    return Fato("vendas_m2_media_mensal", v, fmt.brl(v), f"{F1}, média de vendas_m2 nas 120 linhas")
+    return Fato("vendas_m2_media_mensal", v, brl(v), f"{F1}, média de vendas_m2 nas 120 linhas")
 
 
 @fato("vendas_m2_total")
 def _(l):
     v = sum(r["vendas_m2"] for r in l.fato_rows)
-    return Fato("vendas_m2_total", v, fmt.brl(v),
+    return Fato("vendas_m2_total", v, brl(v),
                 f"{F1}, soma de vendas_m2 nas 120 linhas — é a âncora do teste de importação")
 
 
@@ -509,7 +561,7 @@ def _(l):
 @fato("fluxo_total")
 def _(l):
     v = sum(r["fluxo_mil"] for r in l.fato_rows)
-    return Fato("fluxo_total", v, fmt.num(v, 2) + " mil",
+    return Fato("fluxo_total", v, num(v, 2) + " mil",
                 f"{F1}, soma de fluxo_mil nas 120 linhas — NÃO é público do shopping, "
                 f"e não deve ser publicado como tal")
 
@@ -518,7 +570,7 @@ def _(l):
 def _(l):
     linhas = l.fato_rows
     v = sum(r["fluxo_mil"] for r in linhas) / len(linhas)
-    return Fato("fluxo_medio_loja_mes", v, fmt.num(v, 2) + " mil",
+    return Fato("fluxo_medio_loja_mes", v, num(v, 2) + " mil",
                 f"{F1}, média de fluxo_mil por loja-mês nas 120 linhas")
 
 
@@ -536,21 +588,21 @@ def _(l):
 @fato("alto_ticket_fluxo_mil")
 def _(l):
     a = alto_ticket_confirmado(l)
-    return Fato("alto_ticket_fluxo_mil", a.fluxo_mil_medio, fmt.num(a.fluxo_mil_medio, 2) + " mil",
+    return Fato("alto_ticket_fluxo_mil", a.fluxo_mil_medio, num(a.fluxo_mil_medio, 2) + " mil",
                 f"{F2_AT} — fluxo_mil_medio")
 
 
 @fato("alto_ticket_vendas_m2")
 def _(l):
     a = alto_ticket_confirmado(l)
-    return Fato("alto_ticket_vendas_m2", a.vendas_m2_media, fmt.brl(a.vendas_m2_media),
+    return Fato("alto_ticket_vendas_m2", a.vendas_m2_media, brl(a.vendas_m2_media),
                 f"{F2_AT} — vendas_m2_media")
 
 
 @fato("alto_ticket_razao")
 def _(l):
     a = alto_ticket_confirmado(l)
-    return Fato("alto_ticket_razao", a.razao, fmt.num(a.razao, 0),
+    return Fato("alto_ticket_razao", a.razao, num(a.razao, 0),
                 f"{F2_AT} — vendas_m2_media dividida por fluxo_mil_medio",
                 "R$/m² por mil visitantes")
 
@@ -582,7 +634,7 @@ def _corr_fato(nome: str, a: str, b: str, modo: str):
     @fato(nome)
     def _(l, _a=a, _b=b, _calc=calc, _rot=rotulo, _nome=nome):
         v = _calc(l.fato_rows, _a, _b)
-        return Fato(_nome, v, fmt.ratio(v), f"{F1}, correlação de Pearson {_a}~{_b}, {_rot[0]}", _rot[1])
+        return Fato(_nome, v, ratio(v), f"{F1}, correlação de Pearson {_a}~{_b}, {_rot[0]}", _rot[1])
 
 
 for _n, _a, _b, _m in [
@@ -606,19 +658,19 @@ def _corr_fluxo_por_loja(livro: Livro) -> dict[str, float]:
 @fato("corr_fluxo_loja_min")
 def _(l):
     v = min(_corr_fluxo_por_loja(l).values())
-    return Fato("corr_fluxo_loja_min", v, fmt.num(v, 2), f"{F1}, menor correlação vendas~fluxo entre as 10 lojas", "por loja")
+    return Fato("corr_fluxo_loja_min", v, num(v, 2), f"{F1}, menor correlação vendas~fluxo entre as 10 lojas", "por loja")
 
 
 @fato("corr_fluxo_loja_max")
 def _(l):
     v = max(_corr_fluxo_por_loja(l).values())
-    return Fato("corr_fluxo_loja_max", v, fmt.num(v, 2), f"{F1}, maior correlação vendas~fluxo entre as 10 lojas", "por loja")
+    return Fato("corr_fluxo_loja_max", v, num(v, 2), f"{F1}, maior correlação vendas~fluxo entre as 10 lojas", "por loja")
 
 
 @fato("sd_aluguel_entre")
 def _(l):
     v = sd([mean(r["aluguel_m2"] for r in g) for g in by_store(l.fato_rows).values()])
-    return Fato("sd_aluguel_entre", v, fmt.num(v, 2), f"{F1}, desvio-padrão das médias de aluguel_m2 por loja")
+    return Fato("sd_aluguel_entre", v, num(v, 2), f"{F1}, desvio-padrão das médias de aluguel_m2 por loja")
 
 
 @fato("sd_aluguel_dentro")
@@ -627,7 +679,7 @@ def _(l):
     # o 2,67 publicado no contrato. Ver #8(a) em docs/_processo/CONTRATO-ISSUES.md — as variantes vão de
     # 2,62 a 2,72 e nenhuma conclusão muda, mas duas lanes citando números diferentes, sim.
     v = mean(sd([r["aluguel_m2"] for r in g]) for g in by_store(l.fato_rows).values())
-    return Fato("sd_aluguel_dentro", v, fmt.num(v, 2),
+    return Fato("sd_aluguel_dentro", v, num(v, 2),
                 f"{F1}, média dos desvios-padrão de aluguel_m2 calculados dentro de cada loja",
                 "média dos desvios por loja (ddof=1)")
 
@@ -635,7 +687,7 @@ def _(l):
 @fato("sd_aluguel_razao")
 def _(l):
     v = l.get("sd_aluguel_entre").valor / l.get("sd_aluguel_dentro").valor
-    return Fato("sd_aluguel_razao", v, fmt.num(v, 1) + "×",
+    return Fato("sd_aluguel_razao", v, num(v, 1) + "×",
                 "razão entre sd_aluguel_entre e sd_aluguel_dentro",
                 "ambos na variante do contrato")
 
@@ -646,7 +698,7 @@ def _(l):
     h1 = mean(r["aluguel_m2"] for r in l.fato_rows if r["mes_num"] <= 6) / base
     h2 = mean(r["aluguel_m2"] for r in l.fato_rows if r["mes_num"] >= 7) / base
     v = h2 / h1 - 1
-    return Fato("degrau_julho", v, fmt.delta_pct(v, 2),
+    return Fato("degrau_julho", v, delta_pct(v, 2),
                 f"{F1}, aluguel_m2 médio do 2º semestre sobre o do 1º semestre, ambos indexados pela média anual")
 
 
@@ -655,13 +707,13 @@ def _(l):
 @fato("elasticidade")
 def _(l):
     v = float(l.elast["elasticidade"])
-    return Fato("elasticidade", v, fmt.ratio(v, 2), f"{J_EL}, campo elasticidade")
+    return Fato("elasticidade", v, ratio(v, 2), f"{J_EL}, campo elasticidade")
 
 
 @fato("elasticidade_ic95")
 def _(l):
     low, high = l.elast["ic95"]
-    return Fato("elasticidade_ic95", (low, high), fmt.interval(float(low), float(high)), f"{J_EL}, campo ic95")
+    return Fato("elasticidade_ic95", (low, high), interval(float(low), float(high)), f"{J_EL}, campo ic95")
 
 
 @fato("elasticidade_com_fe_mes")
@@ -670,26 +722,26 @@ def _(l):
     # log(fluxo). CH-2 publishes it precisely so the warning can be a measured
     # number instead of a claim, so the report must not hardcode it either.
     v = float(l.elast["elasticidade_com_fe_mes"])
-    return Fato("elasticidade_com_fe_mes", v, fmt.ratio(v, 2),
+    return Fato("elasticidade_com_fe_mes", v, ratio(v, 2),
                 f"{J_EL}, campo elasticidade_com_fe_mes (especificação colinear, não é a manchete)")
 
 
 @fato("r2_condicional")
 def _(l):
     v = float(l.elast["r2"])
-    return Fato("r2_condicional", v, fmt.ratio(v), f"{J_EL}, campo r2 (dentro da amostra)")
+    return Fato("r2_condicional", v, ratio(v), f"{J_EL}, campo r2 (dentro da amostra)")
 
 
 @fato("r2_sazonal")
 def _(l):
     v = float(l.sazonal["r2_in_sample"])
-    return Fato("r2_sazonal", v, fmt.ratio(v), f"{J_SZ}, campo r2_in_sample (dentro da amostra)")
+    return Fato("r2_sazonal", v, ratio(v), f"{J_SZ}, campo r2_in_sample (dentro da amostra)")
 
 
 @fato("loso_mae")
 def _(l):
     v = float(l.sazonal["validacao"]["mae_pct"])
-    return Fato("loso_mae", v, fmt.pct_pts(v, 1), f"{J_SZ}, validacao.mae_pct ({l.sazonal['validacao']['metodo']})")
+    return Fato("loso_mae", v, pct_pts(v, 1), f"{J_SZ}, validacao.mae_pct ({l.sazonal['validacao']['metodo']})")
 
 
 @fato("loso_metodo")
@@ -701,26 +753,26 @@ def _(l):
 @fato("pca_pc1_var")
 def _(l):
     v = float(l.pca["agrupado"]["var_explicada"][0])
-    return Fato("pca_pc1_var", v, fmt.pct(v, 0), f"{J_PCA}, agrupado.var_explicada[0]")
+    return Fato("pca_pc1_var", v, pct(v, 0), f"{J_PCA}, agrupado.var_explicada[0]")
 
 
 @fato("pca_pc1_cargas")
 def _(l):
     cargas = l.pca["agrupado"]["cargas_pc1"]
-    texto = ", ".join(f"{k.replace('_', '/')} {fmt.num(float(v), 2)}" for k, v in cargas.items())
+    texto = ", ".join(f"{k.replace('_', '/')} {num(float(v), 2)}" for k, v in cargas.items())
     return Fato("pca_pc1_cargas", cargas, texto, f"{J_PCA}, agrupado.cargas_pc1")
 
 
 @fato("pca_within_pc1_var")
 def _(l):
     v = float(l.pca["within"]["var_explicada"][0])
-    return Fato("pca_within_pc1_var", v, fmt.pct(v, 0), f"{J_PCA}, within.var_explicada[0]")
+    return Fato("pca_within_pc1_var", v, pct(v, 0), f"{J_PCA}, within.var_explicada[0]")
 
 
 @fato("pca_within_pc1_cargas")
 def _(l):
     cargas = l.pca["within"]["cargas_pc1"]
-    texto = ", ".join(f"{k.replace('_', '/')} {fmt.num(float(v), 2)}" for k, v in cargas.items())
+    texto = ", ".join(f"{k.replace('_', '/')} {num(float(v), 2)}" for k, v in cargas.items())
     return Fato("pca_within_pc1_cargas", cargas, texto, f"{J_PCA}, within.cargas_pc1")
 
 
@@ -731,7 +783,7 @@ CENARIO_FLUXO = 0.10
 
 @fato("cenario_fluxo_delta")
 def _(l):
-    return Fato("cenario_fluxo_delta", CENARIO_FLUXO, fmt.delta_pct(CENARIO_FLUXO, 0),
+    return Fato("cenario_fluxo_delta", CENARIO_FLUXO, delta_pct(CENARIO_FLUXO, 0),
                 "premissa de cenário da comunicação: aumento de fluxo que a campanha precisa entregar")
 
 
@@ -740,21 +792,21 @@ def _(l):
     # A CH-2 publica a grade do cenário em insights.json. Quando a CH-2 publica, o valor da CH-2
     # vale — a CH-4 recomputa em conferencias() só para checar, nunca para substituir.
     v = float(l.cenario(CENARIO_FLUXO * 100)["ganho_vendas_pct"]) / 100
-    return Fato("cenario_vendas_delta", v, fmt.delta_pct(v),
-                f"{J_IN}, cenario_marco.grade, linha de lift {fmt.pct(CENARIO_FLUXO, 0)}, campo ganho_vendas_pct")
+    return Fato("cenario_vendas_delta", v, delta_pct(v),
+                f"{J_IN}, cenario_marco.grade, linha de lift {pct(CENARIO_FLUXO, 0)}, campo ganho_vendas_pct")
 
 
 @fato("marco_vendas_m2")
 def _(l):
     v = l.mes(3)["vendas_m2_media"]
-    return Fato("marco_vendas_m2", v, fmt.brl(v), f"{F3}, vendas_m2_media do mês 3")
+    return Fato("marco_vendas_m2", v, brl(v), f"{F3}, vendas_m2_media do mês 3")
 
 
 @fato("cenario_ganho_marco_m2")
 def _(l):
     v = float(l.cenario(CENARIO_FLUXO * 100)["ganho_r$_por_m2"])
-    return Fato("cenario_ganho_marco_m2", v, fmt.brl(v),
-                f"{J_IN}, cenario_marco.grade, linha de lift {fmt.pct(CENARIO_FLUXO, 0)}, campo ganho_r$_por_m2 "
+    return Fato("cenario_ganho_marco_m2", v, brl(v),
+                f"{J_IN}, cenario_marco.grade, linha de lift {pct(CENARIO_FLUXO, 0)}, campo ganho_r$_por_m2 "
                 f"— medida em R$/m², não depende da premissa de área")
 
 
@@ -768,7 +820,7 @@ def _(l):
             f"a CH-2 rodou sobre outra base que a CH-1 (lojas publicadas: {sorted(por_loja)})"
         )
     v = float(por_loja[a.loja])
-    return Fato("cenario_alto_ticket_ganho_m2", v, fmt.brl(v),
+    return Fato("cenario_alto_ticket_ganho_m2", v, brl(v),
                 f"{J_IN}, cenario_marco.ganho_r$_por_m2_por_loja_lift10 da loja de alto ticket "
                 f"descoberta em {F2}")
 
@@ -778,7 +830,7 @@ def _(l):
 @fato("corr_aluguel_sem_semestre")
 def _(l):
     v = float(l.diag["motivos"][2]["corr_within_removendo_o_semestre"])
-    return Fato("corr_aluguel_sem_semestre", v, fmt.ratio(v),
+    return Fato("corr_aluguel_sem_semestre", v, ratio(v),
                 f"{J_DG}, motivo do degrau de julho, corr_within_removendo_o_semestre",
                 "within demeanado por loja E por semestre")
 
@@ -786,14 +838,14 @@ def _(l):
 @fato("loso_baseline_mae")
 def _(l):
     v = float(l.validacao["baseline_sem_sazonalidade"]["mae_pct"])
-    return Fato("loso_baseline_mae", v, fmt.pct_pts(v, 1),
+    return Fato("loso_baseline_mae", v, pct_pts(v, 1),
                 f"{J_VL}, baseline_sem_sazonalidade.mae_pct (média anual da própria loja, sem sazonalidade)")
 
 
 @fato("loso_ganho_pp")
 def _(l):
     v = float(l.validacao["sazonal"]["ganho_sobre_baseline_pp"])
-    return Fato("loso_ganho_pp", v, fmt.num(v, 1) + " p.p.",
+    return Fato("loso_ganho_pp", v, num(v, 1) + " p.p.",
                 f"{J_VL}, sazonal.ganho_sobre_baseline_pp")
 
 
@@ -806,33 +858,33 @@ def _(l):
 @fato("pca_within_preservada_var")
 def _(l):
     v = float(l.pca["within_escala_preservada"]["var_explicada"][0])
-    return Fato("pca_within_preservada_var", v, fmt.pct(v, 0), f"{J_PCA}, within_escala_preservada.var_explicada[0]")
+    return Fato("pca_within_preservada_var", v, pct(v, 0), f"{J_PCA}, within_escala_preservada.var_explicada[0]")
 
 
 @fato("pca_within_preservada_carga_aluguel")
 def _(l):
     v = float(l.pca["within_escala_preservada"]["cargas_pc1"]["aluguel_m2"])
-    return Fato("pca_within_preservada_carga_aluguel", v, fmt.num(v, 2),
+    return Fato("pca_within_preservada_carga_aluguel", v, num(v, 2),
                 f"{J_PCA}, within_escala_preservada.cargas_pc1.aluguel_m2")
 
 
 @fato("pca_within_preservada_carga_fluxo")
 def _(l):
     v = float(l.pca["within_escala_preservada"]["cargas_pc1"]["fluxo_mil"])
-    return Fato("pca_within_preservada_carga_fluxo", v, fmt.num(v, 2),
+    return Fato("pca_within_preservada_carga_fluxo", v, num(v, 2),
                 f"{J_PCA}, within_escala_preservada.cargas_pc1.fluxo_mil")
 
 
 @fato("pca_agrupado_carga_aluguel")
 def _(l):
     v = float(l.pca["agrupado"]["cargas_pc1"]["aluguel_m2"])
-    return Fato("pca_agrupado_carga_aluguel", v, fmt.num(v, 2), f"{J_PCA}, agrupado.cargas_pc1.aluguel_m2")
+    return Fato("pca_agrupado_carga_aluguel", v, num(v, 2), f"{J_PCA}, agrupado.cargas_pc1.aluguel_m2")
 
 
 @fato("pca_agrupado_carga_fluxo")
 def _(l):
     v = float(l.pca["agrupado"]["cargas_pc1"]["fluxo_mil"])
-    return Fato("pca_agrupado_carga_fluxo", v, fmt.num(v, 2), f"{J_PCA}, agrupado.cargas_pc1.fluxo_mil")
+    return Fato("pca_agrupado_carga_fluxo", v, num(v, 2), f"{J_PCA}, agrupado.cargas_pc1.fluxo_mil")
 
 
 # ---------------------------------------------------------------- H. gráficos do slide
@@ -857,7 +909,7 @@ def _(l):
 
 @fato("grafico_dispersao")
 def _(l):
-    from .charts_dash import dispersao_lojas
+    from .charts import dispersao_lojas
 
     return Fato("grafico_dispersao", None, dispersao_lojas(l),
                 f"{F2}, aluguel_m2_medio × vendas_m2_media × fluxo_mil_medio das 10 lojas")
@@ -865,7 +917,7 @@ def _(l):
 
 @fato("grafico_projecao")
 def _(l):
-    from .charts_dash import projecao_mensal
+    from .charts import projecao_mensal
 
     return Fato("grafico_projecao", None, projecao_mensal(l),
                 f"{F3} observado contra {J_SZ} multiplicadores_mes, escalados para SVG")
@@ -873,7 +925,7 @@ def _(l):
 
 @fato("grafico_cenario")
 def _(l):
-    from .charts_dash import cenario_barras
+    from .charts import cenario_barras
 
     return Fato("grafico_cenario", None, cenario_barras(l),
                 f"{J_IN}, cenario_marco.grade — ganho em R$/m² por nível de lift")
