@@ -17,6 +17,20 @@ analysis = [
     # isolado que os numeros nao mudam (PC1 0.7101, R2 0.9633, elasticidade 0.9297,
     # IC95 [0.8923, 0.9671]). Ver docs/_processo/CONTRATO-ISSUES.md.
     "statsmodels==0.14.6",
+    # `shap` foi AVALIADO e RECUSADO — e isto fica escrito porque a ausência de uma
+    # dependência esperada é uma decisão, não um esquecimento.
+    # Custo medido (shap 0.52.0, venv isolado, py3.12 + numpy 2.1.3): 18 pacotes, entre
+    # eles numba 0.66 e llvmlite (~40 MiB), e a resolução puxa scipy 1.18 — exatamente a
+    # faixa de scipy que derrubou toda a regressão da CH-2 no episódio do statsmodels
+    # 0.14.4 acima. `uv sync --all-extras` é passo do CI; uma resolução ruim aqui não
+    # deixa um número pior, deixa a entrega inteira vermelha.
+    # Benefício medido: nenhum número novo. Com 3 regressores existem 8 coalizões, então
+    # o valor de Shapley e o índice de interação de Shapley EXATOS cabem numa enumeração
+    # direta — TreeSHAP é um algoritmo para tornar viável o que aqui já é trivial. Pior:
+    # `shap_interaction_values` recusa o modo intervencional e só entrega
+    # `tree_path_dependent`, que é outro estimando. Conferido: os φ desta implementação
+    # batem com os da biblioteca em 2.3e-09, e a forma fechada do linear bate com
+    # `shap.LinearExplainer` em 0.0 exato. Ver src/ch2/shapley.py e reports/shap.json.
     "matplotlib==3.9.2",
     "jupyter==1.1.1",
     "nbformat==5.10.4",
@@ -26,6 +40,23 @@ analysis = [
 agent = [
     "fastapi>=0.115",
     "httpx>=0.28.1",
+    # Declarado, e não herdado do FastAPI. Ele já chegava aqui de carona, e depender de
+    # dependência transitiva é o mesmo defeito que o `jsonschema` do extra `dev` corrigiu:
+    # some no dia em que o FastAPI sair, e o que quebra não é a API — é `src/agent/tools.py`,
+    # de onde saem os esquemas que viram a GRAMÁTICA de decodificação do modelo.
+    "pydantic>=2.9",
+    # O laço do agente é um grafo de estado (`src/agent/grafo.py`): nó que escolhe a
+    # ferramenta, nó que executa, nó que VERIFICA A PROVENIÊNCIA, e a refação do guardrail
+    # como aresta de volta. `langgraph` traz `langchain-core` e `langsmith`; nenhum deles
+    # exige credencial, e o telemetry do LangSmith só liga com LANGCHAIN_API_KEY, que a
+    # entrega não define. O clone limpo continua rodando sem chave nenhuma.
+    "langgraph>=1.0",
+    # Terceiro modo de tool calling, comparável com `gramatica` e `nativo` no benchmark:
+    # saída estruturada validada por modelo pydantic, com o erro de validação voltando ao
+    # modelo para refazer. Puxa o SDK da OpenAI — que aqui serve a QUALQUER endpoint
+    # OpenAI-compatível, inclusive o `/v1` do Ollama local, então o modo é exercitável sem
+    # chave e sem custo.
+    "instructor>=1.11",
     "pytest>=9.1.1",
     "python-dotenv>=1.2.2",
     "streamlit>=1.60.0",

@@ -294,7 +294,17 @@ class ClienteInstrumentado(ClienteLLM):
             pediu_ferramenta=resp.quer_ferramenta,
         )
 
-        if modo == "gramatica":
+        if modo == "instructor":
+            # O instructor JÁ validou contra o `response_model` antes de devolver — se
+            # chegou aqui, o esquema fechou. O que interessa medir neste modo não é a
+            # validade (é garantida), é o CUSTO dela: quantas idas a mais a refação
+            # gastou. Isso vem em `bruto["usage"]`, que o SDK devolve somado, e por isso
+            # o `segundos` deste modo não é comparável token a token com os outros dois.
+            medida.esquema_ok, medida.esquema_erro = True, ""
+            uso = bruto.get("usage") or {}
+            medida.prompt_tokens = uso.get("prompt_tokens")
+            medida.saida_tokens = uso.get("completion_tokens")
+        elif modo == "gramatica":
             mensagem = bruto.get("message", {}) or {}
             conteudo = mensagem.get("content") or ""
             medida.esquema_ok, medida.esquema_erro = validar_gramatica(

@@ -10,11 +10,13 @@ ferramenta que o devolve entrega a ressalva colada nele.
 from __future__ import annotations
 
 import math
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 import numpy as np
 import pandas as pd
+from pydantic import BaseModel, ConfigDict, Field
 
+from .contratos import PayloadFerramenta, esquema_de_modelo
 from .loader import Repositorio
 
 METRICAS = {
@@ -125,26 +127,31 @@ def _envelope(repo: Repositorio, ferramenta: str, argumentos: dict,
 
     Ambos são **subconjuntos** de `ressalvas`. Quem classifica é quem escreve a
     ressalva; a apresentação não adivinha escopo lendo a prosa.
+
+    Uma nota sobre o TIPO: o que sai daqui continua sendo um dict, e continua sendo o
+    mesmo dict de antes — a forma de fio não mudou. O que mudou é que ele passa a ser
+    montado por `contratos.PayloadFerramenta`, um modelo pydantic, em vez de por chaves
+    string escritas à mão em cada uma das quinze saídas. O ganho é o que o dono do
+    projeto pediu: renomear um campo deixa de quebrar só em execução — o modelo é o
+    único lugar onde o nome existe, e `extra="forbid"` faz uma chave inventada estourar
+    aqui, na construção, em vez de viajar até a tela React e sumir lá calada.
+
+    Devolver o modelo em vez do dict foi considerado e recusado: `"erro" in saida`
+    aparece em `tipos.Passo.houve_erro`, em `agent.py`, em `api.py` e em `app.py`, e
+    `json.dumps(saida)` é o que vai para o prompt do modelo na mensagem de ferramenta.
+    Trocar o tipo obrigaria a tocar em todos eles para comprar tipagem num ponto que já
+    está fixado por teste. `wire()` preserva inclusive a invariante de que `erro` e
+    `resultado` são mutuamente exclusivos e só o que vale aparece.
     """
-    payload = {
-        "ferramenta": ferramenta,
-        "argumentos": argumentos,
-        "fonte": repo.procedencia.resumo(),
-    }
-    if erro is not None:
-        payload["erro"] = erro
-    else:
-        payload["resultado"] = resultado
-    payload["ressalvas"] = list(ressalvas or [])
+    ressalvas = list(ressalvas or [])
     sessao = list(de_sessao or [])
     if repo.procedencia.aviso:
-        payload["ressalvas"].insert(0, repo.procedencia.aviso)
+        ressalvas.insert(0, repo.procedencia.aviso)
         sessao.insert(0, repo.procedencia.aviso)
     if repo.avisos_integridade:
         avisos = [f"Integridade dos dados: {a}" for a in repo.avisos_integridade]
-        payload["ressalvas"].extend(avisos)
+        ressalvas.extend(avisos)
         sessao.extend(avisos)
-    payload["ressalvas_de_sessao"] = sessao
     instrucao = list(de_instrucao or [])
     fora_da_lista = [r for r in instrucao if r not in RESSALVAS_DE_INSTRUCAO]
     if fora_da_lista:
@@ -156,8 +163,17 @@ def _envelope(repo: Repositorio, ferramenta: str, argumentos: dict,
             "leitor, não a classifique; se é ordem para o modelo, declare na constante, "
             f"onde a mudança aparece em diff. Fora da lista: {fora_da_lista}"
         )
-    payload["ressalvas_de_instrucao"] = instrucao
-    return payload
+
+    return PayloadFerramenta(
+        ferramenta=ferramenta,
+        argumentos=argumentos,
+        fonte=repo.procedencia.resumo(),
+        erro=erro,
+        resultado=resultado,
+        ressalvas=ressalvas,
+        ressalvas_de_sessao=sessao,
+        ressalvas_de_instrucao=instrucao,
+    ).wire()
 
 
 def ressalvas_de_sessao(repo: Repositorio) -> list[str]:
@@ -834,99 +850,126 @@ def executar(repo: Repositorio, nome: str, argumentos: dict | None = None) -> di
                          erro=f"falha ao executar '{nome}': {type(e).__name__}: {e}")
 
 
+# --------------------------------------------------------------------------- #
+# os esquemas das ferramentas — modelos pydantic, e o motivo de serem modelos
+#
+# Estes esquemas **não são só validação: eles viram a gramática de decodificação.**
+# O que sai daqui vai para o `format` do Ollama (que o llama.cpp compila em GBNF),
+# para o `input_schema` do strict tool use do Claude, e para o `response_format` do
+# structured outputs. Uma divergência entre o que a ferramenta aceita e o que o
+# esquema declara não é erro de documentação — é funcionalidade morta que ninguém vê
+# morrer. Foi o defeito 3: o esquema dizia `maximum: 12`, `forecast_sales` aceitava
+# até 24, e o único caminho para o futuro era INALCANÇÁVEL pelo modelo.
+#
+# Escrever o esquema à mão significava manter essa correspondência por disciplina.
+# Com o modelo pydantic, `MAX_MES_FUTURO` aparece uma vez, na anotação, e é a mesma
+# constante que a ferramenta confere. A tradução `model_json_schema()` -> esquema de
+# fio mora em `contratos.esquema_de_modelo`, e o risco dela divergir está fixado por
+# `tests/test_agent_contratos.py`, que compara o resultado, ferramenta por
+# ferramenta, com os literais que estavam aqui antes da migração.
+#
+# O mesmo modelo serve de validador no modo `instructor` (ver
+# `provedores/instrutor.py`), e é lá que ele faz o que a gramática não faz: GBNF não
+# expressa faixa, então `mes: 99` é amostrável no modo gramática e a ferramenta é que
+# recusa; no modo instructor o `le=MAX_MES_FUTURO` reprova antes e o erro volta para
+# o modelo corrigir.
+# --------------------------------------------------------------------------- #
+class _Args(BaseModel):
+    """Base dos argumentos: chave que a ferramenta não declara é erro, não silêncio."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ArgsQueryData(_Args):
+    metrica: Literal[tuple(METRICAS)] = Field(  # type: ignore[valid-type]
+        description="métrica a consultar")
+    agregacao: Literal[tuple(AGREGACOES)] = Field(  # type: ignore[valid-type]
+        description="como agregar. 'ranking' ordena lojas (ou meses, se loja for "
+                    "informada).")
+    loja: str | None = Field(default=None,
+                             description="filtra por loja; omita para todas")
+    mes: int | None = Field(default=None, ge=1, le=12,
+                            description="filtra por mês 1..12; omita para o ano todo")
+
+
+class ArgsForecastSales(_Args):
+    loja: str | None = Field(default=None,
+                             description="loja; omita para a média das 10")
+    # `le` acompanha `MAX_MES_FUTURO`, e isso não é detalhe: no modo gramática a
+    # decodificação é restringida por este esquema. Enquanto ele dizia 12 e a
+    # ferramenta aceitava 13, o único caminho para o futuro era inalcançável pelo
+    # modelo — o defeito que deixou o caso x03 insatisfazível.
+    mes: int | None = Field(
+        default=None, ge=1, le=MAX_MES_FUTURO,
+        description=("mês alvo. 1..12 = a PRÓXIMA ocorrência desse mês, que é sempre "
+                     "no ano seguinte ao observado; 13..24 = a mesma coisa contada "
+                     "desde janeiro do ano observado (13 = janeiro do ano que vem). "
+                     "Não existe projetar mês já observado."))
+    horizonte: int | None = Field(
+        default=None, ge=1, le=MAX_HORIZONTE,
+        description=("quantos meses projetar A PARTIR DE dezembro quando 'mes' for "
+                     "omitido: 3 = os três primeiros meses do ano seguinte"))
+
+
+class ArgsScenarioImpact(_Args):
+    variacao_fluxo_pct: float = Field(
+        description="variação do fluxo em %, ex. 15 para +15%")
+    loja: str | None = Field(default=None, description="loja; omita para todas")
+    mes: int | None = Field(default=None, ge=1, le=12, description="mês 1..12")
+
+
+class ArgsEventEffect(_Args):
+    mes: int = Field(ge=1, le=12, description="mês 1..12")
+
+
+class ArgsGetModelCard(_Args):
+    pass
+
+
+#: nome da ferramenta -> modelo dos seus argumentos. O modo `instructor` valida por
+#: aqui, e é o único dos três modos em que argumento fora de faixa é corrigido antes
+#: de a ferramenta ver.
+MODELOS_DE_ARGUMENTOS: dict[str, type[BaseModel]] = {
+    "query_data": ArgsQueryData,
+    "forecast_sales": ArgsForecastSales,
+    "scenario_impact": ArgsScenarioImpact,
+    "event_effect": ArgsEventEffect,
+    "get_model_card": ArgsGetModelCard,
+}
+
+DESCRICOES: dict[str, str] = {
+    "query_data": (
+        "Consulta descritiva sobre os dados OBSERVADOS (10 lojas x 12 meses). Use para "
+        "qualquer pergunta sobre o que aconteceu: rankings, máximos, médias, comparações "
+        "entre lojas ou meses."
+    ),
+    "forecast_sales": (
+        "Projeta vendas/m² FUTURAS pelo modelo sazonal congelado. A base cobre um ano "
+        "fechado e o último mês observado é dezembro: toda projeção é do ano SEGUINTE. "
+        "Cada ponto diz de que ano é ('periodo', 'anos_a_frente') — repita isso na "
+        "resposta. Devolve ponto, intervalo de 95% e um campo 'premissas' que VOCÊ É "
+        "OBRIGADO A VERBALIZAR. Não devolve valor de mês já observado: para o que "
+        "aconteceu, use query_data."
+    ),
+    "scenario_impact": (
+        "Cenário condicional: qual seria o impacto em vendas de uma variação no fluxo de "
+        "visitantes (ex.: uma campanha). Usa o modelo de elasticidade."
+    ),
+    "event_effect": (
+        "Efeito sazonal de um mês e do evento que ocorre nele. O payload já vem com a "
+        "ressalva de confundimento mês/evento, que VOCÊ É OBRIGADO A REPRODUZIR."
+    ),
+    "get_model_card": (
+        "Metodologia, limitações e a lista do que NÃO pode ser afirmado. Chame sempre que "
+        "a pergunta tocar em causalidade, acurácia, ou algo que pareça fora do escopo."
+    ),
+}
+
+#: O que vai para o backend. Mesma forma de sempre — `{name, description, parameters}` —
+#: agora derivada dos modelos acima em vez de escrita duas vezes.
 ESPECIFICACOES: list[dict] = [
-    {
-        "name": "query_data",
-        "description": (
-            "Consulta descritiva sobre os dados OBSERVADOS (10 lojas x 12 meses). Use para "
-            "qualquer pergunta sobre o que aconteceu: rankings, máximos, médias, comparações "
-            "entre lojas ou meses."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "metrica": {"type": "string", "enum": list(METRICAS),
-                            "description": "métrica a consultar"},
-                "agregacao": {"type": "string", "enum": AGREGACOES,
-                              "description": "como agregar. 'ranking' ordena lojas (ou meses, "
-                                             "se loja for informada)."},
-                "loja": {"type": "string", "description": "filtra por loja; omita para todas"},
-                "mes": {"type": "integer", "minimum": 1, "maximum": 12,
-                        "description": "filtra por mês 1..12; omita para o ano todo"},
-            },
-            "required": ["metrica", "agregacao"],
-        },
-    },
-    {
-        "name": "forecast_sales",
-        "description": (
-            "Projeta vendas/m² FUTURAS pelo modelo sazonal congelado. A base cobre um ano "
-            "fechado e o último mês observado é dezembro: toda projeção é do ano SEGUINTE. "
-            "Cada ponto diz de que ano é ('periodo', 'anos_a_frente') — repita isso na "
-            "resposta. Devolve ponto, intervalo de 95% e um campo 'premissas' que VOCÊ É "
-            "OBRIGADO A VERBALIZAR. Não devolve valor de mês já observado: para o que "
-            "aconteceu, use query_data."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "loja": {"type": "string", "description": "loja; omita para a média das 10"},
-                # `maximum` acompanha `MAX_MES_FUTURO`, e isso não é detalhe: no modo
-                # gramática a decodificação é restringida por este esquema. Enquanto ele
-                # dizia 12 e a ferramenta aceitava 13, o único caminho para o futuro era
-                # inalcançável pelo modelo — o defeito que deixou o caso x03 insatisfazível.
-                "mes": {"type": "integer", "minimum": 1, "maximum": MAX_MES_FUTURO,
-                        "description": ("mês alvo. 1..12 = a PRÓXIMA ocorrência desse mês, "
-                                        "que é sempre no ano seguinte ao observado; 13..24 "
-                                        "= a mesma coisa contada desde janeiro do ano "
-                                        "observado (13 = janeiro do ano que vem). Não "
-                                        "existe projetar mês já observado.")},
-                "horizonte": {"type": "integer", "minimum": 1, "maximum": MAX_HORIZONTE,
-                              "description": ("quantos meses projetar A PARTIR DE dezembro "
-                                              "quando 'mes' for omitido: 3 = os três "
-                                              "primeiros meses do ano seguinte")},
-            },
-            "required": [],
-        },
-    },
-    {
-        "name": "scenario_impact",
-        "description": (
-            "Cenário condicional: qual seria o impacto em vendas de uma variação no fluxo de "
-            "visitantes (ex.: uma campanha). Usa o modelo de elasticidade."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "variacao_fluxo_pct": {"type": "number",
-                                       "description": "variação do fluxo em %, ex. 15 para +15%"},
-                "loja": {"type": "string", "description": "loja; omita para todas"},
-                "mes": {"type": "integer", "minimum": 1, "maximum": 12, "description": "mês 1..12"},
-            },
-            "required": ["variacao_fluxo_pct"],
-        },
-    },
-    {
-        "name": "event_effect",
-        "description": (
-            "Efeito sazonal de um mês e do evento que ocorre nele. O payload já vem com a "
-            "ressalva de confundimento mês/evento, que VOCÊ É OBRIGADO A REPRODUZIR."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "mes": {"type": "integer", "minimum": 1, "maximum": 12,
-                        "description": "mês 1..12"},
-            },
-            "required": ["mes"],
-        },
-    },
-    {
-        "name": "get_model_card",
-        "description": (
-            "Metodologia, limitações e a lista do que NÃO pode ser afirmado. Chame sempre que "
-            "a pergunta tocar em causalidade, acurácia, ou algo que pareça fora do escopo."
-        ),
-        "parameters": {"type": "object", "properties": {}, "required": []},
-    },
+    {"name": nome,
+     "description": DESCRICOES[nome],
+     "parameters": esquema_de_modelo(modelo)}
+    for nome, modelo in MODELOS_DE_ARGUMENTOS.items()
 ]

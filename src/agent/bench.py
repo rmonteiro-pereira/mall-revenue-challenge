@@ -55,7 +55,14 @@ from .loader import Repositorio
 from .medidas import Amostrador, ClienteInstrumentado, commit_agora, vram_agora
 from .suite import Caso
 
+#: o que roda por PADRÃO — as duas colunas que a comparação do benchmark é feita de.
 MODOS = ("gramatica", "nativo")
+#: o que `--modos` ACEITA. `instructor` é a terceira estratégia (saída estruturada
+#: validada por modelo pydantic, com o erro de validação voltando ao modelo para
+#: refazer) e fica fora do padrão de propósito: ela acrescenta uma ida a mais ao
+#: modelo quando erra, e uma bateria completa já passa de quatro horas em dois modos.
+#: Quem quer a terceira coluna pede `--modos gramatica nativo instructor`.
+MODOS_DISPONIVEIS = ("gramatica", "nativo", "instructor")
 NUM_CTX_PADRAO = 8192
 # Folga exigida sobre o tamanho do modelo antes de autorizar a carga. O 1,3 cobre
 # o KV cache e o overhead do runner; os 6 GB cobrem o resto do host.
@@ -603,7 +610,8 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Benchmark do roster de LLMs locais.")
     ap.add_argument("-m", "--modelos", nargs="+", required=False, default=[])
-    ap.add_argument("--modos", nargs="+", default=list(MODOS), choices=list(MODOS))
+    ap.add_argument("--modos", nargs="+", default=list(MODOS),
+                    choices=list(MODOS_DISPONIVEIS))
     ap.add_argument("-r", "--repeticoes", type=int, default=1)
     ap.add_argument("--num-ctx", type=int, default=NUM_CTX_PADRAO)
     ap.add_argument("--seed", type=int, default=0,

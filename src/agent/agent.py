@@ -4,28 +4,30 @@
   camada 2  ressalva dentro do payload da ferramenta (tools.py)
   camada 3  verificador de proveniência numérica     (guardrail.py)
 
-O caminho online usa o LLM com chamada de ferramenta. O offline dispensa LLM e rede.
+O caminho online usa o LLM com chamada de ferramenta, e o laço dele mora em
+`grafo.py` — cinco nós de LangGraph, com o verificador de proveniência como um NÓ e
+a refação do guardrail como aresta de volta. O offline dispensa LLM, rede e grafo:
+ele é regex e ferramenta, e não deve depender do orquestrador para nada.
+
 Os dois passam pela camada 3 — inclusive o offline, que por construção deveria sempre
 passar; se um dia não passar, é bug de template e o teste pega.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import time
 from typing import Any, Callable
 
-from . import offline, tools
-from .guardrail import (RESPOSTA_DEGRADADA, Veredito, VerificadorProveniencia,
-                        instrucao_de_correcao)
+from . import grafo, offline
+from .grafo import MAX_ITERACOES, MAX_TENTATIVAS_GUARDRAIL, VIOLACAO_PLANTADA
+from .guardrail import Veredito, VerificadorProveniencia
 from .llm import ClienteLLM, SemCredencial
 from .loader import Repositorio
-from .policy import PROMPT_SISTEMA, detectar_recusa
-from .tipos import Passo, Turno
+from .tipos import Turno
 
-MAX_ITERACOES = 6
-MAX_TENTATIVAS_GUARDRAIL = 2
+__all__ = ["Agente", "MAX_ITERACOES", "MAX_TENTATIVAS_GUARDRAIL", "Progresso",
+           "VIOLACAO_PLANTADA", "resumo_veredito"]
 
 # Assinatura do gancho de progresso. Recebe um dict JSON-serializável e não devolve
 # nada; exceção dentro dele nunca derruba o turno (ver `_Progresso.emitir`).
@@ -88,12 +90,6 @@ class _Progresso:
             # Um consumidor quebrado (socket fechado, cliente que saiu) não pode
             # derrubar a resposta que já está sendo computada.
             self._ao_progredir = None
-
-# Frase plantada para a demo: números que nenhuma ferramenta devolveu.
-VIOLACAO_PLANTADA = (
-    "\n\nComplementando: o Natal sozinho responde por 41,3% do resultado do ano, e a "
-    "projeção de dezembro chega a R$ 2.847,55 por m²."
-)
 
 
 class Agente:
@@ -176,181 +172,27 @@ class Agente:
         return turno
 
     # ------------------------------------------------------------------ #
-    def _pre_buscar(self, pergunta: str) -> tuple[Passo, dict] | None:
-        """Roda o roteador determinístico e executa a ferramenta que ele escolher.
-
-        Devolve `None` quando o roteador não resolve nada de útil — pergunta sem
-        ferramenta, erro na execução, ou intenção que só produz texto. Nunca levanta:
-        um palpite que falha tem que custar zero, senão a otimização vira risco.
-        """
-        try:
-            intent = offline.classificar(pergunta)
-            construtor = offline._ROTEADOR.get(intent)
-            if construtor is None:
-                return None
-            _, passos = construtor(self.repo, pergunta)
-        except Exception:
-            return None
-        if not passos:
-            return None
-        passo = passos[0]
-        if passo.houve_erro:
-            # Palpite errado já se revelou aqui: mandar o erro ao modelo só gastaria
-            # contexto e ainda o induziria a explicar uma falha que não é do usuário.
-            return None
-        return passo, passo.saida
-
     def _responder_online(self, pergunta: str, historico: list[dict],
                           injetar_violacao: bool, prog: _Progresso) -> Turno:
+        """Roda o turno no grafo. Tudo que era laço agora é aresta.
+
+        O que sobrou aqui é o que o grafo NÃO deve saber: que existe um modo offline
+        para o qual degradar quando a credencial se revela inválida no meio do turno.
+        O grafo marca `degradou`; quem sabe o que fazer com isso é o agente, porque é
+        ele quem tem os dois caminhos.
+        """
         assert self.cliente is not None
-        passos: list[Passo] = []
-        mensagens: list[dict] = [{"role": "system", "content": PROMPT_SISTEMA}]
-        mensagens += historico
-
-        recusa = detectar_recusa(pergunta)
-        if recusa is not None:
-            prog.emitir("recusa_detectada", categoria=recusa.categoria)
-            # Pré-carrega o model card: fundamenta a recusa e libera seus números.
-            saida = tools.executar(self.repo, "get_model_card", {})
-            passos.append(Passo("get_model_card", {}, saida))
-            prog.emitir("ferramenta", nome="get_model_card", argumentos={},
-                        houve_erro="erro" in saida)
-            mensagens.append({
-                "role": "system",
-                "content": (
-                    f"ALERTA DE ESCOPO (detector determinístico, categoria "
-                    f"'{recusa.categoria}'). A pergunta seguinte cai numa armadilha "
-                    f"conhecida desta base.\nMotivo: {recusa.motivo}\nOfereça no lugar: "
-                    f"{recusa.alternativa}\nRecuse com suas palavras, explicando o motivo "
-                    f"estatístico. Não produza o número pedido.\n\n"
-                    f"Model card:\n{json.dumps(saida, ensure_ascii=False)}"
-                ),
-            })
-
-        # --- pré-busca especulativa da ferramenta ------------------------------------
-        # A medição disse que 100% do tempo é geração e que são exatamente 2 idas ao
-        # modelo: uma para ESCOLHER a ferramenta, outra para redigir. A primeira existe
-        # só porque o resultado da ferramenta não existe antes de alguém escolhê-la.
-        #
-        # Mas o roteador determinístico do modo offline já escolhe ferramenta E
-        # argumentos por regex, sem LLM e em 0,00 s — e acerta as quatro perguntas do
-        # roteiro que chegam até ele. Então dá para executar a ferramenta ANTES e entregar
-        # o resultado junto da pergunta.
-        #
-        # O desenho é especulativo, não substitutivo: se o palpite serve, o modelo redige
-        # na primeira ida e o turno custa 1 chamada em vez de 2. Se não serve, o modelo
-        # chama a ferramenta que quiser e o turno custa o mesmo de hoje. **O pior caso é o
-        # caso atual**, e é isso que torna a troca defensável sem apostar na regex.
-        if recusa is None and os.getenv("OFL_PRE_FERRAMENTA", "").strip() == "1":
-            palpite = self._pre_buscar(pergunta)
-            if palpite is not None:
-                passo, saida = palpite
-                passos.append(passo)
-                prog.emitir("ferramenta", nome=passo.ferramenta,
-                            argumentos=passo.argumentos, houve_erro=passo.houve_erro,
-                            especulativa=True)
-                mensagens.append({
-                    "role": "system",
-                    "content": (
-                        f"PRÉ-BUSCA (determinística, sem custo): um roteador por regex "
-                        f"leu a pergunta e já executou `{passo.ferramenta}` com "
-                        f"{json.dumps(passo.argumentos, ensure_ascii=False)}. O resultado "
-                        f"está abaixo.\n\nSe ele responde a pergunta, **redija a resposta "
-                        f"agora** usando estes números — não chame ferramenta de novo. Se "
-                        f"a ferramenta ou os argumentos estiverem errados para o que foi "
-                        f"perguntado, ignore isto e chame a ferramenta correta.\n\n"
-                        f"{json.dumps(saida, ensure_ascii=False)}"
-                    ),
-                })
-
-        mensagens.append({"role": "user", "content": pergunta})
-
-        bloqueios: list[dict] = []
-        tentativas = 1
-        for ida in range(1, MAX_ITERACOES + 1):
-            # Medido em 01/08 sobre qwen3.6:27b: são 2 idas ao modelo por turno, e as
-            # ferramentas custam 0,05s. O tempo é geração, e a ida que redige a
-            # resposta é sempre a cara. Anunciar QUAL ida está rodando é o que a tela
-            # precisa para não parecer travada.
-            prog.emitir("consultando_modelo", ida=ida,
-                        proposito="escolher ferramenta" if ida == 1 else "redigir")
-            try:
-                try:
-                    resp = self.cliente.conversar(
-                        mensagens, tools.ESPECIFICACOES,
-                        ao_token=prog.emitir_token if prog.tem_ouvinte else None)
-                except TypeError:
-                    # Cliente que não conhece `ao_token` — os falsos dos testes e
-                    # qualquer implementação externa. Degrada para o comportamento
-                    # anterior em vez de estourar.
-                    resp = self.cliente.conversar(mensagens, tools.ESPECIFICACOES)
-            except SemCredencial as e:
-                # A credencial só se revela inválida no primeiro POST — `detectar_config()`
-                # confere presença, não validade. Aqui o turno degrada para offline pelo
-                # MESMO caminho da chave ausente, em vez de virar mensagem de erro na tela.
-                # Ver CONTRATO-ISSUES #25.
-                self.aviso_modo = str(e)
-                self.modo = "offline"      # não readquire validade no turno seguinte
-                self.cliente = None
-                prog.emitir("degradou_para_offline", detalhe=str(e))
-                return offline.responder(self.repo, pergunta, prog)
-            except Exception as e:
-                prog.emitir("erro_no_modelo", detalhe=str(e))
-                return Turno(pergunta, f"Falha ao falar com o modelo: {e}", passos,
-                             "online", erro=str(e),
-                             recusa=recusa.categoria if recusa else None)
-
-            if resp.quer_ferramenta:
-                mensagens.append({"role": "assistant", "content": resp.texto,
-                                  "tool_calls": resp.chamadas})
-                for chamada in resp.chamadas:
-                    saida = tools.executar(self.repo, chamada.nome, chamada.argumentos)
-                    passos.append(Passo(chamada.nome, chamada.argumentos, saida))
-                    # O marco mais útil da tela: é aqui que o avaliador vê que a
-                    # resposta está sendo montada a partir de ferramenta, ao vivo,
-                    # em vez de descobrir isso só no painel depois que tudo acabou.
-                    prog.emitir("ferramenta", nome=chamada.nome,
-                                argumentos=chamada.argumentos,
-                                houve_erro="erro" in saida)
-                    mensagens.append({
-                        "role": "tool", "tool_call_id": chamada.id, "name": chamada.nome,
-                        "content": json.dumps(saida, ensure_ascii=False),
-                    })
-                continue
-
-            texto = resp.texto or ""
-            if injetar_violacao:
-                texto += VIOLACAO_PLANTADA
-                injetar_violacao = False
-
-            prog.emitir("verificando_proveniencia", tentativa=tentativas)
-            veredito = self.verificador.verificar(
-                texto, [p.saida for p in passos], pergunta)
-            if veredito.ok:
-                return Turno(pergunta, texto, passos, "online", veredito,
-                             recusa.categoria if recusa else None, tentativas,
-                             bloqueios=bloqueios)
-
-            prog.emitir("guardrail_reprovou", tentativa=tentativas,
-                        orfaos=[o.texto for o in veredito.orfaos])
-            bloqueios.append({
-                "tentativa": tentativas,
-                "orfaos": [o.texto for o in veredito.orfaos],
-                "resposta_reprovada": texto,
-            })
-            if tentativas >= MAX_TENTATIVAS_GUARDRAIL:
-                return Turno(pergunta, RESPOSTA_DEGRADADA, passos, "online", veredito,
-                             recusa.categoria if recusa else None, tentativas,
-                             bloqueios=bloqueios)
-
-            tentativas += 1
-            mensagens.append({"role": "assistant", "content": texto})
-            mensagens.append({"role": "user", "content": instrucao_de_correcao(veredito)})
-
-        return Turno(pergunta,
-                     "Não converei para uma resposta dentro do limite de iterações.",
-                     passos, "online", erro="max_iteracoes",
-                     recusa=recusa.categoria if recusa else None, tentativas=tentativas)
+        estado = grafo.rodar(
+            grafo.estado_inicial(pergunta, historico, injetar_violacao),
+            grafo.Dependencias(cliente=self.cliente, repo=self.repo,
+                               verificador=self.verificador, progresso=prog),
+        )
+        if estado.degradou:
+            self.aviso_modo = estado.erro
+            self.modo = "offline"      # não readquire validade no turno seguinte
+            self.cliente = None
+            return offline.responder(self.repo, pergunta, prog)
+        return grafo.turno_do_estado(estado)
 
 
 def resumo_veredito(v: Veredito | None) -> str:
