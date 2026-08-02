@@ -51,49 +51,16 @@ jobs:
           fi
           echo "ok  sem data/raw; o pipeline vai usar data/synthetic/"
 
-      - name: O notebook COMMITADO não pode carregar saídas
-        run: |
-          # ANTES do `make all`, e isso é o ponto inteiro do passo.
-          #
-          # A checagem de execução lá embaixo roda DEPOIS da regeneração: ela lê
-          # o que este runner acabou de produzir, nunca o que foi commitado. Um
-          # notebook poluído sobrevivia ao gate inteiro — verificado, e a versão
-          # anterior deste arquivo tinha exatamente esse buraco.
-          #
-          # E não é teórico: com data/raw/ presente, `make eda` reescreve o
-          # notebook rastreado com valores brutos do empregador nas saídas. Um
-          # `git add` distraído publica dado do empregador, e o README oferecer
-          # `make clean-notebook` não é gate — é memória humana, que é
-          # exatamente o que a catraca do docs/ existe para não depender.
-          #
-          # stdlib só, para rodar antes de qualquer instalação.
-          python3 - <<'PY'
-          import json, sys
-
-          nb = json.load(open("notebooks/eda.ipynb", encoding="utf-8"))
-          celulas = nb.get("cells", [])
-          com_saida = [
-              (i, len(c.get("outputs", [])))
-              for i, c in enumerate(celulas)
-              if c.get("cell_type") == "code" and c.get("outputs")
-          ]
-          com_exec = [
-              i for i, c in enumerate(celulas)
-              if "execution" in (c.get("metadata") or {})
-          ]
-
-          if com_saida or com_exec:
-              print("::error::notebooks/eda.ipynb foi commitado com saídas. "
-                    "Saída de notebook executado sobre data/raw/ carrega valores "
-                    "brutos do empregador. Rode `make clean-notebook` e commite.")
-              for i, n in com_saida:
-                  print(f"  célula {i}: {n} saída(s)")
-              for i in com_exec:
-                  print(f"  célula {i}: metadata.execution presente")
-              sys.exit(1)
-
-          print(f"ok  {len(celulas)} células, nenhuma com saída commitada")
-          PY
+      # O notebook COMMITADO carrega as saídas de propósito. O gate que proibia isso saiu
+      # daqui: ele existia para impedir que valores da base do empregador chegassem ao
+      # repositório pelas saídas do `make eda`, e a base deixou de ser confidencial. Com o
+      # notebook vazio, quem abre o repo lê o código da análise sem ver um número nem um
+      # gráfico — o `eda.ipynb` é entregável, não script.
+      #
+      # O que continua valendo: `data/raw/` segue fora do índice (gate acima), e o passo
+      # "O notebook executou sem erro", depois do `make all`, continua provando que ele roda
+      # num clone limpo. `make clean-notebook` segue disponível para quem quiser a versão
+      # limpa.
 
       - uses: astral-sh/setup-uv@v5
         with:
