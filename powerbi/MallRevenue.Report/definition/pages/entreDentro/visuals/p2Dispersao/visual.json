@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p2Dispersao",
   "position": {
-    "x": 16,
-    "y": 76,
+    "x": 206,
+    "y": 52,
     "width": 620,
-    "height": 400,
+    "height": 300,
     "z": 0
   },
   "visual": {
@@ -26,7 +26,8 @@
                 }
               },
               "queryRef": "dim_loja.loja",
-              "nativeQueryRef": "loja"
+              "nativeQueryRef": "loja",
+              "displayName": "Loja"
             }
           ]
         },
@@ -34,17 +35,23 @@
           "projections": [
             {
               "field": {
-                "Column": {
+                "Aggregation": {
                   "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_loja"
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_loja"
+                        }
+                      },
+                      "Property": "aluguel_m2_medio"
                     }
                   },
-                  "Property": "aluguel_m2_medio"
+                  "Function": 1
                 }
               },
-              "queryRef": "dim_loja.aluguel_m2_medio",
-              "nativeQueryRef": "aluguel_m2_medio"
+              "queryRef": "Avg(dim_loja.aluguel_m2_medio)",
+              "nativeQueryRef": "aluguel_m2_medio",
+              "displayName": "Aluguel R$/m²"
             }
           ]
         },
@@ -52,17 +59,23 @@
           "projections": [
             {
               "field": {
-                "Column": {
+                "Aggregation": {
                   "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_loja"
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_loja"
+                        }
+                      },
+                      "Property": "vendas_m2_media"
                     }
                   },
-                  "Property": "vendas_m2_media"
+                  "Function": 1
                 }
               },
-              "queryRef": "dim_loja.vendas_m2_media",
-              "nativeQueryRef": "vendas_m2_media"
+              "queryRef": "Avg(dim_loja.vendas_m2_media)",
+              "nativeQueryRef": "vendas_m2_media",
+              "displayName": "Vendas R$/m²"
             }
           ]
         },
@@ -70,37 +83,84 @@
           "projections": [
             {
               "field": {
-                "Column": {
+                "Aggregation": {
                   "Expression": {
-                    "SourceRef": {
-                      "Entity": "dim_loja"
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "dim_loja"
+                        }
+                      },
+                      "Property": "fluxo_mil_medio"
                     }
                   },
-                  "Property": "fluxo_mil_medio"
+                  "Function": 1
                 }
               },
-              "queryRef": "dim_loja.fluxo_mil_medio",
-              "nativeQueryRef": "fluxo_mil_medio"
+              "queryRef": "Avg(dim_loja.fluxo_mil_medio)",
+              "nativeQueryRef": "fluxo_mil_medio",
+              "displayName": "Fluxo (mil)"
             }
           ]
         }
       }
     },
-    "objects": {
+    "visualContainerObjects": {
       "title": [
         {
           "properties": {
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Dez lojas. A reta que sobe é o que engana — Joias Elegance é o ponto no alto, com a menor bolha: maior venda/m² e menor fluxo do shopping.'"
-                }
-              }
-            },
             "show": {
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Dez lojas: aluguel R$/m² contra vendas R$/m², bolha = fluxo'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'A reta que sobe é o que engana: o ponto no alto tem a menor bolha.'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
                 }
               }
             }

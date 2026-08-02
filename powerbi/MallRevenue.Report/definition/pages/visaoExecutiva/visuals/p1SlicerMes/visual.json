@@ -1,0 +1,37 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "p1SlicerMes",
+  "position": {
+    "x": 8,
+    "y": 276,
+    "width": 190,
+    "height": 212,
+    "z": 0
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "serie_mensal"
+                    }
+                  },
+                  "Property": "mes_nome"
+                }
+              },
+              "queryRef": "serie_mensal.mes_nome",
+              "nativeQueryRef": "mes_nome",
+              "displayName": "Mês"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

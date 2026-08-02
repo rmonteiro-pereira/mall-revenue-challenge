@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p2Titulo",
   "position": {
-    "x": 16,
-    "y": 12,
-    "width": 1000,
-    "height": 56,
+    "x": 206,
+    "y": 8,
+    "width": 1066,
+    "height": 40,
     "z": 0
   },
   "visual": {
@@ -18,10 +18,16 @@
               {
                 "textRuns": [
                   {
-                    "value": "Por que «aluguel alto = vendas altas» é a leitura errada",
+                    "value": "«Aluguel alto = vendas altas»   ",
                     "textStyle": {
-                      "fontSize": "20pt",
+                      "fontSize": "17pt",
                       "fontWeight": "bold"
+                    }
+                  },
+                  {
+                    "value": "é a leitura errada: a correlação é entre lojas, não dentro delas",
+                    "textStyle": {
+                      "fontSize": "10pt"
                     }
                   }
                 ]

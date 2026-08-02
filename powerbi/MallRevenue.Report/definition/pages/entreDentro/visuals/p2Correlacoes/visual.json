@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p2Correlacoes",
   "position": {
-    "x": 648,
-    "y": 76,
-    "width": 616,
-    "height": 400,
+    "x": 836,
+    "y": 52,
+    "width": 436,
+    "height": 300,
     "z": 0
   },
   "visual": {
@@ -26,7 +26,8 @@
                 }
               },
               "queryRef": "correlacoes.par",
-              "nativeQueryRef": "par"
+              "nativeQueryRef": "par",
+              "displayName": "Par"
             }
           ]
         },
@@ -44,7 +45,8 @@
                 }
               },
               "queryRef": "correlacoes.estimador",
-              "nativeQueryRef": "estimador"
+              "nativeQueryRef": "estimador",
+              "displayName": "Estimador"
             }
           ]
         },
@@ -62,27 +64,69 @@
                 }
               },
               "queryRef": "correlacoes.Correlacao r",
-              "nativeQueryRef": "Correlacao r"
+              "nativeQueryRef": "Correlacao r",
+              "displayName": "r"
             }
           ]
         }
       }
     },
-    "objects": {
+    "visualContainerObjects": {
       "title": [
         {
           "properties": {
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'A mesma correlação, dois estimadores — as duas leituras trocam de lugar'"
-                }
-              }
-            },
             "show": {
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'A mesma correlação, dois estimadores'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Agregado contra dentro da loja: trocam de lugar.'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
                 }
               }
             }

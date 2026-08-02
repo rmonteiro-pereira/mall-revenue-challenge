@@ -1,0 +1,44 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "p2Notas",
+  "position": {
+    "x": 206,
+    "y": 668,
+    "width": 1066,
+    "height": 44,
+    "z": 0
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "O aluguel não é alavanca: é atributo de loja — varia cerca de dez vezes mais entre lojas do que dentro da mesma loja ao longo do ano.",
+                    "textStyle": {
+                      "fontSize": "9pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "E o que resta é calendário: um degrau contratual único em julho, no semestre mais forte. Removendo a média por loja E por semestre, a correlação dentro da loja praticamente desaparece.",
+                    "textStyle": {
+                      "fontSize": "9pt"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

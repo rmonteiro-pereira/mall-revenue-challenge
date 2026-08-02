@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p3Projecao",
   "position": {
-    "x": 16,
-    "y": 154,
-    "width": 620,
-    "height": 330,
+    "x": 206,
+    "y": 148,
+    "width": 560,
+    "height": 250,
     "z": 0
   },
   "visual": {
@@ -26,7 +26,8 @@
                 }
               },
               "queryRef": "projecao.mes_nome",
-              "nativeQueryRef": "mes_nome"
+              "nativeQueryRef": "mes_nome",
+              "displayName": "Mês"
             }
           ]
         },
@@ -44,7 +45,8 @@
                 }
               },
               "queryRef": "projecao.Vendas observado",
-              "nativeQueryRef": "Vendas observado"
+              "nativeQueryRef": "Vendas observado",
+              "displayName": "Observado"
             },
             {
               "field": {
@@ -58,27 +60,69 @@
                 }
               },
               "queryRef": "projecao.Vendas projetado",
-              "nativeQueryRef": "Vendas projetado"
+              "nativeQueryRef": "Vendas projetado",
+              "displayName": "Modelo"
             }
           ]
         }
       }
     },
-    "objects": {
+    "visualContainerObjects": {
       "title": [
         {
           "properties": {
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Observado vs modelo. O ajuste é quase perfeito — e é ajuste dentro da amostra sobre um ano liso, não acurácia de previsão.'"
-                }
-              }
-            },
             "show": {
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Observado contra o modelo sazonal'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Ajuste DENTRO da amostra, não acurácia de previsão.'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
                 }
               }
             }

@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p1Linha",
   "position": {
-    "x": 16,
-    "y": 220,
-    "width": 1248,
-    "height": 300,
+    "x": 206,
+    "y": 156,
+    "width": 640,
+    "height": 250,
     "z": 0
   },
   "visual": {
@@ -26,7 +26,8 @@
                 }
               },
               "queryRef": "serie_mensal.mes_nome",
-              "nativeQueryRef": "mes_nome"
+              "nativeQueryRef": "mes_nome",
+              "displayName": "Mês"
             }
           ]
         },
@@ -44,7 +45,8 @@
                 }
               },
               "queryRef": "serie_mensal.Indice de vendas",
-              "nativeQueryRef": "Indice de vendas"
+              "nativeQueryRef": "Indice de vendas",
+              "displayName": "Índice de vendas"
             },
             {
               "field": {
@@ -58,27 +60,69 @@
                 }
               },
               "queryRef": "serie_mensal.Indice de fluxo",
-              "nativeQueryRef": "Indice de fluxo"
+              "nativeQueryRef": "Indice de fluxo",
+              "displayName": "Índice de fluxo"
             }
           ]
         }
       }
     },
-    "objects": {
+    "visualContainerObjects": {
       "title": [
         {
           "properties": {
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Índice mensal — 1,0 é a média do ano. Março é o vale, e é o único mês sem evento.'"
-                }
-              }
-            },
             "show": {
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Índice mensal de vendas e de fluxo'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "bold": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'1,0 é a média do ano. Março é o vale — e é o único mês sem evento.'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
                 }
               }
             }

@@ -1,11 +1,11 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
-  "name": "p3Ressalva",
+  "name": "p1FaixaTitulo",
   "position": {
-    "x": 16,
-    "y": 632,
-    "width": 1248,
-    "height": 72,
+    "x": 8,
+    "y": 8,
+    "width": 190,
+    "height": 26,
     "z": 0
   },
   "visual": {
@@ -18,9 +18,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "A elasticidade vem de variação sazonal do fluxo. Supor que fluxo trazido por campanha gasta como fluxo sazonal é extrapolação — e o achado «eventos trazem gente, não ticket» (vendas por visitante em novembro e dezembro abaixo da média anual) sugere que o ticket induzido tende a ser igual ou menor, não maior.",
+                    "value": "FILTROS",
                     "textStyle": {
-                      "fontSize": "10pt"
+                      "fontSize": "11pt",
+                      "fontWeight": "bold"
                     }
                   }
                 ]

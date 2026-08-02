@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p3Slicer",
   "position": {
-    "x": 1060,
-    "y": 154,
-    "width": 204,
-    "height": 330,
+    "x": 1096,
+    "y": 148,
+    "width": 176,
+    "height": 250,
     "z": 0
   },
   "visual": {
@@ -26,33 +26,12 @@
                 }
               },
               "queryRef": "cenario_marco.lift_fluxo_pct",
-              "nativeQueryRef": "lift_fluxo_pct"
+              "nativeQueryRef": "lift_fluxo_pct",
+              "displayName": "Aumento de fluxo (%)"
             }
           ]
         }
       }
-    },
-    "objects": {
-      "title": [
-        {
-          "properties": {
-            "text": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Aumento de fluxo (%)'"
-                }
-              }
-            },
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            }
-          }
-        }
-      ]
     }
   }
 }
