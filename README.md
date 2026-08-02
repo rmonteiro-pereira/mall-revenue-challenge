@@ -1,6 +1,6 @@
 # Receita de shopping center — pipeline, análise, agente e entregáveis
 
-Desafio técnico para **Lead Data Scientist / AI Engineer**. Enunciado em `docs/ENUNCIADO.txt`.
+Desafio técnico para **Data Scientist / AI Engineer**. Enunciado em `docs/ENUNCIADO.txt`.
 
 Base: 10 lojas × 12 meses = 120 observações, com vendas/m², aluguel/m², fluxo de visitantes e um
 rótulo de evento por mês.
