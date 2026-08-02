@@ -556,12 +556,45 @@ primeiras procuravam a falha no modelo ou no backend. A resposta estava no nosso
 o campo que a denunciava (`tool_calls_ignorados`) já estava sendo gravado no JSON desde a
 instrumentação anterior — só não estava sendo lido por ninguém.
 
-**O que ainda não é isto.** Depois do resgate, o resíduo em `qwen3.6:27b` (44) e no
-Nemotron (18) tem assinatura própria e limpa: `saida_tokens` **exatamente no teto** em
-100% das falhas, com 5 a 7 mil caracteres de `thinking`. O raciocínio come o orçamento
-inteiro antes de sobrar token para a decisão. É o teto — a mesma hipótese que eu havia
-refutado, e refutado com o denominador errado: medi a mediana de *todas* as execuções
-(160 de 1500) quando a pergunta era sobre o subconjunto que falha.
+**O que ainda não é isto: o teto de saída, e ele é uma medição censurada.**
+
+Depois do resgate, o resíduo no `qwen3.6:27b` (44 falhas) e no Nemotron (18) tem
+assinatura própria: `saida_tokens` **exatamente no teto em 100% delas**, com 5 a 7 mil
+caracteres de `thinking`.
+
+Mas o achado só fica claro comparando com as execuções que **passaram**, no mesmo modelo
+e no mesmo modo:
+
+| `qwen3.6:27b` · gramática | n | `saida_tokens` p50 | `pensamento_chars` p50 |
+|---|---|---|---|
+| passou | 213 | **60** | **0** |
+| falhou | 44 | **1500** (o teto) | **6095** |
+
+| Nemotron 49B · gramática | n | `saida_tokens` p50 | `pensamento_chars` p50 |
+|---|---|---|---|
+| passou | 238 | 526 | **0** |
+| falhou | 18 | **1500** (o teto) | **6956** |
+
+**É bimodal, e não há meio-termo.** Ou o modelo não raciocina e responde em 60 tokens, ou
+raciocina 6 a 7 mil caracteres e morre no teto. Nenhuma execução fica no meio.
+
+E o número que fecha o diagnóstico: 6095 caracteres ÷ 1500 tokens = **4,06 caracteres por
+token**; no Nemotron, 6956 ÷ 1500 = **4,64**. São razões de tokenizador. Ou seja, o
+`thinking` consumiu **100% do orçamento e foi cortado no meio** — não terminou sozinho.
+
+A consequência de método importa mais que o número: **estas observações são censuradas à
+direita.** Não sabemos quanto raciocínio o modelo *queria* produzir, só que era mais do
+que coube. Por isso não dá para dizer "1500 é pouco, use 2000" — não há como estimar o
+suficiente a partir de amostras todas truncadas no mesmo ponto. Descobrir exige medir de
+novo com um teto maior, e aí a pergunta passa a ser quanto.
+
+Fica declarado como limite do protocolo, e não remendado: subir o teto só para estes dois
+modelos publicaria uma coluna com dois protocolos dentro. Subir para todos custa a bateria
+inteira (~9 h) e é decisão de escopo, não conserto.
+
+Correção de método, minha: eu havia refutado a hipótese do teto medindo a mediana de
+*todas* as execuções (160 de 1500) quando a pergunta era sobre o subconjunto que **falha**.
+Denominador errado derruba hipótese certa.
 
 E o `qwen3-coder:30b` é imune às duas: zero em 633 medidas, encostando na borda 10% das
 vezes sem consequência. A falha dele é outra — escolhe a ferramenta errada com esquema
