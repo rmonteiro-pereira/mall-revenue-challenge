@@ -160,15 +160,33 @@ def modelo_elasticidade(df: pd.DataFrame) -> tuple[dict, object]:
             round(float(ic_cluster_mes[0]), 4),
             round(float(ic_cluster_mes[1]), 4),
         ],
+        # A versão anterior desta frase dizia que a dependência dominante era
+        # transversal dentro do mês, "não serial dentro da loja". A segunda metade era
+        # falsa, e o próprio repositório a media: o teste de Wooldridge em
+        # `src/ch2/diagnostics.py` rejeita ausência de correlação serial. O bloco
+        # `autocorrelacao` de reports/diagnosticos.json chegou a publicar a
+        # contradição num campo à parte — ou seja, o projeto sabia, e o arquivo que o
+        # leitor abre primeiro continuava afirmando o contrário.
+        #
+        # O p-valor NÃO é citado aqui de propósito: ele é medido em outro módulo, e
+        # copiá-lo para cá criaria a segunda cópia de um número — exatamente o que
+        # este projeto trata como defeito. A frase aponta para o arquivo.
         "ic95_ressalva": (
             "10 clusters é pouco; a variância agrupada é ela mesma viesada para baixo. "
-            "Os dois intervalos estão aqui de propósito — a conclusão (elasticidade "
-            "próxima de 1) não muda entre eles. E a dependência dominante é "
-            "transversal dentro do mês, não serial dentro da loja (o fluxo é sinal do "
-            "shopping): agrupando por mês o IC alarga para "
-            f"[{ic_cluster_mes[0]:.2f}, {ic_cluster_mes[1]:.2f}] — a conclusão "
-            "'praticamente unitária' sai reforçada (o intervalo inclui 1,0); o que não "
-            "sobrevive é a precisão do IC por loja."
+            "Os três intervalos estão aqui de propósito — a conclusão (elasticidade "
+            "próxima de 1) não muda entre eles. As duas dependências existem, e não "
+            "são a mesma coisa. A serial dentro da loja está MEDIDA: o teste de "
+            "Wooldridge rejeita ausência de correlação serial e o DW de painel fica "
+            "abaixo de 2 (bloco `autocorrelacao` em reports/diagnosticos.json); é ela "
+            "que o agrupamento por loja absorve. A transversal dentro do mês — o fluxo "
+            "é sinal do shopping, e num mesmo mês as lojas sobem e descem juntas — "
+            "está ARGUMENTADA e não testada: nenhum teste de dependência transversal "
+            "foi rodado nesta base. Agrupando por mês o IC alarga para "
+            f"[{ic_cluster_mes[0]:.2f}, {ic_cluster_mes[1]:.2f}] e passa a incluir "
+            "1,0, o que reforça 'praticamente unitária'; o que não sobrevive é a "
+            "precisão do IC por loja. O `ic95_classico` supõe ausência das duas, e a "
+            "serial está medida — ele é estreito demais e está publicado como "
+            "contraste, não como alternativa ao de manchete."
         ),
         "r2": round(float(fit.rsquared), 4),
         "n_obs": int(fit.nobs),

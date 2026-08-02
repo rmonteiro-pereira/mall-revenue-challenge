@@ -513,12 +513,17 @@ outros; as direções, as mesmas.)*
    está medida: Wooldridge **p=3,3e-05** e DW de painel **1,15** contra 2,0 de
    independência. Quem justificasse a escolha por "variância heterogênea" estaria usando o
    argumento errado.
-2. **A negativa dentro de `ic95_ressalva` não se sustenta.** O campo afirma que a
-   dependência dominante "não é serial dentro da loja". A primeira metade continua de pé
-   (agrupar por mês alarga mais o IC do que agrupar por loja, §4.3); a segunda é forte
-   demais — com p=0,00003 a dependência serial **existe** e é mensurável. O correto é "a
-   dominante é transversal, **e** a serial também está presente". Consequência prática:
-   `ic95_classico` é estreito demais e não deve ser lido como alternativa à manchete.
+2. **`ic95_classico` supõe erros independentes, e a independência não se sustenta.** Com
+   Wooldridge **p=3,3e-05** e DW de painel **1,15**, o intervalo clássico é estreito demais
+   e não deve ser lido como alternativa à manchete — está publicado como contraste.
+   Este item já foi outro: até o commit que corrigiu `src/ch2/models.py`, o campo
+   `ic95_ressalva` afirmava que a dependência dominante "não é serial dentro da loja", e
+   era **essa negativa** que a medição derrubava. O repositório media a contradição e a
+   publicava num campo à parte do `diagnosticos.json`, enquanto o arquivo que o leitor abre
+   primeiro seguia afirmando o contrário. A frase foi corrigida na origem e passou a
+   separar o que está **medido** — a dependência serial dentro da loja — do que está
+   **argumentado** e não testado: a dependência transversal dentro do mês, para a qual
+   nenhum teste foi rodado nesta base.
 3. **`residuo_sigma` não sustenta faixa simétrica, e isso atravessa para o agente.**
    Shapiro-Wilk rejeita normalidade dos resíduos (**p=0,0267**) enquanto Jarque-Bera fica no
    limite e não rejeita (**p=0,0645**); com n=120 Shapiro-Wilk é o mais potente dos dois, e

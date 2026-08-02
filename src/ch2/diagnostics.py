@@ -450,17 +450,24 @@ def autocorrelacao(df: pd.DataFrame) -> dict:
         "leitura": _leitura_autocorrelacao(
             dw_painel, rho_medio, rhos, f_wool, p_wool, positiva
         ),
-        "ressalva_da_ressalva_publicada": (
-            "O campo `ic95_ressalva` em modelo_elasticidade.json diz que a dependência "
-            "dominante é transversal dentro do mês, 'não serial dentro da loja'. A "
-            "primeira metade continua de pé (agrupar por mês alarga mais o IC do que "
-            f"agrupar por loja); a segunda metade é forte demais: com p={p_wool:.5f} a "
-            "dependência serial existe e é mensurável. O correto é 'a dominante é "
-            "transversal, e a serial também está presente' — as duas, não uma."
+        # Este campo já citou, palavra por palavra, o que `ic95_ressalva` dizia — e
+        # virou dívida no dia em que aquela frase foi corrigida: passou a acusar de
+        # errado um texto que já não existia. Agora ele descreve a CONSEQUÊNCIA da
+        # medição para a escolha do intervalo, sem repetir a prosa do outro arquivo.
+        # Um teste que depende de o texto vizinho não mudar não é um teste.
+        "consequencia_para_o_intervalo": (
+            f"Com p={p_wool:.5f} a dependência serial dentro da loja existe e é "
+            f"mensurável, e o DW de painel ({dw_painel:.2f}) aponta no mesmo sentido. "
+            "Duas consequências para o que publicar: o erro-padrão agrupado por loja "
+            "é a escolha certa para a manchete, porque é exatamente essa dependência "
+            "que ele absorve; e o `ic95_classico`, que supõe erros independentes, é "
+            "estreito demais e não deve ser lido como alternativa — está no arquivo "
+            "como contraste."
             if p_wool < ALFA
-            else "O campo `ic95_ressalva` em modelo_elasticidade.json diz que a "
-            "dependência dominante não é serial dentro da loja. Este bloco não a "
-            f"contradiz: com p={p_wool:.5f} não há evidência de correlação serial."
+            else f"Com p={p_wool:.5f} não há evidência de correlação serial dentro da "
+            f"loja, e o DW de painel dá {dw_painel:.2f}. O erro-padrão agrupado por "
+            "loja continua defensável por desenho do painel, mas aqui ele não está "
+            "corrigindo uma dependência medida."
         ),
         "ressalva_amostral": (
             f"O teste de Wooldridge usa erro-padrão agrupado em {n_grupos} lojas e "
@@ -1171,20 +1178,26 @@ def diagnosticar(df: pd.DataFrame) -> dict:
             f"medem a dependência serial dentro da loja que o cluster por loja absorve. "
             f"A escolha estava argumentada; agora está medida."
         )
+        # O que a medição enfraquece é o INTERVALO CLÁSSICO, não a ressalva publicada.
+        # Enquanto `ic95_ressalva` negava a dependência serial, era ela que aparecia
+        # aqui; a frase foi corrigida na origem (`src/ch2/models.py`) e passou a
+        # distinguir o que está medido do que está argumentado. Apontar para o
+        # `ic95_classico` é mais útil e não envelhece com a redação do vizinho.
         enfraquecidas.append(
-            f"`ic95_ressalva` afirma que a dependência dominante 'não é serial dentro da "
-            f"loja'. Wooldridge rejeita ausência de correlação serial (p={p_wool:.5f}) e "
-            f"o DW de painel dá {serial['durbin_watson_painel']:.2f}: a dependência "
-            f"serial EXISTE. A metade da frase sobre dominância transversal continua de "
-            f"pé; a negativa sobre a serial, não. Consequência prática: `ic95_classico` "
-            f"é estreito demais e não deveria ser lido como alternativa ao de manchete."
+            f"`ic95_classico` supõe erros independentes, e a independência não se "
+            f"sustenta: Wooldridge rejeita ausência de correlação serial "
+            f"(p={p_wool:.5f}) e o DW de painel dá "
+            f"{serial['durbin_watson_painel']:.2f}. O intervalo clássico é estreito "
+            f"demais e não deveria ser lido como alternativa ao de manchete — está "
+            f"publicado como contraste, e é assim que `ic95_ressalva` o descreve."
         )
     else:
         fortalecidas.append(
-            f"`ic95_ressalva` diz que a dependência dominante não é serial dentro da "
-            f"loja; Wooldridge não rejeita ausência de correlação serial (p={p_wool:.5f}) "
-            f"e o DW de painel dá {serial['durbin_watson_painel']:.2f}. A frase publicada "
-            f"fica sustentada."
+            f"'o erro-padrão agrupado por loja é conservador': Wooldridge não rejeita "
+            f"ausência de correlação serial (p={p_wool:.5f}) e o DW de painel dá "
+            f"{serial['durbin_watson_painel']:.2f}. Nesta base o agrupamento por loja "
+            f"não está corrigindo uma dependência medida, e o `ic95_classico` deixa de "
+            f"ser obviamente estreito demais."
         )
 
     if p_reset >= ALFA:
