@@ -41,961 +41,961 @@
   {
    "loja": "Beleza Pura",
    "mes_num": 1,
-   "vendas_m2": 874.48,
-   "aluguel_m2": 100.78,
-   "fluxo_mil": 6.88,
+   "vendas_m2": 1195.97,
+   "aluguel_m2": 118.72,
+   "fluxo_mil": 5.85,
    "evento": "Férias de verão"
   },
   {
    "loja": "Beleza Pura",
    "mes_num": 2,
-   "vendas_m2": 809.55,
-   "aluguel_m2": 101.09,
-   "fluxo_mil": 6.25,
+   "vendas_m2": 1107.16,
+   "aluguel_m2": 119.09,
+   "fluxo_mil": 5.31,
    "evento": "Carnaval"
   },
   {
    "loja": "Beleza Pura",
    "mes_num": 3,
-   "vendas_m2": 895.69,
-   "aluguel_m2": 100.48,
-   "fluxo_mil": 6.3,
+   "vendas_m2": 1224.97,
+   "aluguel_m2": 118.37,
+   "fluxo_mil": 5.35,
    "evento": "Sem evento especial"
   },
   {
    "loja": "Beleza Pura",
    "mes_num": 4,
-   "vendas_m2": 960.8,
-   "aluguel_m2": 101.4,
-   "fluxo_mil": 6.79,
+   "vendas_m2": 1314.02,
+   "aluguel_m2": 119.46,
+   "fluxo_mil": 5.77,
    "evento": "Páscoa"
   },
   {
    "loja": "Beleza Pura",
    "mes_num": 5,
-   "vendas_m2": 920.64,
-   "aluguel_m2": 101.31,
-   "fluxo_mil": 6.87,
+   "vendas_m2": 1259.1,
+   "aluguel_m2": 119.35,
+   "fluxo_mil": 5.83,
    "evento": "Dia das Mães"
   },
   {
    "loja": "Beleza Pura",
    "mes_num": 6,
-   "vendas_m2": 1003.29,
-   "aluguel_m2": 101.09,
-   "fluxo_mil": 7.09,
+   "vendas_m2": 1372.12,
+   "aluguel_m2": 119.09,
+   "fluxo_mil": 6.03,
    "evento": "Dia dos Namorados / Festas Juninas"
   },
   {
    "loja": "Beleza Pura",
    "mes_num": 7,
-   "vendas_m2": 963.79,
-   "aluguel_m2": 104.55,
-   "fluxo_mil": 6.89,
+   "vendas_m2": 1318.11,
+   "aluguel_m2": 123.16,
+   "fluxo_mil": 5.85,
    "evento": "Desconto de inverno"
   },
   {
    "loja": "Beleza Pura",
    "mes_num": 8,
-   "vendas_m2": 830.36,
-   "aluguel_m2": 104.84,
-   "fluxo_mil": 5.95,
+   "vendas_m2": 1135.63,
+   "aluguel_m2": 123.51,
+   "fluxo_mil": 5.05,
    "evento": "Dia dos Pais"
   },
   {
    "loja": "Beleza Pura",
    "mes_num": 9,
-   "vendas_m2": 1100.16,
-   "aluguel_m2": 104.35,
-   "fluxo_mil": 7.8,
+   "vendas_m2": 1504.61,
+   "aluguel_m2": 122.93,
+   "fluxo_mil": 6.62,
    "evento": "Setembro de compras"
   },
   {
    "loja": "Beleza Pura",
    "mes_num": 10,
-   "vendas_m2": 954.61,
-   "aluguel_m2": 105.05,
-   "fluxo_mil": 7.07,
-   "evento": "Dia das Crianças"
-  },
-  {
-   "loja": "Beleza Pura",
-   "mes_num": 11,
-   "vendas_m2": 1228.99,
-   "aluguel_m2": 104.83,
-   "fluxo_mil": 9.37,
-   "evento": "Black Friday"
-  },
-  {
-   "loja": "Beleza Pura",
-   "mes_num": 12,
-   "vendas_m2": 1417.21,
-   "aluguel_m2": 104.19,
-   "fluxo_mil": 11.11,
-   "evento": "Natal"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 1,
-   "vendas_m2": 917.16,
-   "aluguel_m2": 104.98,
-   "fluxo_mil": 8.08,
-   "evento": "Férias de verão"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 2,
-   "vendas_m2": 1007.99,
-   "aluguel_m2": 104.92,
-   "fluxo_mil": 8.18,
-   "evento": "Carnaval"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 3,
-   "vendas_m2": 950.25,
-   "aluguel_m2": 104.76,
-   "fluxo_mil": 7.54,
-   "evento": "Sem evento especial"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 4,
-   "vendas_m2": 986.48,
-   "aluguel_m2": 105.32,
-   "fluxo_mil": 8.53,
-   "evento": "Páscoa"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 5,
-   "vendas_m2": 1102.55,
-   "aluguel_m2": 104.45,
-   "fluxo_mil": 9.22,
-   "evento": "Dia das Mães"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 6,
-   "vendas_m2": 1085.2,
-   "aluguel_m2": 105.29,
-   "fluxo_mil": 8.61,
-   "evento": "Dia dos Namorados / Festas Juninas"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 7,
-   "vendas_m2": 898.44,
-   "aluguel_m2": 108.12,
-   "fluxo_mil": 7.24,
-   "evento": "Desconto de inverno"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 8,
-   "vendas_m2": 1045.17,
-   "aluguel_m2": 109.01,
-   "fluxo_mil": 8.24,
-   "evento": "Dia dos Pais"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 9,
-   "vendas_m2": 1133.81,
-   "aluguel_m2": 108.73,
-   "fluxo_mil": 9.04,
-   "evento": "Setembro de compras"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 10,
-   "vendas_m2": 1014.14,
-   "aluguel_m2": 108.17,
-   "fluxo_mil": 8.66,
-   "evento": "Dia das Crianças"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 11,
-   "vendas_m2": 1502.94,
-   "aluguel_m2": 108.6,
-   "fluxo_mil": 12.8,
-   "evento": "Black Friday"
-  },
-  {
-   "loja": "Brinquedo Mania",
-   "mes_num": 12,
-   "vendas_m2": 1447.38,
-   "aluguel_m2": 108.94,
-   "fluxo_mil": 12.47,
-   "evento": "Natal"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 1,
-   "vendas_m2": 1136.48,
-   "aluguel_m2": 120.73,
-   "fluxo_mil": 5.52,
-   "evento": "Férias de verão"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 2,
-   "vendas_m2": 1121.95,
-   "aluguel_m2": 120.69,
-   "fluxo_mil": 4.98,
-   "evento": "Carnaval"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 3,
-   "vendas_m2": 904.48,
-   "aluguel_m2": 120.82,
-   "fluxo_mil": 3.95,
-   "evento": "Sem evento especial"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 4,
-   "vendas_m2": 1123.8,
-   "aluguel_m2": 120.39,
-   "fluxo_mil": 4.86,
-   "evento": "Páscoa"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 5,
-   "vendas_m2": 1189.06,
-   "aluguel_m2": 120.33,
-   "fluxo_mil": 4.97,
-   "evento": "Dia das Mães"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 6,
-   "vendas_m2": 1183.31,
-   "aluguel_m2": 120.36,
-   "fluxo_mil": 5.13,
-   "evento": "Dia dos Namorados / Festas Juninas"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 7,
-   "vendas_m2": 1132.42,
-   "aluguel_m2": 124.12,
-   "fluxo_mil": 4.81,
-   "evento": "Desconto de inverno"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 8,
-   "vendas_m2": 1200.31,
-   "aluguel_m2": 124.59,
-   "fluxo_mil": 5.07,
-   "evento": "Dia dos Pais"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 9,
-   "vendas_m2": 1268.28,
-   "aluguel_m2": 123.74,
-   "fluxo_mil": 5.11,
-   "evento": "Setembro de compras"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 10,
-   "vendas_m2": 1235.31,
-   "aluguel_m2": 123.62,
-   "fluxo_mil": 5.26,
-   "evento": "Dia das Crianças"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 11,
-   "vendas_m2": 1410.45,
-   "aluguel_m2": 125.54,
-   "fluxo_mil": 6.34,
-   "evento": "Black Friday"
-  },
-  {
-   "loja": "Calçados Prime",
-   "mes_num": 12,
-   "vendas_m2": 1732.87,
-   "aluguel_m2": 124.89,
-   "fluxo_mil": 7.78,
-   "evento": "Natal"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 1,
-   "vendas_m2": 1134.6,
-   "aluguel_m2": 120.35,
-   "fluxo_mil": 5.23,
-   "evento": "Férias de verão"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 2,
-   "vendas_m2": 1104.07,
-   "aluguel_m2": 120.6,
-   "fluxo_mil": 4.96,
-   "evento": "Carnaval"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 3,
-   "vendas_m2": 1090.2,
-   "aluguel_m2": 120.58,
-   "fluxo_mil": 4.58,
-   "evento": "Sem evento especial"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 4,
-   "vendas_m2": 1337.45,
-   "aluguel_m2": 119.64,
-   "fluxo_mil": 5.68,
-   "evento": "Páscoa"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 5,
-   "vendas_m2": 1398.17,
-   "aluguel_m2": 120.14,
-   "fluxo_mil": 5.68,
-   "evento": "Dia das Mães"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 6,
-   "vendas_m2": 1395.02,
-   "aluguel_m2": 120.93,
-   "fluxo_mil": 5.67,
-   "evento": "Dia dos Namorados / Festas Juninas"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 7,
-   "vendas_m2": 1398.07,
-   "aluguel_m2": 125.32,
-   "fluxo_mil": 5.65,
-   "evento": "Desconto de inverno"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 8,
-   "vendas_m2": 1288.85,
-   "aluguel_m2": 124.9,
-   "fluxo_mil": 5.22,
-   "evento": "Dia dos Pais"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 9,
-   "vendas_m2": 1471.46,
-   "aluguel_m2": 124.17,
-   "fluxo_mil": 5.8,
-   "evento": "Setembro de compras"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 10,
-   "vendas_m2": 1270.63,
-   "aluguel_m2": 123.64,
-   "fluxo_mil": 5.54,
-   "evento": "Dia das Crianças"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 11,
-   "vendas_m2": 1625.74,
-   "aluguel_m2": 124.34,
-   "fluxo_mil": 7.03,
-   "evento": "Black Friday"
-  },
-  {
-   "loja": "Casa & Estilo",
-   "mes_num": 12,
-   "vendas_m2": 1970.3,
-   "aluguel_m2": 124.37,
-   "fluxo_mil": 8.54,
-   "evento": "Natal"
-  },
-  {
-   "loja": "Esporte Total",
-   "mes_num": 1,
-   "vendas_m2": 1198.91,
-   "aluguel_m2": 139.07,
-   "fluxo_mil": 6.05,
-   "evento": "Férias de verão"
-  },
-  {
-   "loja": "Esporte Total",
-   "mes_num": 2,
-   "vendas_m2": 1283.92,
-   "aluguel_m2": 138.9,
+   "vendas_m2": 1305.55,
+   "aluguel_m2": 123.76,
    "fluxo_mil": 6.01,
-   "evento": "Carnaval"
-  },
-  {
-   "loja": "Esporte Total",
-   "mes_num": 3,
-   "vendas_m2": 1198.1,
-   "aluguel_m2": 138.14,
-   "fluxo_mil": 5.2,
-   "evento": "Sem evento especial"
-  },
-  {
-   "loja": "Esporte Total",
-   "mes_num": 4,
-   "vendas_m2": 1412.09,
-   "aluguel_m2": 138.85,
-   "fluxo_mil": 6.28,
-   "evento": "Páscoa"
-  },
-  {
-   "loja": "Esporte Total",
-   "mes_num": 5,
-   "vendas_m2": 1530.18,
-   "aluguel_m2": 138.45,
-   "fluxo_mil": 6.69,
-   "evento": "Dia das Mães"
-  },
-  {
-   "loja": "Esporte Total",
-   "mes_num": 6,
-   "vendas_m2": 1510.79,
-   "aluguel_m2": 138.44,
-   "fluxo_mil": 6.54,
-   "evento": "Dia dos Namorados / Festas Juninas"
-  },
-  {
-   "loja": "Esporte Total",
-   "mes_num": 7,
-   "vendas_m2": 1201.89,
-   "aluguel_m2": 143.11,
-   "fluxo_mil": 5.57,
-   "evento": "Desconto de inverno"
-  },
-  {
-   "loja": "Esporte Total",
-   "mes_num": 8,
-   "vendas_m2": 1329.81,
-   "aluguel_m2": 143.1,
-   "fluxo_mil": 5.8,
-   "evento": "Dia dos Pais"
-  },
-  {
-   "loja": "Esporte Total",
-   "mes_num": 9,
-   "vendas_m2": 1567.94,
-   "aluguel_m2": 143.79,
-   "fluxo_mil": 7.0,
-   "evento": "Setembro de compras"
-  },
-  {
-   "loja": "Esporte Total",
-   "mes_num": 10,
-   "vendas_m2": 1441.2,
-   "aluguel_m2": 142.82,
-   "fluxo_mil": 6.71,
    "evento": "Dia das Crianças"
   },
   {
-   "loja": "Esporte Total",
+   "loja": "Beleza Pura",
    "mes_num": 11,
-   "vendas_m2": 2032.6,
-   "aluguel_m2": 143.66,
-   "fluxo_mil": 9.36,
+   "vendas_m2": 1680.81,
+   "aluguel_m2": 123.49,
+   "fluxo_mil": 7.96,
    "evento": "Black Friday"
   },
   {
-   "loja": "Esporte Total",
+   "loja": "Beleza Pura",
    "mes_num": 12,
-   "vendas_m2": 2004.21,
-   "aluguel_m2": 142.69,
-   "fluxo_mil": 9.49,
+   "vendas_m2": 1938.22,
+   "aluguel_m2": 122.74,
+   "fluxo_mil": 9.44,
    "evento": "Natal"
   },
   {
-   "loja": "Joias Elegance",
+   "loja": "Brinquedo Mania",
    "mes_num": 1,
-   "vendas_m2": 1441.3,
-   "aluguel_m2": 142.53,
-   "fluxo_mil": 5.78,
+   "vendas_m2": 1715.48,
+   "aluguel_m2": 168.21,
+   "fluxo_mil": 7.82,
    "evento": "Férias de verão"
   },
   {
-   "loja": "Joias Elegance",
+   "loja": "Brinquedo Mania",
    "mes_num": 2,
-   "vendas_m2": 1476.02,
-   "aluguel_m2": 142.73,
-   "fluxo_mil": 5.51,
+   "vendas_m2": 1885.35,
+   "aluguel_m2": 168.12,
+   "fluxo_mil": 7.92,
    "evento": "Carnaval"
   },
   {
-   "loja": "Joias Elegance",
+   "loja": "Brinquedo Mania",
    "mes_num": 3,
-   "vendas_m2": 1432.86,
-   "aluguel_m2": 143.52,
-   "fluxo_mil": 5.09,
+   "vendas_m2": 1777.36,
+   "aluguel_m2": 167.85,
+   "fluxo_mil": 7.3,
    "evento": "Sem evento especial"
   },
   {
-   "loja": "Joias Elegance",
+   "loja": "Brinquedo Mania",
    "mes_num": 4,
-   "vendas_m2": 1590.89,
-   "aluguel_m2": 141.52,
-   "fluxo_mil": 5.86,
+   "vendas_m2": 1845.12,
+   "aluguel_m2": 168.75,
+   "fluxo_mil": 8.26,
    "evento": "Páscoa"
   },
   {
-   "loja": "Joias Elegance",
+   "loja": "Brinquedo Mania",
    "mes_num": 5,
-   "vendas_m2": 1764.52,
-   "aluguel_m2": 142.57,
-   "fluxo_mil": 6.39,
+   "vendas_m2": 2062.22,
+   "aluguel_m2": 167.36,
+   "fluxo_mil": 8.92,
    "evento": "Dia das Mães"
   },
   {
-   "loja": "Joias Elegance",
+   "loja": "Brinquedo Mania",
    "mes_num": 6,
-   "vendas_m2": 1834.37,
-   "aluguel_m2": 142.66,
-   "fluxo_mil": 6.53,
+   "vendas_m2": 2029.78,
+   "aluguel_m2": 168.71,
+   "fluxo_mil": 8.33,
    "evento": "Dia dos Namorados / Festas Juninas"
   },
   {
-   "loja": "Joias Elegance",
+   "loja": "Brinquedo Mania",
    "mes_num": 7,
-   "vendas_m2": 1460.59,
-   "aluguel_m2": 147.55,
-   "fluxo_mil": 5.55,
+   "vendas_m2": 1680.46,
+   "aluguel_m2": 173.24,
+   "fluxo_mil": 7.01,
    "evento": "Desconto de inverno"
   },
   {
-   "loja": "Joias Elegance",
+   "loja": "Brinquedo Mania",
    "mes_num": 8,
-   "vendas_m2": 1461.81,
-   "aluguel_m2": 148.4,
-   "fluxo_mil": 5.25,
+   "vendas_m2": 1954.91,
+   "aluguel_m2": 174.67,
+   "fluxo_mil": 7.97,
    "evento": "Dia dos Pais"
   },
   {
-   "loja": "Joias Elegance",
+   "loja": "Brinquedo Mania",
    "mes_num": 9,
-   "vendas_m2": 1869.65,
-   "aluguel_m2": 147.91,
-   "fluxo_mil": 6.61,
-   "evento": "Setembro de compras"
-  },
-  {
-   "loja": "Joias Elegance",
-   "mes_num": 10,
-   "vendas_m2": 1509.23,
-   "aluguel_m2": 147.17,
-   "fluxo_mil": 5.7,
-   "evento": "Dia das Crianças"
-  },
-  {
-   "loja": "Joias Elegance",
-   "mes_num": 11,
-   "vendas_m2": 2034.55,
-   "aluguel_m2": 147.21,
-   "fluxo_mil": 7.77,
-   "evento": "Black Friday"
-  },
-  {
-   "loja": "Joias Elegance",
-   "mes_num": 12,
-   "vendas_m2": 2242.19,
-   "aluguel_m2": 148.34,
-   "fluxo_mil": 8.54,
-   "evento": "Natal"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 1,
-   "vendas_m2": 1698.28,
-   "aluguel_m2": 146.41,
-   "fluxo_mil": 4.92,
-   "evento": "Férias de verão"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 2,
-   "vendas_m2": 1804.83,
-   "aluguel_m2": 147.1,
-   "fluxo_mil": 4.72,
-   "evento": "Carnaval"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 3,
-   "vendas_m2": 1728.16,
-   "aluguel_m2": 147.61,
-   "fluxo_mil": 4.43,
-   "evento": "Sem evento especial"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 4,
-   "vendas_m2": 1685.53,
-   "aluguel_m2": 146.47,
-   "fluxo_mil": 4.63,
-   "evento": "Páscoa"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 5,
-   "vendas_m2": 1859.23,
-   "aluguel_m2": 147.02,
-   "fluxo_mil": 4.93,
-   "evento": "Dia das Mães"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 6,
-   "vendas_m2": 1988.23,
-   "aluguel_m2": 146.73,
-   "fluxo_mil": 5.16,
-   "evento": "Dia dos Namorados / Festas Juninas"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 7,
-   "vendas_m2": 1799.84,
-   "aluguel_m2": 150.86,
-   "fluxo_mil": 4.59,
-   "evento": "Desconto de inverno"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 8,
-   "vendas_m2": 1690.99,
-   "aluguel_m2": 150.95,
-   "fluxo_mil": 4.28,
-   "evento": "Dia dos Pais"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 9,
-   "vendas_m2": 2200.88,
-   "aluguel_m2": 152.87,
-   "fluxo_mil": 5.54,
-   "evento": "Setembro de compras"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 10,
-   "vendas_m2": 1906.95,
-   "aluguel_m2": 152.44,
-   "fluxo_mil": 4.94,
-   "evento": "Dia das Crianças"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 11,
-   "vendas_m2": 2481.79,
-   "aluguel_m2": 151.46,
-   "fluxo_mil": 6.59,
-   "evento": "Black Friday"
-  },
-  {
-   "loja": "Livraria Horizonte",
-   "mes_num": 12,
-   "vendas_m2": 2585.66,
-   "aluguel_m2": 150.06,
-   "fluxo_mil": 7.57,
-   "evento": "Natal"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 1,
-   "vendas_m2": 1800.93,
-   "aluguel_m2": 169.74,
-   "fluxo_mil": 9.77,
-   "evento": "Férias de verão"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 2,
-   "vendas_m2": 1768.94,
-   "aluguel_m2": 169.11,
-   "fluxo_mil": 8.89,
-   "evento": "Carnaval"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 3,
-   "vendas_m2": 1755.57,
-   "aluguel_m2": 169.8,
-   "fluxo_mil": 7.71,
-   "evento": "Sem evento especial"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 4,
-   "vendas_m2": 1958.54,
-   "aluguel_m2": 168.62,
-   "fluxo_mil": 9.32,
-   "evento": "Páscoa"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 5,
-   "vendas_m2": 2242.4,
-   "aluguel_m2": 168.81,
-   "fluxo_mil": 10.7,
-   "evento": "Dia das Mães"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 6,
-   "vendas_m2": 2169.58,
-   "aluguel_m2": 170.73,
-   "fluxo_mil": 9.63,
-   "evento": "Dia dos Namorados / Festas Juninas"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 7,
-   "vendas_m2": 1961.56,
-   "aluguel_m2": 174.24,
-   "fluxo_mil": 9.55,
-   "evento": "Desconto de inverno"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 8,
-   "vendas_m2": 1898.15,
-   "aluguel_m2": 175.29,
-   "fluxo_mil": 8.51,
-   "evento": "Dia dos Pais"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 9,
-   "vendas_m2": 2282.75,
-   "aluguel_m2": 175.48,
-   "fluxo_mil": 10.37,
-   "evento": "Setembro de compras"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 10,
-   "vendas_m2": 2148.86,
-   "aluguel_m2": 175.6,
-   "fluxo_mil": 10.36,
-   "evento": "Dia das Crianças"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 11,
-   "vendas_m2": 2436.5,
-   "aluguel_m2": 176.1,
-   "fluxo_mil": 11.9,
-   "evento": "Black Friday"
-  },
-  {
-   "loja": "Moda Viva",
-   "mes_num": 12,
-   "vendas_m2": 3016.65,
-   "aluguel_m2": 174.28,
-   "fluxo_mil": 15.36,
-   "evento": "Natal"
-  },
-  {
-   "loja": "Sabor Gourmet",
-   "mes_num": 1,
-   "vendas_m2": 1950.55,
-   "aluguel_m2": 164.94,
-   "fluxo_mil": 7.8,
-   "evento": "Férias de verão"
-  },
-  {
-   "loja": "Sabor Gourmet",
-   "mes_num": 2,
-   "vendas_m2": 1988.81,
-   "aluguel_m2": 164.79,
-   "fluxo_mil": 7.72,
-   "evento": "Carnaval"
-  },
-  {
-   "loja": "Sabor Gourmet",
-   "mes_num": 3,
-   "vendas_m2": 1781.48,
-   "aluguel_m2": 165.25,
-   "fluxo_mil": 6.41,
-   "evento": "Sem evento especial"
-  },
-  {
-   "loja": "Sabor Gourmet",
-   "mes_num": 4,
-   "vendas_m2": 2201.85,
-   "aluguel_m2": 166.83,
-   "fluxo_mil": 7.73,
-   "evento": "Páscoa"
-  },
-  {
-   "loja": "Sabor Gourmet",
-   "mes_num": 5,
-   "vendas_m2": 2226.63,
-   "aluguel_m2": 165.92,
-   "fluxo_mil": 8.06,
-   "evento": "Dia das Mães"
-  },
-  {
-   "loja": "Sabor Gourmet",
-   "mes_num": 6,
-   "vendas_m2": 2090.94,
-   "aluguel_m2": 165.75,
-   "fluxo_mil": 7.84,
-   "evento": "Dia dos Namorados / Festas Juninas"
-  },
-  {
-   "loja": "Sabor Gourmet",
-   "mes_num": 7,
-   "vendas_m2": 2173.98,
-   "aluguel_m2": 170.61,
-   "fluxo_mil": 7.69,
-   "evento": "Desconto de inverno"
-  },
-  {
-   "loja": "Sabor Gourmet",
-   "mes_num": 8,
-   "vendas_m2": 2156.96,
-   "aluguel_m2": 169.99,
-   "fluxo_mil": 7.91,
-   "evento": "Dia dos Pais"
-  },
-  {
-   "loja": "Sabor Gourmet",
-   "mes_num": 9,
-   "vendas_m2": 2446.19,
-   "aluguel_m2": 172.24,
+   "vendas_m2": 2120.7,
+   "aluguel_m2": 174.21,
    "fluxo_mil": 8.75,
    "evento": "Setembro de compras"
   },
   {
+   "loja": "Brinquedo Mania",
+   "mes_num": 10,
+   "vendas_m2": 1896.86,
+   "aluguel_m2": 173.32,
+   "fluxo_mil": 8.38,
+   "evento": "Dia das Crianças"
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 11,
+   "vendas_m2": 2811.12,
+   "aluguel_m2": 174.01,
+   "fluxo_mil": 12.39,
+   "evento": "Black Friday"
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 12,
+   "vendas_m2": 2707.21,
+   "aluguel_m2": 174.55,
+   "fluxo_mil": 12.07,
+   "evento": "Natal"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 1,
+   "vendas_m2": 1725.26,
+   "aluguel_m2": 146.21,
+   "fluxo_mil": 7.92,
+   "evento": "Férias de verão"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 2,
+   "vendas_m2": 1703.2,
+   "aluguel_m2": 146.16,
+   "fluxo_mil": 7.14,
+   "evento": "Carnaval"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 3,
+   "vendas_m2": 1373.06,
+   "aluguel_m2": 146.32,
+   "fluxo_mil": 5.67,
+   "evento": "Sem evento especial"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 4,
+   "vendas_m2": 1706.01,
+   "aluguel_m2": 145.8,
+   "fluxo_mil": 6.97,
+   "evento": "Páscoa"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 5,
+   "vendas_m2": 1805.07,
+   "aluguel_m2": 145.73,
+   "fluxo_mil": 7.14,
+   "evento": "Dia das Mães"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 6,
+   "vendas_m2": 1796.35,
+   "aluguel_m2": 145.76,
+   "fluxo_mil": 7.37,
+   "evento": "Dia dos Namorados / Festas Juninas"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 7,
+   "vendas_m2": 1719.1,
+   "aluguel_m2": 150.31,
+   "fluxo_mil": 6.91,
+   "evento": "Desconto de inverno"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 8,
+   "vendas_m2": 1822.15,
+   "aluguel_m2": 150.88,
+   "fluxo_mil": 7.27,
+   "evento": "Dia dos Pais"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 9,
+   "vendas_m2": 1925.34,
+   "aluguel_m2": 149.85,
+   "fluxo_mil": 7.34,
+   "evento": "Setembro de compras"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 10,
+   "vendas_m2": 1875.28,
+   "aluguel_m2": 149.7,
+   "fluxo_mil": 7.55,
+   "evento": "Dia das Crianças"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 11,
+   "vendas_m2": 2141.16,
+   "aluguel_m2": 152.02,
+   "fluxo_mil": 9.1,
+   "evento": "Black Friday"
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 12,
+   "vendas_m2": 2630.62,
+   "aluguel_m2": 151.25,
+   "fluxo_mil": 11.16,
+   "evento": "Natal"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 1,
+   "vendas_m2": 1259.41,
+   "aluguel_m2": 136.45,
+   "fluxo_mil": 6.46,
+   "evento": "Férias de verão"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 2,
+   "vendas_m2": 1225.52,
+   "aluguel_m2": 136.73,
+   "fluxo_mil": 6.13,
+   "evento": "Carnaval"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 3,
+   "vendas_m2": 1210.12,
+   "aluguel_m2": 136.71,
+   "fluxo_mil": 5.66,
+   "evento": "Sem evento especial"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 4,
+   "vendas_m2": 1484.57,
+   "aluguel_m2": 135.65,
+   "fluxo_mil": 7.02,
+   "evento": "Páscoa"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 5,
+   "vendas_m2": 1551.97,
+   "aluguel_m2": 136.21,
+   "fluxo_mil": 7.02,
+   "evento": "Dia das Mães"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 6,
+   "vendas_m2": 1548.47,
+   "aluguel_m2": 137.11,
+   "fluxo_mil": 7.01,
+   "evento": "Dia dos Namorados / Festas Juninas"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 7,
+   "vendas_m2": 1551.86,
+   "aluguel_m2": 142.08,
+   "fluxo_mil": 6.98,
+   "evento": "Desconto de inverno"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 8,
+   "vendas_m2": 1430.62,
+   "aluguel_m2": 141.61,
+   "fluxo_mil": 6.45,
+   "evento": "Dia dos Pais"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 9,
+   "vendas_m2": 1633.32,
+   "aluguel_m2": 140.78,
+   "fluxo_mil": 7.17,
+   "evento": "Setembro de compras"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 10,
+   "vendas_m2": 1410.4,
+   "aluguel_m2": 140.18,
+   "fluxo_mil": 6.85,
+   "evento": "Dia das Crianças"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 11,
+   "vendas_m2": 1804.57,
+   "aluguel_m2": 140.98,
+   "fluxo_mil": 8.69,
+   "evento": "Black Friday"
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 12,
+   "vendas_m2": 2187.03,
+   "aluguel_m2": 141.01,
+   "fluxo_mil": 10.56,
+   "evento": "Natal"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 1,
+   "vendas_m2": 789.76,
+   "aluguel_m2": 99.3,
+   "fluxo_mil": 4.8,
+   "evento": "Férias de verão"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 2,
+   "vendas_m2": 845.75,
+   "aluguel_m2": 99.18,
+   "fluxo_mil": 4.77,
+   "evento": "Carnaval"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 3,
+   "vendas_m2": 789.22,
+   "aluguel_m2": 98.64,
+   "fluxo_mil": 4.13,
+   "evento": "Sem evento especial"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 4,
+   "vendas_m2": 930.19,
+   "aluguel_m2": 99.14,
+   "fluxo_mil": 4.99,
+   "evento": "Páscoa"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 5,
+   "vendas_m2": 1007.97,
+   "aluguel_m2": 98.85,
+   "fluxo_mil": 5.31,
+   "evento": "Dia das Mães"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 6,
+   "vendas_m2": 995.21,
+   "aluguel_m2": 98.85,
+   "fluxo_mil": 5.19,
+   "evento": "Dia dos Namorados / Festas Juninas"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 7,
+   "vendas_m2": 791.72,
+   "aluguel_m2": 102.19,
+   "fluxo_mil": 4.42,
+   "evento": "Desconto de inverno"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 8,
+   "vendas_m2": 875.99,
+   "aluguel_m2": 102.18,
+   "fluxo_mil": 4.61,
+   "evento": "Dia dos Pais"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 9,
+   "vendas_m2": 1032.85,
+   "aluguel_m2": 102.67,
+   "fluxo_mil": 5.56,
+   "evento": "Setembro de compras"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 10,
+   "vendas_m2": 949.36,
+   "aluguel_m2": 101.98,
+   "fluxo_mil": 5.32,
+   "evento": "Dia das Crianças"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 11,
+   "vendas_m2": 1338.94,
+   "aluguel_m2": 102.58,
+   "fluxo_mil": 7.43,
+   "evento": "Black Friday"
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 12,
+   "vendas_m2": 1320.24,
+   "aluguel_m2": 101.88,
+   "fluxo_mil": 7.54,
+   "evento": "Natal"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 1,
+   "vendas_m2": 1971.16,
+   "aluguel_m2": 165.33,
+   "fluxo_mil": 8.85,
+   "evento": "Férias de verão"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 2,
+   "vendas_m2": 2018.66,
+   "aluguel_m2": 165.57,
+   "fluxo_mil": 8.43,
+   "evento": "Carnaval"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 3,
+   "vendas_m2": 1959.62,
+   "aluguel_m2": 166.48,
+   "fluxo_mil": 7.78,
+   "evento": "Sem evento especial"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 4,
+   "vendas_m2": 2175.75,
+   "aluguel_m2": 164.16,
+   "fluxo_mil": 8.97,
+   "evento": "Páscoa"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 5,
+   "vendas_m2": 2413.21,
+   "aluguel_m2": 165.38,
+   "fluxo_mil": 9.77,
+   "evento": "Dia das Mães"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 6,
+   "vendas_m2": 2508.73,
+   "aluguel_m2": 165.48,
+   "fluxo_mil": 9.98,
+   "evento": "Dia dos Namorados / Festas Juninas"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 7,
+   "vendas_m2": 1997.54,
+   "aluguel_m2": 171.15,
+   "fluxo_mil": 8.49,
+   "evento": "Desconto de inverno"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 8,
+   "vendas_m2": 1999.21,
+   "aluguel_m2": 172.14,
+   "fluxo_mil": 8.03,
+   "evento": "Dia dos Pais"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 9,
+   "vendas_m2": 2556.99,
+   "aluguel_m2": 171.57,
+   "fluxo_mil": 10.11,
+   "evento": "Setembro de compras"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 10,
+   "vendas_m2": 2064.07,
+   "aluguel_m2": 170.71,
+   "fluxo_mil": 8.72,
+   "evento": "Dia das Crianças"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 11,
+   "vendas_m2": 2782.52,
+   "aluguel_m2": 170.76,
+   "fluxo_mil": 11.89,
+   "evento": "Black Friday"
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 12,
+   "vendas_m2": 3066.49,
+   "aluguel_m2": 172.07,
+   "fluxo_mil": 13.06,
+   "evento": "Natal"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 1,
+   "vendas_m2": 1007.84,
+   "aluguel_m2": 103.01,
+   "fluxo_mil": 5.71,
+   "evento": "Férias de verão"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 2,
+   "vendas_m2": 1071.08,
+   "aluguel_m2": 103.5,
+   "fluxo_mil": 5.48,
+   "evento": "Carnaval"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 3,
+   "vendas_m2": 1025.58,
+   "aluguel_m2": 103.86,
+   "fluxo_mil": 5.14,
+   "evento": "Sem evento especial"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 4,
+   "vendas_m2": 1000.28,
+   "aluguel_m2": 103.05,
+   "fluxo_mil": 5.37,
+   "evento": "Páscoa"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 5,
+   "vendas_m2": 1103.36,
+   "aluguel_m2": 103.44,
+   "fluxo_mil": 5.72,
+   "evento": "Dia das Mães"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 6,
+   "vendas_m2": 1179.92,
+   "aluguel_m2": 103.23,
+   "fluxo_mil": 5.99,
+   "evento": "Dia dos Namorados / Festas Juninas"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 7,
+   "vendas_m2": 1068.12,
+   "aluguel_m2": 106.14,
+   "fluxo_mil": 5.33,
+   "evento": "Desconto de inverno"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 8,
+   "vendas_m2": 1003.52,
+   "aluguel_m2": 106.2,
+   "fluxo_mil": 4.96,
+   "evento": "Dia dos Pais"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 9,
+   "vendas_m2": 1306.11,
+   "aluguel_m2": 107.55,
+   "fluxo_mil": 6.43,
+   "evento": "Setembro de compras"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 10,
+   "vendas_m2": 1131.68,
+   "aluguel_m2": 107.25,
+   "fluxo_mil": 5.73,
+   "evento": "Dia das Crianças"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 11,
+   "vendas_m2": 1472.82,
+   "aluguel_m2": 106.56,
+   "fluxo_mil": 7.66,
+   "evento": "Black Friday"
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 12,
+   "vendas_m2": 1534.46,
+   "aluguel_m2": 105.58,
+   "fluxo_mil": 8.79,
+   "evento": "Natal"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 1,
+   "vendas_m2": 2218.93,
+   "aluguel_m2": 192.06,
+   "fluxo_mil": 5.01,
+   "evento": "Férias de verão"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 2,
+   "vendas_m2": 2179.51,
+   "aluguel_m2": 191.35,
+   "fluxo_mil": 4.56,
+   "evento": "Carnaval"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 3,
+   "vendas_m2": 2163.04,
+   "aluguel_m2": 192.13,
+   "fluxo_mil": 3.96,
+   "evento": "Sem evento especial"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 4,
+   "vendas_m2": 2413.12,
+   "aluguel_m2": 190.8,
+   "fluxo_mil": 4.78,
+   "evento": "Páscoa"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 5,
+   "vendas_m2": 2762.86,
+   "aluguel_m2": 191.01,
+   "fluxo_mil": 5.49,
+   "evento": "Dia das Mães"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 6,
+   "vendas_m2": 2673.14,
+   "aluguel_m2": 193.18,
+   "fluxo_mil": 4.94,
+   "evento": "Dia dos Namorados / Festas Juninas"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 7,
+   "vendas_m2": 2416.84,
+   "aluguel_m2": 197.16,
+   "fluxo_mil": 4.9,
+   "evento": "Desconto de inverno"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 8,
+   "vendas_m2": 2338.7,
+   "aluguel_m2": 198.35,
+   "fluxo_mil": 4.37,
+   "evento": "Dia dos Pais"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 9,
+   "vendas_m2": 2812.57,
+   "aluguel_m2": 198.56,
+   "fluxo_mil": 5.33,
+   "evento": "Setembro de compras"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 10,
+   "vendas_m2": 2647.61,
+   "aluguel_m2": 198.7,
+   "fluxo_mil": 5.32,
+   "evento": "Dia das Crianças"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 11,
+   "vendas_m2": 3002.01,
+   "aluguel_m2": 199.26,
+   "fluxo_mil": 6.11,
+   "evento": "Black Friday"
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 12,
+   "vendas_m2": 3716.81,
+   "aluguel_m2": 197.2,
+   "fluxo_mil": 7.88,
+   "evento": "Natal"
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 1,
+   "vendas_m2": 1426.22,
+   "aluguel_m2": 140.71,
+   "fluxo_mil": 7.59,
+   "evento": "Férias de verão"
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 2,
+   "vendas_m2": 1454.2,
+   "aluguel_m2": 140.58,
+   "fluxo_mil": 7.51,
+   "evento": "Carnaval"
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 3,
+   "vendas_m2": 1302.61,
+   "aluguel_m2": 140.97,
+   "fluxo_mil": 6.23,
+   "evento": "Sem evento especial"
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 4,
+   "vendas_m2": 1609.97,
+   "aluguel_m2": 142.31,
+   "fluxo_mil": 7.52,
+   "evento": "Páscoa"
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 5,
+   "vendas_m2": 1628.09,
+   "aluguel_m2": 141.54,
+   "fluxo_mil": 7.84,
+   "evento": "Dia das Mães"
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 6,
+   "vendas_m2": 1528.88,
+   "aluguel_m2": 141.39,
+   "fluxo_mil": 7.63,
+   "evento": "Dia dos Namorados / Festas Juninas"
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 7,
+   "vendas_m2": 1589.59,
+   "aluguel_m2": 145.54,
+   "fluxo_mil": 7.48,
+   "evento": "Desconto de inverno"
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 8,
+   "vendas_m2": 1577.15,
+   "aluguel_m2": 145.01,
+   "fluxo_mil": 7.69,
+   "evento": "Dia dos Pais"
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 9,
+   "vendas_m2": 1788.63,
+   "aluguel_m2": 146.93,
+   "fluxo_mil": 8.51,
+   "evento": "Setembro de compras"
+  },
+  {
    "loja": "Sabor Gourmet",
    "mes_num": 10,
-   "vendas_m2": 2095.81,
-   "aluguel_m2": 172.59,
-   "fluxo_mil": 8.0,
+   "vendas_m2": 1532.44,
+   "aluguel_m2": 147.23,
+   "fluxo_mil": 7.78,
    "evento": "Dia das Crianças"
   },
   {
    "loja": "Sabor Gourmet",
    "mes_num": 11,
-   "vendas_m2": 2828.26,
-   "aluguel_m2": 170.97,
-   "fluxo_mil": 10.38,
+   "vendas_m2": 2068.0,
+   "aluguel_m2": 145.84,
+   "fluxo_mil": 10.09,
    "evento": "Black Friday"
   },
   {
    "loja": "Sabor Gourmet",
    "mes_num": 12,
-   "vendas_m2": 3104.26,
-   "aluguel_m2": 170.0,
-   "fluxo_mil": 12.02,
+   "vendas_m2": 2269.81,
+   "aluguel_m2": 145.02,
+   "fluxo_mil": 11.69,
    "evento": "Natal"
   },
   {
    "loja": "Tech Center",
    "mes_num": 1,
-   "vendas_m2": 2147.11,
-   "aluguel_m2": 192.62,
-   "fluxo_mil": 7.47,
+   "vendas_m2": 1034.17,
+   "aluguel_m2": 118.4,
+   "fluxo_mil": 6.31,
    "evento": "Férias de verão"
   },
   {
    "loja": "Tech Center",
    "mes_num": 2,
-   "vendas_m2": 2243.48,
-   "aluguel_m2": 191.57,
-   "fluxo_mil": 7.0,
+   "vendas_m2": 1080.59,
+   "aluguel_m2": 117.76,
+   "fluxo_mil": 5.92,
    "evento": "Carnaval"
   },
   {
    "loja": "Tech Center",
    "mes_num": 3,
-   "vendas_m2": 2218.09,
-   "aluguel_m2": 192.62,
-   "fluxo_mil": 6.64,
+   "vendas_m2": 1068.36,
+   "aluguel_m2": 118.41,
+   "fluxo_mil": 5.62,
    "evento": "Sem evento especial"
   },
   {
    "loja": "Tech Center",
    "mes_num": 4,
-   "vendas_m2": 2487.88,
-   "aluguel_m2": 191.28,
-   "fluxo_mil": 7.51,
+   "vendas_m2": 1198.31,
+   "aluguel_m2": 117.58,
+   "fluxo_mil": 6.35,
    "evento": "Páscoa"
   },
   {
    "loja": "Tech Center",
    "mes_num": 5,
-   "vendas_m2": 2699.57,
-   "aluguel_m2": 194.33,
-   "fluxo_mil": 7.93,
+   "vendas_m2": 1300.27,
+   "aluguel_m2": 119.45,
+   "fluxo_mil": 6.7,
    "evento": "Dia das Mães"
   },
   {
    "loja": "Tech Center",
    "mes_num": 6,
-   "vendas_m2": 2471.26,
-   "aluguel_m2": 192.82,
-   "fluxo_mil": 7.35,
+   "vendas_m2": 1190.3,
+   "aluguel_m2": 118.53,
+   "fluxo_mil": 6.21,
    "evento": "Dia dos Namorados / Festas Juninas"
   },
   {
    "loja": "Tech Center",
    "mes_num": 7,
-   "vendas_m2": 2506.46,
-   "aluguel_m2": 198.89,
-   "fluxo_mil": 7.68,
+   "vendas_m2": 1207.26,
+   "aluguel_m2": 122.26,
+   "fluxo_mil": 6.49,
    "evento": "Desconto de inverno"
   },
   {
    "loja": "Tech Center",
    "mes_num": 8,
-   "vendas_m2": 2549.64,
-   "aluguel_m2": 199.32,
-   "fluxo_mil": 8.01,
+   "vendas_m2": 1228.05,
+   "aluguel_m2": 122.52,
+   "fluxo_mil": 6.77,
    "evento": "Dia dos Pais"
   },
   {
    "loja": "Tech Center",
    "mes_num": 9,
-   "vendas_m2": 2787.96,
-   "aluguel_m2": 199.06,
-   "fluxo_mil": 7.98,
+   "vendas_m2": 1342.84,
+   "aluguel_m2": 122.36,
+   "fluxo_mil": 6.75,
    "evento": "Setembro de compras"
   },
   {
    "loja": "Tech Center",
    "mes_num": 10,
-   "vendas_m2": 2509.66,
-   "aluguel_m2": 197.98,
-   "fluxo_mil": 7.82,
+   "vendas_m2": 1208.8,
+   "aluguel_m2": 121.7,
+   "fluxo_mil": 6.61,
    "evento": "Dia das Crianças"
   },
   {
    "loja": "Tech Center",
    "mes_num": 11,
-   "vendas_m2": 3311.26,
-   "aluguel_m2": 197.61,
-   "fluxo_mil": 10.2,
+   "vendas_m2": 1594.9,
+   "aluguel_m2": 121.47,
+   "fluxo_mil": 8.62,
    "evento": "Black Friday"
   },
   {
    "loja": "Tech Center",
    "mes_num": 12,
-   "vendas_m2": 3313.4,
-   "aluguel_m2": 199.35,
-   "fluxo_mil": 10.88,
+   "vendas_m2": 1595.93,
+   "aluguel_m2": 122.54,
+   "fluxo_mil": 9.2,
    "evento": "Natal"
   }
  ],
@@ -1003,86 +1003,86 @@
   {
    "mes_num": 1.0,
    "evento": "Férias de verão",
-   "vendas_por_visitante": 217.7979,
-   "indice_vendas": 0.853,
-   "indice_fluxo": 0.9345
+   "vendas_por_visitante": 219.5071,
+   "indice_vendas": 0.858,
+   "indice_fluxo": 0.9363
   },
   {
    "mes_num": 2.0,
    "evento": "Carnaval",
-   "vendas_por_visitante": 234.1626,
-   "indice_vendas": 0.8715,
-   "indice_fluxo": 0.8891
+   "vendas_por_visitante": 235.1369,
+   "indice_vendas": 0.8716,
+   "indice_fluxo": 0.8919
   },
   {
    "mes_num": 3.0,
    "evento": "Sem evento especial",
-   "vendas_por_visitante": 247.6903,
-   "indice_vendas": 0.8324,
-   "indice_fluxo": 0.8009
+   "vendas_por_visitante": 251.6316,
+   "indice_vendas": 0.8311,
+   "indice_fluxo": 0.8025
   },
   {
    "mes_num": 4.0,
    "evento": "Páscoa",
-   "vendas_por_visitante": 241.0499,
-   "indice_vendas": 0.9392,
-   "indice_fluxo": 0.9302
+   "vendas_por_visitante": 243.0235,
+   "indice_vendas": 0.9377,
+   "indice_fluxo": 0.9318
   },
   {
    "mes_num": 5.0,
    "evento": "Dia das Mães",
-   "vendas_por_visitante": 244.7237,
-   "indice_vendas": 1.0101,
-   "indice_fluxo": 0.9891
+   "vendas_por_visitante": 245.5759,
+   "indice_vendas": 1.0105,
+   "indice_fluxo": 0.9846
   },
   {
    "mes_num": 6.0,
    "evento": "Dia dos Namorados / Festas Juninas",
-   "vendas_por_visitante": 246.9706,
-   "indice_vendas": 0.9981,
-   "indice_fluxo": 0.9629
+   "vendas_por_visitante": 250.9139,
+   "indice_vendas": 1.0063,
+   "indice_fluxo": 0.9697
   },
   {
    "mes_num": 7.0,
    "evento": "Desconto de inverno",
-   "vendas_por_visitante": 243.2386,
-   "indice_vendas": 0.9244,
-   "indice_fluxo": 0.9029
+   "vendas_por_visitante": 244.272,
+   "indice_vendas": 0.9176,
+   "indice_fluxo": 0.9016
   },
   {
    "mes_num": 8.0,
    "evento": "Dia dos Pais",
-   "vendas_por_visitante": 246.6904,
-   "indice_vendas": 0.9217,
-   "indice_fluxo": 0.8894
+   "vendas_por_visitante": 250.557,
+   "indice_vendas": 0.9191,
+   "indice_fluxo": 0.8919
   },
   {
    "mes_num": 9.0,
    "evento": "Setembro de compras",
-   "vendas_por_visitante": 252.154,
-   "indice_vendas": 1.0814,
-   "indice_fluxo": 1.0245
+   "vendas_por_visitante": 253.837,
+   "indice_vendas": 1.0781,
+   "indice_fluxo": 1.0246
   },
   {
    "mes_num": 10.0,
    "evento": "Dia das Crianças",
-   "vendas_por_visitante": 237.2241,
-   "indice_vendas": 0.9596,
-   "indice_fluxo": 0.9699
+   "vendas_por_visitante": 238.8039,
+   "indice_vendas": 0.9584,
+   "indice_fluxo": 0.9639
   },
   {
    "mes_num": 11.0,
    "evento": "Black Friday",
-   "vendas_por_visitante": 235.9763,
-   "indice_vendas": 1.2463,
-   "indice_fluxo": 1.2701
+   "vendas_por_visitante": 236.8805,
+   "indice_vendas": 1.238,
+   "indice_fluxo": 1.2698
   },
   {
    "mes_num": 12.0,
    "evento": "Natal",
-   "vendas_por_visitante": 227.1584,
-   "indice_vendas": 1.3621,
-   "indice_fluxo": 1.4365
+   "vendas_por_visitante": 229.6217,
+   "indice_vendas": 1.3738,
+   "indice_fluxo": 1.4315
   }
  ],
  "pca": {
@@ -1092,14 +1092,14 @@
     "rotulo": "Agrupado",
     "porque": "Todas as 120 observações juntas. Mistura 'que loja é' com 'como a loja variou' — e é aqui que o aluguel aparece carregado no PC1.",
     "var_explicada": [
-     0.7092,
-     0.2612,
-     0.0296
+     0.7306,
+     0.2414,
+     0.0281
     ],
     "cargas_pc1": {
-     "vendas_m2": 0.6623,
-     "aluguel_m2": 0.617,
-     "fluxo_mil": 0.4251
+     "vendas_m2": 0.6542,
+     "aluguel_m2": 0.5998,
+     "fluxo_mil": 0.4608
     },
     "leitura": "PC1 concentra 71% da variância com as três variáveis carregando no mesmo sentido: lojas caras vendem mais e recebem mais gente. Isso descreve o que distingue uma loja da outra, não o que aumentaria as vendas de uma loja. Ler este eixo como alavanca sugere 'suba o aluguel para vender mais', que é a resposta invertida."
    },
@@ -1108,14 +1108,14 @@
     "rotulo": "Within (padronizado)",
     "porque": "Média da loja subtraída de cada série, e cada série repadronizada. Mede só a variação DENTRO da loja.",
     "var_explicada": [
-     0.7521,
-     0.2212,
-     0.0267
+     0.7539,
+     0.225,
+     0.0211
     ],
     "cargas_pc1": {
-     "vendas_m2": 0.6351,
-     "aluguel_m2": 0.462,
-     "fluxo_mil": 0.6191
+     "vendas_m2": 0.6356,
+     "aluguel_m2": 0.4537,
+     "fluxo_mil": 0.6246
     },
     "leitura": "Depois de comparar cada loja com ela mesma, fluxo sobe de 0.44 para 0.61 e empata com vendas: o que move as vendas dentro de uma loja ao longo do ano é o fluxo. O aluguel cai de 0.61 para 0.49 — e continua alto só por causa do reescalonamento; ver within_escala_preservada."
    },
@@ -1124,14 +1124,14 @@
     "rotulo": "Within (escala preservada)",
     "porque": "Média da loja subtraída, sem repadronizar. Preserva quanto cada métrica de fato varia — é a leitura honesta de magnitude.",
     "var_explicada": [
-     0.9528,
-     0.0388,
-     0.0084
+     0.9629,
+     0.0295,
+     0.0076
     ],
     "cargas_pc1": {
-     "vendas_m2": 0.5873,
-     "aluguel_m2": 0.0512,
-     "fluxo_mil": 0.8078
+     "vendas_m2": 0.5784,
+     "aluguel_m2": 0.0468,
+     "fluxo_mil": 0.8144
     },
     "leitura": "Mantendo a escala agrupada, o aluguel praticamente sai do PC1 (carga 0.07) e o eixo vira vendas+fluxo puro, com 95% da variância. É a leitura honesta: dentro de uma loja o aluguel quase não se move, então ele não pode explicar o que se move."
    }
@@ -1140,50 +1140,50 @@
   "por_que_dois": "PCA sobre dados agrupados responde 'o que distingue lojas entre si'. PCA sobre dados centrados por loja responde 'o que se move junto dentro de uma loja ao longo do ano'. A pergunta do requisito 3 — o que aumenta as vendas — é a segunda, e só ela tem alguma leitura acionável."
  },
  "elasticidade": {
-  "elasticidade": 0.9092,
+  "elasticidade": 0.9091,
   "ic95": [
-   0.8783,
-   0.9401
+   0.8782,
+   0.94
   ],
   "ic95_metodo": "erro-padrão agrupado por loja (10 clusters)",
   "ic95_cluster_mes": [
-   0.8405,
+   0.8403,
    0.9779
   ],
-  "r2": 0.9845,
+  "r2": 0.9837,
   "n_obs": 120,
-  "com_fe_mes": 0.9569,
+  "com_fe_mes": 0.9594,
   "corr_por_loja": {
-   "Beleza Pura": 0.9784,
-   "Brinquedo Mania": 0.9821,
-   "Calçados Prime": 0.9652,
+   "Beleza Pura": 0.9782,
+   "Brinquedo Mania": 0.982,
+   "Calçados Prime": 0.9656,
    "Casa & Estilo": 0.9676,
-   "Esporte Total": 0.9776,
-   "Joias Elegance": 0.9742,
-   "Livraria Horizonte": 0.9602,
-   "Moda Viva": 0.9534,
-   "Sabor Gourmet": 0.9728,
-   "Tech Center": 0.9435
+   "Esporte Total": 0.9778,
+   "Joias Elegance": 0.9737,
+   "Livraria Horizonte": 0.9605,
+   "Moda Viva": 0.954,
+   "Sabor Gourmet": 0.9726,
+   "Tech Center": 0.9438
   },
   "interpretacao": "+1% de fluxo está associado a +0.91% de vendas/m² na mesma loja. Praticamente unitária: o fluxo entra e gasta o de sempre.",
   "aviso": "não incluir FE de mês junto com log(fluxo): são colineares e a elasticidade infla para ~0.96",
-  "por_que_nao_empilhar": "O fluxo é sinal sazonal do shopping — correlação mínima entre lojas 0.856. FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o coeficiente do fluxo passa a absorver desvio idiossincrático e vai para 0.9569. O modelo saturado ajusta melhor e informa pior."
+  "por_que_nao_empilhar": "O fluxo é sinal sazonal do shopping — correlação mínima entre lojas 0.857. FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o coeficiente do fluxo passa a absorver desvio idiossincrático e vai para 0.9594. O modelo saturado ajusta melhor e informa pior."
  },
  "sazonal": {
-  "r2_in_sample": 0.9812,
+  "r2_in_sample": 0.9801,
   "n_obs": 120,
   "n_parametros": 21,
   "efeitos_loja": {
-   "Beleza Pura": -0.4737,
-   "Brinquedo Mania": -0.3834,
-   "Calçados Prime": -0.2701,
-   "Casa & Estilo": -0.1535,
-   "Esporte Total": -0.0839,
-   "Joias Elegance": 0.048,
-   "Livraria Horizonte": 0.201,
-   "Moda Viva": 0.282,
-   "Sabor Gourmet": 0.3435,
-   "Tech Center": 0.4902
+   "Beleza Pura": -0.1607,
+   "Brinquedo Mania": 0.2427,
+   "Calçados Prime": 0.1474,
+   "Casa & Estilo": -0.0491,
+   "Esporte Total": -0.5014,
+   "Joias Elegance": 0.3611,
+   "Livraria Horizonte": -0.3208,
+   "Moda Viva": 0.4907,
+   "Sabor Gourmet": 0.0304,
+   "Tech Center": -0.2403
   },
   "multiplicadores": {
    "1": 0.8654,
@@ -1214,15 +1214,15 @@
    "mae_pct": 11.572,
    "mediana_ape_pct": 9.221,
    "p90_ape_pct": 25.08,
-   "pior_ape_pct": 33.366,
+   "pior_ape_pct": 33.367,
    "descricao": "média geométrica anual da própria loja, sem sazonalidade"
   },
   "sazonal": {
    "linear": {
     "mae_pct": 4.245,
-    "mediana_ape_pct": 3.729,
+    "mediana_ape_pct": 3.728,
     "p90_ape_pct": 9.011,
-    "pior_ape_pct": 13.715,
+    "pior_ape_pct": 13.716,
     "mae_pct_por_loja": {
      "Beleza Pura": 4.788,
      "Brinquedo Mania": 4.827,
@@ -1231,7 +1231,7 @@
      "Esporte Total": 3.976,
      "Joias Elegance": 4.045,
      "Livraria Horizonte": 4.331,
-     "Moda Viva": 3.278,
+     "Moda Viva": 3.279,
      "Sabor Gourmet": 3.253,
      "Tech Center": 3.617
     },
@@ -1261,45 +1261,45 @@
   },
   "elasticidade": {
    "linear": {
-    "mae_pct": 3.382,
-    "mediana_ape_pct": 2.669,
-    "p90_ape_pct": 7.156,
-    "pior_ape_pct": 13.651,
+    "mae_pct": 3.377,
+    "mediana_ape_pct": 2.671,
+    "p90_ape_pct": 7.091,
+    "pior_ape_pct": 13.562,
     "mae_pct_por_loja": {
-     "Beleza Pura": 3.192,
-     "Brinquedo Mania": 2.851,
-     "Calçados Prime": 2.981,
-     "Casa & Estilo": 3.936,
-     "Esporte Total": 3.531,
-     "Joias Elegance": 2.878,
-     "Livraria Horizonte": 3.485,
-     "Moda Viva": 4.181,
-     "Sabor Gourmet": 3.226,
-     "Tech Center": 3.564
+     "Beleza Pura": 3.208,
+     "Brinquedo Mania": 2.848,
+     "Calçados Prime": 2.95,
+     "Casa & Estilo": 3.932,
+     "Esporte Total": 3.5,
+     "Joias Elegance": 2.904,
+     "Livraria Horizonte": 3.479,
+     "Moda Viva": 4.149,
+     "Sabor Gourmet": 3.244,
+     "Tech Center": 3.558
     },
     "estimador": "linear"
    },
    "gradient_boosting": {
-    "mae_pct": 3.677,
-    "mediana_ape_pct": 3.169,
-    "p90_ape_pct": 7.213,
-    "pior_ape_pct": 15.794,
+    "mae_pct": 3.481,
+    "mediana_ape_pct": 2.442,
+    "p90_ape_pct": 6.957,
+    "pior_ape_pct": 17.938,
     "mae_pct_por_loja": {
-     "Beleza Pura": 3.9,
-     "Brinquedo Mania": 2.303,
-     "Calçados Prime": 5.376,
-     "Casa & Estilo": 3.84,
-     "Esporte Total": 2.893,
-     "Joias Elegance": 2.083,
-     "Livraria Horizonte": 3.807,
-     "Moda Viva": 4.462,
-     "Sabor Gourmet": 3.893,
-     "Tech Center": 4.219
+     "Beleza Pura": 3.411,
+     "Brinquedo Mania": 2.061,
+     "Calçados Prime": 5.181,
+     "Casa & Estilo": 3.646,
+     "Esporte Total": 2.958,
+     "Joias Elegance": 2.054,
+     "Livraria Horizonte": 3.535,
+     "Moda Viva": 4.54,
+     "Sabor Gourmet": 3.22,
+     "Tech Center": 4.2
     },
     "estimador": "gbm"
    },
-   "veredito": "linear ganha por 0,295 p.p. de MAE",
-   "ganho_sobre_baseline_pp": 8.19
+   "veredito": "linear ganha por 0,104 p.p. de MAE",
+   "ganho_sobre_baseline_pp": 8.195
   },
   "sem_vazamento": {
    "descricao": "mesmo LOSO, com o nível de cada mês vindo dos outros 11 meses da loja — o mês previsto sai do próprio nível, nos dois braços",
@@ -1321,27 +1321,27 @@
   "motivos": [
    {
     "motivo": "proxy de qualidade de loja",
-    "leitura": "o aluguel varia 11.9x mais entre lojas do que dentro da loja. É um atributo de loja: identifica qual loja é, não o que ela poderia fazer diferente. A correlação agrupada com vendas mede 'lojas caras vendem mais', que é seleção, não efeito."
+    "leitura": "o aluguel varia 12.2x mais entre lojas do que dentro da loja. É um atributo de loja: identifica qual loja é, não o que ela poderia fazer diferente. A correlação agrupada com vendas mede 'lojas caras vendem mais', que é seleção, não efeito."
    },
    {
     "motivo": "causalidade inversa (aluguel percentual)",
-    "leitura": "o aluguel roda entre 7.47% e 10.32% das vendas — é aluguel percentual. O aluguel segue as vendas por contrato, então 'aluguel alto causa vendas altas' inverte a seta. Regredir vendas em aluguel aqui é regredir vendas em uma fração das próprias vendas."
+    "leitura": "o aluguel roda entre 7.34% e 10.35% das vendas — é aluguel percentual. O aluguel segue as vendas por contrato, então 'aluguel alto causa vendas altas' inverte a seta. Regredir vendas em aluguel aqui é regredir vendas em uma fração das próprias vendas."
    },
    {
     "motivo": "artefato de calendário (reajuste contratual em julho)",
-    "leitura": "o aluguel dá um degrau único de +3.34% em julho e fica plano dos dois lados — é reajuste contratual, não resposta a nada. Como o segundo semestre também é o mais forte em vendas, o degrau produz correlação sozinho. Tirando a média por loja E por semestre, a correlação within cai de 0.500 para -0.019: o que restava era o calendário."
+    "leitura": "o aluguel dá um degrau único de +3.37% em julho e fica plano dos dois lados — é reajuste contratual, não resposta a nada. Como o segundo semestre também é o mais forte em vendas, o degrau produz correlação sozinho. Tirando a média por loja E por semestre, a correlação within cai de 0.481 para 0.014: o que restava era o calendário."
    }
   ],
   "correlacoes": {
    "vendas_m2~aluguel_m2": {
-    "agrupada": 0.881,
-    "within_media_das_correlacoes_por_loja": 0.4966,
-    "within_demeanado": 0.4998
+    "agrupada": 0.8738,
+    "within_media_das_correlacoes_por_loja": 0.4965,
+    "within_demeanado": 0.4807
    },
    "vendas_m2~fluxo_mil": {
-    "agrupada": 0.478,
-    "within_media_das_correlacoes_por_loja": 0.9675,
-    "within_demeanado": 0.9157
+    "agrupada": 0.5544,
+    "within_media_das_correlacoes_por_loja": 0.9676,
+    "within_demeanado": 0.9348
    },
    "estimadores": "'within_media_das_correlacoes_por_loja' calcula uma correlação por loja e tira a média das 10 — cada loja pesa igual. 'within_demeanado' subtrai a média da loja de cada série e correlaciona tudo junto — lojas com mais variação pesam mais. Mesma conclusão, números diferentes; os dois estão aqui para que quem recomputar encontre o seu."
   },

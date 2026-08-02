@@ -16,6 +16,10 @@ web/tsconfig.tsbuildinfo
 # bastaria alguém com `data/raw/` rodar `python -m src.ch4 painel` e dar `git add`
 # para a base real entrar no repositório dentro de um JSON de interface.
 web/src/painel/dados.real.json
+# Mesma regra para a tela de operação, que carrega as 120 linhas cruas: sobre a base
+# do empregador ela é ainda mais sensível que a narrativa, porque exibe observação a
+# observação em vez de agregado.
+web/src/operacao/dados.real.json
 # Capturas da demo (scripts/capturar_demo.py): derivadas, e as feitas sobre dado
 # real mostrariam numeros do empregador na tela.
 _capturas/

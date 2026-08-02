@@ -1,0 +1,2474 @@
+{
+ "gerado_por": "python -m src.ch4 painel",
+ "fonte": {
+  "rotulo": "sintetico",
+  "descricao": "Apurado sobre o SUBSTITUTO SINTÉTICO, não sobre a base do empregador. O gerador reproduz a estrutura do problema, nunca os valores: os números aqui ficam próximos dos da base real, não idênticos. As conclusões são as mesmas da entrega feita sobre a base do empregador; os dígitos, não. *(rótulo lido de `data/processed/_fonte.json` (campo `rotulo`, escrito pela CH-1).)*",
+  "sintetico": true
+ },
+ "lojas": [
+  "Beleza Pura",
+  "Brinquedo Mania",
+  "Calçados Prime",
+  "Casa & Estilo",
+  "Esporte Total",
+  "Joias Elegance",
+  "Livraria Horizonte",
+  "Moda Viva",
+  "Sabor Gourmet",
+  "Tech Center"
+ ],
+ "meses": [
+  {
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão"
+  },
+  {
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval"
+  },
+  {
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial"
+  },
+  {
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa"
+  },
+  {
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães"
+  },
+  {
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas"
+  },
+  {
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno"
+  },
+  {
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais"
+  },
+  {
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras"
+  },
+  {
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças"
+  },
+  {
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday"
+  },
+  {
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal"
+  }
+ ],
+ "eventos": [
+  "Férias de verão",
+  "Carnaval",
+  "Sem evento especial",
+  "Páscoa",
+  "Dia das Mães",
+  "Dia dos Namorados / Festas Juninas",
+  "Desconto de inverno",
+  "Dia dos Pais",
+  "Setembro de compras",
+  "Dia das Crianças",
+  "Black Friday",
+  "Natal"
+ ],
+ "tabela": [
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão",
+   "vendas_m2": 1195.97,
+   "aluguel_m2": 118.72,
+   "fluxo_mil": 5.85,
+   "vendas_por_visitante": 204.4393,
+   "aluguel_pct_vendas": 9.9267
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval",
+   "vendas_m2": 1107.16,
+   "aluguel_m2": 119.09,
+   "fluxo_mil": 5.31,
+   "vendas_por_visitante": 208.5047,
+   "aluguel_pct_vendas": 10.7563
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial",
+   "vendas_m2": 1224.97,
+   "aluguel_m2": 118.37,
+   "fluxo_mil": 5.35,
+   "vendas_por_visitante": 228.9664,
+   "aluguel_pct_vendas": 9.6631
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa",
+   "vendas_m2": 1314.02,
+   "aluguel_m2": 119.46,
+   "fluxo_mil": 5.77,
+   "vendas_por_visitante": 227.7331,
+   "aluguel_pct_vendas": 9.0912
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães",
+   "vendas_m2": 1259.1,
+   "aluguel_m2": 119.35,
+   "fluxo_mil": 5.83,
+   "vendas_por_visitante": 215.9691,
+   "aluguel_pct_vendas": 9.479
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas",
+   "vendas_m2": 1372.12,
+   "aluguel_m2": 119.09,
+   "fluxo_mil": 6.03,
+   "vendas_por_visitante": 227.5489,
+   "aluguel_pct_vendas": 8.6793
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno",
+   "vendas_m2": 1318.11,
+   "aluguel_m2": 123.16,
+   "fluxo_mil": 5.85,
+   "vendas_por_visitante": 225.3179,
+   "aluguel_pct_vendas": 9.3437
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais",
+   "vendas_m2": 1135.63,
+   "aluguel_m2": 123.51,
+   "fluxo_mil": 5.05,
+   "vendas_por_visitante": 224.8772,
+   "aluguel_pct_vendas": 10.8759
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras",
+   "vendas_m2": 1504.61,
+   "aluguel_m2": 122.93,
+   "fluxo_mil": 6.62,
+   "vendas_por_visitante": 227.2825,
+   "aluguel_pct_vendas": 8.1702
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças",
+   "vendas_m2": 1305.55,
+   "aluguel_m2": 123.76,
+   "fluxo_mil": 6.01,
+   "vendas_por_visitante": 217.2296,
+   "aluguel_pct_vendas": 9.4795
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday",
+   "vendas_m2": 1680.81,
+   "aluguel_m2": 123.49,
+   "fluxo_mil": 7.96,
+   "vendas_por_visitante": 211.157,
+   "aluguel_pct_vendas": 7.3471
+  },
+  {
+   "loja": "Beleza Pura",
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal",
+   "vendas_m2": 1938.22,
+   "aluguel_m2": 122.74,
+   "fluxo_mil": 9.44,
+   "vendas_por_visitante": 205.3199,
+   "aluguel_pct_vendas": 6.3326
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão",
+   "vendas_m2": 1715.48,
+   "aluguel_m2": 168.21,
+   "fluxo_mil": 7.82,
+   "vendas_por_visitante": 219.3708,
+   "aluguel_pct_vendas": 9.8054
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval",
+   "vendas_m2": 1885.35,
+   "aluguel_m2": 168.12,
+   "fluxo_mil": 7.92,
+   "vendas_por_visitante": 238.0492,
+   "aluguel_pct_vendas": 8.9172
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial",
+   "vendas_m2": 1777.36,
+   "aluguel_m2": 167.85,
+   "fluxo_mil": 7.3,
+   "vendas_por_visitante": 243.474,
+   "aluguel_pct_vendas": 9.4438
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa",
+   "vendas_m2": 1845.12,
+   "aluguel_m2": 168.75,
+   "fluxo_mil": 8.26,
+   "vendas_por_visitante": 223.3801,
+   "aluguel_pct_vendas": 9.1457
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães",
+   "vendas_m2": 2062.22,
+   "aluguel_m2": 167.36,
+   "fluxo_mil": 8.92,
+   "vendas_por_visitante": 231.1906,
+   "aluguel_pct_vendas": 8.1155
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas",
+   "vendas_m2": 2029.78,
+   "aluguel_m2": 168.71,
+   "fluxo_mil": 8.33,
+   "vendas_por_visitante": 243.6711,
+   "aluguel_pct_vendas": 8.3117
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno",
+   "vendas_m2": 1680.46,
+   "aluguel_m2": 173.24,
+   "fluxo_mil": 7.01,
+   "vendas_por_visitante": 239.7233,
+   "aluguel_pct_vendas": 10.3091
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais",
+   "vendas_m2": 1954.91,
+   "aluguel_m2": 174.67,
+   "fluxo_mil": 7.97,
+   "vendas_por_visitante": 245.2836,
+   "aluguel_pct_vendas": 8.9349
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras",
+   "vendas_m2": 2120.7,
+   "aluguel_m2": 174.21,
+   "fluxo_mil": 8.75,
+   "vendas_por_visitante": 242.3657,
+   "aluguel_pct_vendas": 8.2147
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças",
+   "vendas_m2": 1896.86,
+   "aluguel_m2": 173.32,
+   "fluxo_mil": 8.38,
+   "vendas_por_visitante": 226.3556,
+   "aluguel_pct_vendas": 9.1372
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday",
+   "vendas_m2": 2811.12,
+   "aluguel_m2": 174.01,
+   "fluxo_mil": 12.39,
+   "vendas_por_visitante": 226.8862,
+   "aluguel_pct_vendas": 6.1901
+  },
+  {
+   "loja": "Brinquedo Mania",
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal",
+   "vendas_m2": 2707.21,
+   "aluguel_m2": 174.55,
+   "fluxo_mil": 12.07,
+   "vendas_por_visitante": 224.2925,
+   "aluguel_pct_vendas": 6.4476
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão",
+   "vendas_m2": 1725.26,
+   "aluguel_m2": 146.21,
+   "fluxo_mil": 7.92,
+   "vendas_por_visitante": 217.8359,
+   "aluguel_pct_vendas": 8.4747
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval",
+   "vendas_m2": 1703.2,
+   "aluguel_m2": 146.16,
+   "fluxo_mil": 7.14,
+   "vendas_por_visitante": 238.5434,
+   "aluguel_pct_vendas": 8.5815
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial",
+   "vendas_m2": 1373.06,
+   "aluguel_m2": 146.32,
+   "fluxo_mil": 5.67,
+   "vendas_por_visitante": 242.1623,
+   "aluguel_pct_vendas": 10.6565
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa",
+   "vendas_m2": 1706.01,
+   "aluguel_m2": 145.8,
+   "fluxo_mil": 6.97,
+   "vendas_por_visitante": 244.7647,
+   "aluguel_pct_vendas": 8.5463
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães",
+   "vendas_m2": 1805.07,
+   "aluguel_m2": 145.73,
+   "fluxo_mil": 7.14,
+   "vendas_por_visitante": 252.8109,
+   "aluguel_pct_vendas": 8.0734
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas",
+   "vendas_m2": 1796.35,
+   "aluguel_m2": 145.76,
+   "fluxo_mil": 7.37,
+   "vendas_por_visitante": 243.7381,
+   "aluguel_pct_vendas": 8.1142
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno",
+   "vendas_m2": 1719.1,
+   "aluguel_m2": 150.31,
+   "fluxo_mil": 6.91,
+   "vendas_por_visitante": 248.7844,
+   "aluguel_pct_vendas": 8.7435
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais",
+   "vendas_m2": 1822.15,
+   "aluguel_m2": 150.88,
+   "fluxo_mil": 7.27,
+   "vendas_por_visitante": 250.6396,
+   "aluguel_pct_vendas": 8.2803
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras",
+   "vendas_m2": 1925.34,
+   "aluguel_m2": 149.85,
+   "fluxo_mil": 7.34,
+   "vendas_por_visitante": 262.3079,
+   "aluguel_pct_vendas": 7.783
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças",
+   "vendas_m2": 1875.28,
+   "aluguel_m2": 149.7,
+   "fluxo_mil": 7.55,
+   "vendas_por_visitante": 248.3815,
+   "aluguel_pct_vendas": 7.9828
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday",
+   "vendas_m2": 2141.16,
+   "aluguel_m2": 152.02,
+   "fluxo_mil": 9.1,
+   "vendas_por_visitante": 235.2923,
+   "aluguel_pct_vendas": 7.0999
+  },
+  {
+   "loja": "Calçados Prime",
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal",
+   "vendas_m2": 2630.62,
+   "aluguel_m2": 151.25,
+   "fluxo_mil": 11.16,
+   "vendas_por_visitante": 235.7186,
+   "aluguel_pct_vendas": 5.7496
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão",
+   "vendas_m2": 1259.41,
+   "aluguel_m2": 136.45,
+   "fluxo_mil": 6.46,
+   "vendas_por_visitante": 194.9551,
+   "aluguel_pct_vendas": 10.8344
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval",
+   "vendas_m2": 1225.52,
+   "aluguel_m2": 136.73,
+   "fluxo_mil": 6.13,
+   "vendas_por_visitante": 199.9217,
+   "aluguel_pct_vendas": 11.1569
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial",
+   "vendas_m2": 1210.12,
+   "aluguel_m2": 136.71,
+   "fluxo_mil": 5.66,
+   "vendas_por_visitante": 213.8021,
+   "aluguel_pct_vendas": 11.2972
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa",
+   "vendas_m2": 1484.57,
+   "aluguel_m2": 135.65,
+   "fluxo_mil": 7.02,
+   "vendas_por_visitante": 211.4772,
+   "aluguel_pct_vendas": 9.1373
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães",
+   "vendas_m2": 1551.97,
+   "aluguel_m2": 136.21,
+   "fluxo_mil": 7.02,
+   "vendas_por_visitante": 221.0783,
+   "aluguel_pct_vendas": 8.7766
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas",
+   "vendas_m2": 1548.47,
+   "aluguel_m2": 137.11,
+   "fluxo_mil": 7.01,
+   "vendas_por_visitante": 220.8944,
+   "aluguel_pct_vendas": 8.8545
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno",
+   "vendas_m2": 1551.86,
+   "aluguel_m2": 142.08,
+   "fluxo_mil": 6.98,
+   "vendas_por_visitante": 222.3295,
+   "aluguel_pct_vendas": 9.1555
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais",
+   "vendas_m2": 1430.62,
+   "aluguel_m2": 141.61,
+   "fluxo_mil": 6.45,
+   "vendas_por_visitante": 221.8016,
+   "aluguel_pct_vendas": 9.8985
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras",
+   "vendas_m2": 1633.32,
+   "aluguel_m2": 140.78,
+   "fluxo_mil": 7.17,
+   "vendas_por_visitante": 227.7992,
+   "aluguel_pct_vendas": 8.6193
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças",
+   "vendas_m2": 1410.4,
+   "aluguel_m2": 140.18,
+   "fluxo_mil": 6.85,
+   "vendas_por_visitante": 205.8978,
+   "aluguel_pct_vendas": 9.939
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday",
+   "vendas_m2": 1804.57,
+   "aluguel_m2": 140.98,
+   "fluxo_mil": 8.69,
+   "vendas_por_visitante": 207.6605,
+   "aluguel_pct_vendas": 7.8124
+  },
+  {
+   "loja": "Casa & Estilo",
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal",
+   "vendas_m2": 2187.03,
+   "aluguel_m2": 141.01,
+   "fluxo_mil": 10.56,
+   "vendas_por_visitante": 207.1051,
+   "aluguel_pct_vendas": 6.4476
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão",
+   "vendas_m2": 789.76,
+   "aluguel_m2": 99.3,
+   "fluxo_mil": 4.8,
+   "vendas_por_visitante": 164.5333,
+   "aluguel_pct_vendas": 12.5734
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval",
+   "vendas_m2": 845.75,
+   "aluguel_m2": 99.18,
+   "fluxo_mil": 4.77,
+   "vendas_por_visitante": 177.3061,
+   "aluguel_pct_vendas": 11.7269
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial",
+   "vendas_m2": 789.22,
+   "aluguel_m2": 98.64,
+   "fluxo_mil": 4.13,
+   "vendas_por_visitante": 191.0944,
+   "aluguel_pct_vendas": 12.4984
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa",
+   "vendas_m2": 930.19,
+   "aluguel_m2": 99.14,
+   "fluxo_mil": 4.99,
+   "vendas_por_visitante": 186.4108,
+   "aluguel_pct_vendas": 10.658
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães",
+   "vendas_m2": 1007.97,
+   "aluguel_m2": 98.85,
+   "fluxo_mil": 5.31,
+   "vendas_por_visitante": 189.8249,
+   "aluguel_pct_vendas": 9.8068
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas",
+   "vendas_m2": 995.21,
+   "aluguel_m2": 98.85,
+   "fluxo_mil": 5.19,
+   "vendas_por_visitante": 191.7553,
+   "aluguel_pct_vendas": 9.9326
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno",
+   "vendas_m2": 791.72,
+   "aluguel_m2": 102.19,
+   "fluxo_mil": 4.42,
+   "vendas_por_visitante": 179.1222,
+   "aluguel_pct_vendas": 12.9073
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais",
+   "vendas_m2": 875.99,
+   "aluguel_m2": 102.18,
+   "fluxo_mil": 4.61,
+   "vendas_por_visitante": 190.0195,
+   "aluguel_pct_vendas": 11.6645
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras",
+   "vendas_m2": 1032.85,
+   "aluguel_m2": 102.67,
+   "fluxo_mil": 5.56,
+   "vendas_por_visitante": 185.7644,
+   "aluguel_pct_vendas": 9.9405
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças",
+   "vendas_m2": 949.36,
+   "aluguel_m2": 101.98,
+   "fluxo_mil": 5.32,
+   "vendas_por_visitante": 178.4511,
+   "aluguel_pct_vendas": 10.742
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday",
+   "vendas_m2": 1338.94,
+   "aluguel_m2": 102.58,
+   "fluxo_mil": 7.43,
+   "vendas_por_visitante": 180.2073,
+   "aluguel_pct_vendas": 7.6613
+  },
+  {
+   "loja": "Esporte Total",
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal",
+   "vendas_m2": 1320.24,
+   "aluguel_m2": 101.88,
+   "fluxo_mil": 7.54,
+   "vendas_por_visitante": 175.0981,
+   "aluguel_pct_vendas": 7.7168
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão",
+   "vendas_m2": 1971.16,
+   "aluguel_m2": 165.33,
+   "fluxo_mil": 8.85,
+   "vendas_por_visitante": 222.7299,
+   "aluguel_pct_vendas": 8.3874
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval",
+   "vendas_m2": 2018.66,
+   "aluguel_m2": 165.57,
+   "fluxo_mil": 8.43,
+   "vendas_por_visitante": 239.4614,
+   "aluguel_pct_vendas": 8.202
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial",
+   "vendas_m2": 1959.62,
+   "aluguel_m2": 166.48,
+   "fluxo_mil": 7.78,
+   "vendas_por_visitante": 251.8792,
+   "aluguel_pct_vendas": 8.4955
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa",
+   "vendas_m2": 2175.75,
+   "aluguel_m2": 164.16,
+   "fluxo_mil": 8.97,
+   "vendas_por_visitante": 242.5585,
+   "aluguel_pct_vendas": 7.545
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães",
+   "vendas_m2": 2413.21,
+   "aluguel_m2": 165.38,
+   "fluxo_mil": 9.77,
+   "vendas_por_visitante": 247.002,
+   "aluguel_pct_vendas": 6.8531
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas",
+   "vendas_m2": 2508.73,
+   "aluguel_m2": 165.48,
+   "fluxo_mil": 9.98,
+   "vendas_por_visitante": 251.3758,
+   "aluguel_pct_vendas": 6.5962
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno",
+   "vendas_m2": 1997.54,
+   "aluguel_m2": 171.15,
+   "fluxo_mil": 8.49,
+   "vendas_por_visitante": 235.2815,
+   "aluguel_pct_vendas": 8.568
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais",
+   "vendas_m2": 1999.21,
+   "aluguel_m2": 172.14,
+   "fluxo_mil": 8.03,
+   "vendas_por_visitante": 248.9676,
+   "aluguel_pct_vendas": 8.6104
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras",
+   "vendas_m2": 2556.99,
+   "aluguel_m2": 171.57,
+   "fluxo_mil": 10.11,
+   "vendas_por_visitante": 252.9169,
+   "aluguel_pct_vendas": 6.7098
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças",
+   "vendas_m2": 2064.07,
+   "aluguel_m2": 170.71,
+   "fluxo_mil": 8.72,
+   "vendas_por_visitante": 236.7053,
+   "aluguel_pct_vendas": 8.2706
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday",
+   "vendas_m2": 2782.52,
+   "aluguel_m2": 170.76,
+   "fluxo_mil": 11.89,
+   "vendas_por_visitante": 234.0219,
+   "aluguel_pct_vendas": 6.1369
+  },
+  {
+   "loja": "Joias Elegance",
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal",
+   "vendas_m2": 3066.49,
+   "aluguel_m2": 172.07,
+   "fluxo_mil": 13.06,
+   "vendas_por_visitante": 234.8002,
+   "aluguel_pct_vendas": 5.6113
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão",
+   "vendas_m2": 1007.84,
+   "aluguel_m2": 103.01,
+   "fluxo_mil": 5.71,
+   "vendas_por_visitante": 176.5044,
+   "aluguel_pct_vendas": 10.2209
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval",
+   "vendas_m2": 1071.08,
+   "aluguel_m2": 103.5,
+   "fluxo_mil": 5.48,
+   "vendas_por_visitante": 195.4526,
+   "aluguel_pct_vendas": 9.6631
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial",
+   "vendas_m2": 1025.58,
+   "aluguel_m2": 103.86,
+   "fluxo_mil": 5.14,
+   "vendas_por_visitante": 199.5292,
+   "aluguel_pct_vendas": 10.127
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa",
+   "vendas_m2": 1000.28,
+   "aluguel_m2": 103.05,
+   "fluxo_mil": 5.37,
+   "vendas_por_visitante": 186.2719,
+   "aluguel_pct_vendas": 10.3021
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães",
+   "vendas_m2": 1103.36,
+   "aluguel_m2": 103.44,
+   "fluxo_mil": 5.72,
+   "vendas_por_visitante": 192.8951,
+   "aluguel_pct_vendas": 9.375
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas",
+   "vendas_m2": 1179.92,
+   "aluguel_m2": 103.23,
+   "fluxo_mil": 5.99,
+   "vendas_por_visitante": 196.9816,
+   "aluguel_pct_vendas": 8.7489
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno",
+   "vendas_m2": 1068.12,
+   "aluguel_m2": 106.14,
+   "fluxo_mil": 5.33,
+   "vendas_por_visitante": 200.3977,
+   "aluguel_pct_vendas": 9.9371
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais",
+   "vendas_m2": 1003.52,
+   "aluguel_m2": 106.2,
+   "fluxo_mil": 4.96,
+   "vendas_por_visitante": 202.3226,
+   "aluguel_pct_vendas": 10.5827
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras",
+   "vendas_m2": 1306.11,
+   "aluguel_m2": 107.55,
+   "fluxo_mil": 6.43,
+   "vendas_por_visitante": 203.1275,
+   "aluguel_pct_vendas": 8.2344
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças",
+   "vendas_m2": 1131.68,
+   "aluguel_m2": 107.25,
+   "fluxo_mil": 5.73,
+   "vendas_por_visitante": 197.5009,
+   "aluguel_pct_vendas": 9.4771
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday",
+   "vendas_m2": 1472.82,
+   "aluguel_m2": 106.56,
+   "fluxo_mil": 7.66,
+   "vendas_por_visitante": 192.2742,
+   "aluguel_pct_vendas": 7.2351
+  },
+  {
+   "loja": "Livraria Horizonte",
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal",
+   "vendas_m2": 1534.46,
+   "aluguel_m2": 105.58,
+   "fluxo_mil": 8.79,
+   "vendas_por_visitante": 174.5688,
+   "aluguel_pct_vendas": 6.8806
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão",
+   "vendas_m2": 2218.93,
+   "aluguel_m2": 192.06,
+   "fluxo_mil": 5.01,
+   "vendas_por_visitante": 442.9002,
+   "aluguel_pct_vendas": 8.6555
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval",
+   "vendas_m2": 2179.51,
+   "aluguel_m2": 191.35,
+   "fluxo_mil": 4.56,
+   "vendas_por_visitante": 477.9627,
+   "aluguel_pct_vendas": 8.7795
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial",
+   "vendas_m2": 2163.04,
+   "aluguel_m2": 192.13,
+   "fluxo_mil": 3.96,
+   "vendas_por_visitante": 546.2222,
+   "aluguel_pct_vendas": 8.8824
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa",
+   "vendas_m2": 2413.12,
+   "aluguel_m2": 190.8,
+   "fluxo_mil": 4.78,
+   "vendas_por_visitante": 504.8368,
+   "aluguel_pct_vendas": 7.9068
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães",
+   "vendas_m2": 2762.86,
+   "aluguel_m2": 191.01,
+   "fluxo_mil": 5.49,
+   "vendas_por_visitante": 503.2532,
+   "aluguel_pct_vendas": 6.9135
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas",
+   "vendas_m2": 2673.14,
+   "aluguel_m2": 193.18,
+   "fluxo_mil": 4.94,
+   "vendas_por_visitante": 541.1215,
+   "aluguel_pct_vendas": 7.2267
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno",
+   "vendas_m2": 2416.84,
+   "aluguel_m2": 197.16,
+   "fluxo_mil": 4.9,
+   "vendas_por_visitante": 493.2327,
+   "aluguel_pct_vendas": 8.1578
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais",
+   "vendas_m2": 2338.7,
+   "aluguel_m2": 198.35,
+   "fluxo_mil": 4.37,
+   "vendas_por_visitante": 535.1716,
+   "aluguel_pct_vendas": 8.4812
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras",
+   "vendas_m2": 2812.57,
+   "aluguel_m2": 198.56,
+   "fluxo_mil": 5.33,
+   "vendas_por_visitante": 527.6867,
+   "aluguel_pct_vendas": 7.0597
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças",
+   "vendas_m2": 2647.61,
+   "aluguel_m2": 198.7,
+   "fluxo_mil": 5.32,
+   "vendas_por_visitante": 497.6711,
+   "aluguel_pct_vendas": 7.5049
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday",
+   "vendas_m2": 3002.01,
+   "aluguel_m2": 199.26,
+   "fluxo_mil": 6.11,
+   "vendas_por_visitante": 491.3273,
+   "aluguel_pct_vendas": 6.6376
+  },
+  {
+   "loja": "Moda Viva",
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal",
+   "vendas_m2": 3716.81,
+   "aluguel_m2": 197.2,
+   "fluxo_mil": 7.88,
+   "vendas_por_visitante": 471.6764,
+   "aluguel_pct_vendas": 5.3056
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão",
+   "vendas_m2": 1426.22,
+   "aluguel_m2": 140.71,
+   "fluxo_mil": 7.59,
+   "vendas_por_visitante": 187.9078,
+   "aluguel_pct_vendas": 9.8659
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval",
+   "vendas_m2": 1454.2,
+   "aluguel_m2": 140.58,
+   "fluxo_mil": 7.51,
+   "vendas_por_visitante": 193.6352,
+   "aluguel_pct_vendas": 9.6672
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial",
+   "vendas_m2": 1302.61,
+   "aluguel_m2": 140.97,
+   "fluxo_mil": 6.23,
+   "vendas_por_visitante": 209.0867,
+   "aluguel_pct_vendas": 10.8221
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa",
+   "vendas_m2": 1609.97,
+   "aluguel_m2": 142.31,
+   "fluxo_mil": 7.52,
+   "vendas_por_visitante": 214.0918,
+   "aluguel_pct_vendas": 8.8393
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães",
+   "vendas_m2": 1628.09,
+   "aluguel_m2": 141.54,
+   "fluxo_mil": 7.84,
+   "vendas_por_visitante": 207.6645,
+   "aluguel_pct_vendas": 8.6936
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas",
+   "vendas_m2": 1528.88,
+   "aluguel_m2": 141.39,
+   "fluxo_mil": 7.63,
+   "vendas_por_visitante": 200.3775,
+   "aluguel_pct_vendas": 9.2479
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno",
+   "vendas_m2": 1589.59,
+   "aluguel_m2": 145.54,
+   "fluxo_mil": 7.48,
+   "vendas_por_visitante": 212.512,
+   "aluguel_pct_vendas": 9.1558
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais",
+   "vendas_m2": 1577.15,
+   "aluguel_m2": 145.01,
+   "fluxo_mil": 7.69,
+   "vendas_por_visitante": 205.091,
+   "aluguel_pct_vendas": 9.1944
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras",
+   "vendas_m2": 1788.63,
+   "aluguel_m2": 146.93,
+   "fluxo_mil": 8.51,
+   "vendas_por_visitante": 210.1798,
+   "aluguel_pct_vendas": 8.2147
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças",
+   "vendas_m2": 1532.44,
+   "aluguel_m2": 147.23,
+   "fluxo_mil": 7.78,
+   "vendas_por_visitante": 196.9717,
+   "aluguel_pct_vendas": 9.6076
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday",
+   "vendas_m2": 2068.0,
+   "aluguel_m2": 145.84,
+   "fluxo_mil": 10.09,
+   "vendas_por_visitante": 204.9554,
+   "aluguel_pct_vendas": 7.0522
+  },
+  {
+   "loja": "Sabor Gourmet",
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal",
+   "vendas_m2": 2269.81,
+   "aluguel_m2": 145.02,
+   "fluxo_mil": 11.69,
+   "vendas_por_visitante": 194.1668,
+   "aluguel_pct_vendas": 6.3891
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 1,
+   "mes_nome": "Janeiro",
+   "evento": "Férias de verão",
+   "vendas_m2": 1034.17,
+   "aluguel_m2": 118.4,
+   "fluxo_mil": 6.31,
+   "vendas_por_visitante": 163.8938,
+   "aluguel_pct_vendas": 11.4488
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 2,
+   "mes_nome": "Fevereiro",
+   "evento": "Carnaval",
+   "vendas_m2": 1080.59,
+   "aluguel_m2": 117.76,
+   "fluxo_mil": 5.92,
+   "vendas_por_visitante": 182.5321,
+   "aluguel_pct_vendas": 10.8978
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 3,
+   "mes_nome": "Março",
+   "evento": "Sem evento especial",
+   "vendas_m2": 1068.36,
+   "aluguel_m2": 118.41,
+   "fluxo_mil": 5.62,
+   "vendas_por_visitante": 190.0996,
+   "aluguel_pct_vendas": 11.0833
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 4,
+   "mes_nome": "Abril",
+   "evento": "Páscoa",
+   "vendas_m2": 1198.31,
+   "aluguel_m2": 117.58,
+   "fluxo_mil": 6.35,
+   "vendas_por_visitante": 188.7102,
+   "aluguel_pct_vendas": 9.8122
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 5,
+   "mes_nome": "Maio",
+   "evento": "Dia das Mães",
+   "vendas_m2": 1300.27,
+   "aluguel_m2": 119.45,
+   "fluxo_mil": 6.7,
+   "vendas_por_visitante": 194.0701,
+   "aluguel_pct_vendas": 9.1866
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 6,
+   "mes_nome": "Junho",
+   "evento": "Dia dos Namorados / Festas Juninas",
+   "vendas_m2": 1190.3,
+   "aluguel_m2": 118.53,
+   "fluxo_mil": 6.21,
+   "vendas_por_visitante": 191.6747,
+   "aluguel_pct_vendas": 9.958
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 7,
+   "mes_nome": "Julho",
+   "evento": "Desconto de inverno",
+   "vendas_m2": 1207.26,
+   "aluguel_m2": 122.26,
+   "fluxo_mil": 6.49,
+   "vendas_por_visitante": 186.0185,
+   "aluguel_pct_vendas": 10.1271
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 8,
+   "mes_nome": "Agosto",
+   "evento": "Dia dos Pais",
+   "vendas_m2": 1228.05,
+   "aluguel_m2": 122.52,
+   "fluxo_mil": 6.77,
+   "vendas_por_visitante": 181.3959,
+   "aluguel_pct_vendas": 9.9768
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 9,
+   "mes_nome": "Setembro",
+   "evento": "Setembro de compras",
+   "vendas_m2": 1342.84,
+   "aluguel_m2": 122.36,
+   "fluxo_mil": 6.75,
+   "vendas_por_visitante": 198.9393,
+   "aluguel_pct_vendas": 9.112
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 10,
+   "mes_nome": "Outubro",
+   "evento": "Dia das Crianças",
+   "vendas_m2": 1208.8,
+   "aluguel_m2": 121.7,
+   "fluxo_mil": 6.61,
+   "vendas_por_visitante": 182.8744,
+   "aluguel_pct_vendas": 10.0678
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 11,
+   "mes_nome": "Novembro",
+   "evento": "Black Friday",
+   "vendas_m2": 1594.9,
+   "aluguel_m2": 121.47,
+   "fluxo_mil": 8.62,
+   "vendas_por_visitante": 185.0232,
+   "aluguel_pct_vendas": 7.6162
+  },
+  {
+   "loja": "Tech Center",
+   "mes_num": 12,
+   "mes_nome": "Dezembro",
+   "evento": "Natal",
+   "vendas_m2": 1595.93,
+   "aluguel_m2": 122.54,
+   "fluxo_mil": 9.2,
+   "vendas_por_visitante": 173.4707,
+   "aluguel_pct_vendas": 7.6783
+  }
+ ],
+ "dicionario": {
+  "origem": "src/agent/tools.py (CH-3, lido por AST)",
+  "metricas": [
+   {
+    "chave": "vendas_m2",
+    "rotulo": "Vendas por m² (R$)",
+    "unidade": "R$/m²",
+    "casas": 2,
+    "coluna_de": "fato_loja_mes.csv",
+    "formula": null,
+    "nota": "Medida do arquivo de origem, transportada sem transformação.",
+    "permitidas": [
+     "media",
+     "mediana",
+     "maximo",
+     "minimo",
+     "ranking",
+     "lista"
+    ],
+    "proibida": {
+     "operacao": "soma",
+     "razao": "Vendas/m² não se soma entre lojas: é uma métrica por área. Sem a GLA (área locável) de cada loja não dá para converter em receita do shopping — a soma de 10 valores por m² não é um valor em reais. A GLA por loja está na lista de dados que eu pediria."
+    }
+   },
+   {
+    "chave": "aluguel_m2",
+    "rotulo": "Aluguel por m² (R$)",
+    "unidade": "R$/m²",
+    "casas": 2,
+    "coluna_de": "fato_loja_mes.csv",
+    "formula": null,
+    "nota": "Medida do arquivo de origem. Varia quase só ENTRE lojas: é atributo de contrato, não alavanca mensal.",
+    "permitidas": [
+     "media",
+     "mediana",
+     "maximo",
+     "minimo",
+     "ranking",
+     "lista"
+    ],
+    "proibida": {
+     "operacao": "soma",
+     "razao": "Aluguel/m² não se soma entre lojas pelo mesmo motivo que vendas/m²: falta a GLA."
+    }
+   },
+   {
+    "chave": "fluxo_mil",
+    "rotulo": "Fluxo de visitantes (mil), por loja",
+    "unidade": "mil visitantes",
+    "casas": 2,
+    "coluna_de": "fato_loja_mes.csv",
+    "formula": null,
+    "nota": "Medida do arquivo de origem, por LOJA — não é o fluxo do shopping.",
+    "permitidas": [
+     "media",
+     "mediana",
+     "maximo",
+     "minimo",
+     "ranking",
+     "lista"
+    ],
+    "proibida": {
+     "operacao": "soma",
+     "razao": "Somar o fluxo das 10 lojas NÃO dá o número de visitantes do shopping: 'Fluxo de Visitantes (mil)' é por loja, e a mesma pessoa entra em várias lojas. A soma conta a mesma pessoa várias vezes. Para fluxo do shopping seria preciso a contagem de entrada nas portas, que não está na base."
+    }
+   },
+   {
+    "chave": "vendas_por_visitante",
+    "rotulo": "Vendas por m² dividido por fluxo (proxy de ticket)",
+    "unidade": "adimensional",
+    "casas": 3,
+    "coluna_de": "derivada no grão loja-mês",
+    "formula": "vendas_m2 ÷ fluxo_mil",
+    "nota": "Proxy de ticket, NÃO reais por visitante: o numerador é por m² e o denominador está em milhares. `serie_mensal.csv` publica a média das razões por loja; aqui a razão é do próprio par (loja, mês).",
+    "permitidas": [
+     "media",
+     "mediana",
+     "maximo",
+     "minimo",
+     "ranking",
+     "lista"
+    ],
+    "proibida": {
+     "operacao": "soma",
+     "razao": "É uma razão; somar entre lojas ou meses não tem significado."
+    }
+   },
+   {
+    "chave": "aluguel_pct_vendas",
+    "rotulo": "Aluguel como % das vendas",
+    "unidade": "% das vendas",
+    "casas": 2,
+    "coluna_de": "derivada no grão loja-mês",
+    "formula": "100 × aluguel_m2 ÷ vendas_m2",
+    "nota": "`dim_loja.csv` publica a razão das MÉDIAS do ano; aqui é a razão do próprio par (loja, mês). Os dois são defensáveis e dão números diferentes — por isso o estimador vai escrito.",
+    "permitidas": [
+     "media",
+     "mediana",
+     "maximo",
+     "minimo",
+     "ranking",
+     "lista"
+    ],
+    "proibida": {
+     "operacao": "soma",
+     "razao": "É um percentual; somar entre lojas ou meses não tem significado."
+    }
+   }
+  ],
+  "agregacoes": [
+   {
+    "chave": "media",
+    "rotulo": "Média"
+   },
+   {
+    "chave": "mediana",
+    "rotulo": "Mediana"
+   },
+   {
+    "chave": "soma",
+    "rotulo": "Soma"
+   },
+   {
+    "chave": "maximo",
+    "rotulo": "Máximo"
+   },
+   {
+    "chave": "minimo",
+    "rotulo": "Mínimo"
+   },
+   {
+    "chave": "ranking",
+    "rotulo": "Ranking"
+   },
+   {
+    "chave": "lista",
+    "rotulo": "Lista"
+   }
+  ],
+  "redutoras": [
+   {
+    "chave": "media",
+    "rotulo": "Média"
+   },
+   {
+    "chave": "mediana",
+    "rotulo": "Mediana"
+   },
+   {
+    "chave": "soma",
+    "rotulo": "Soma"
+   },
+   {
+    "chave": "maximo",
+    "rotulo": "Máximo"
+   },
+   {
+    "chave": "minimo",
+    "rotulo": "Mínimo"
+   }
+  ],
+  "n_metricas": 5,
+  "n_agregacoes": 7,
+  "n_proibidas": 5
+ },
+ "procedencia": {
+  "manifesto": "data/processed/_fonte.json",
+  "manifesto_existe": true,
+  "rotulo": "sintetico",
+  "nota": "Apurado sobre o SUBSTITUTO SINTÉTICO, não sobre a base do empregador. O gerador reproduz a estrutura do problema, nunca os valores: os números aqui ficam próximos dos da base real, não idênticos.",
+  "origem": "data/synthetic/base_shopping_synthetic.csv",
+  "sha256_declarado": "d5be8c8fbbe0feb0f0aad8df98c9059e35b1e3112b4d7a47f96a78e20e90376f",
+  "sha256_conferido": "d5be8c8fbbe0feb0f0aad8df98c9059e35b1e3112b4d7a47f96a78e20e90376f",
+  "sha256_confere": true,
+  "linhas": 120,
+  "lojas": 10,
+  "gerado_em": "2026-08-02T00:41:58+00:00",
+  "processados": [
+   {
+    "caminho": "data/processed/fato_loja_mes.csv",
+    "existe": true,
+    "bytes": 7242,
+    "linhas": 120,
+    "sha256": "c2f99debf3cd7814dc3ef80ba9cd045d81b474f1a62b09bdaa4b10496e0f583a"
+   },
+   {
+    "caminho": "data/processed/dim_loja.csv",
+    "existe": true,
+    "bytes": 531,
+    "linhas": 10,
+    "sha256": "ed6f61b2ace75caf7c3df0214873e24c1375e193eecb82a1b7a9812375a0b5c2"
+   },
+   {
+    "caminho": "data/processed/serie_mensal.csv",
+    "existe": true,
+    "bytes": 862,
+    "linhas": 12,
+    "sha256": "b8f0550dd5ac2689a81c65f4a9c47299999caca99b010dc6eb0b8a26a3ce4364"
+   }
+  ]
+ },
+ "modelo": {
+  "origem_do_esquema": "src/pipeline/config.py (SCHEMA_*, lido por AST)",
+  "tabelas": [
+   {
+    "arquivo": "data/processed/fato_loja_mes.csv",
+    "papel": "Fato",
+    "grao": "uma linha por loja-mês",
+    "chave": [
+     "loja",
+     "mes_num"
+    ],
+    "linhas": 120,
+    "colunas": [
+     {
+      "nome": "loja",
+      "tipo": "texto",
+      "papel": "chave",
+      "distintos": 10
+     },
+     {
+      "nome": "mes_num",
+      "tipo": "número",
+      "papel": "chave",
+      "distintos": 12
+     },
+     {
+      "nome": "mes_nome",
+      "tipo": "texto",
+      "papel": "atributo",
+      "distintos": 12
+     },
+     {
+      "nome": "evento",
+      "tipo": "texto",
+      "papel": "atributo",
+      "distintos": 12
+     },
+     {
+      "nome": "vendas_m2",
+      "tipo": "número",
+      "papel": "medida",
+      "distintos": 120
+     },
+     {
+      "nome": "aluguel_m2",
+      "tipo": "número",
+      "papel": "medida",
+      "distintos": 118
+     },
+     {
+      "nome": "fluxo_mil",
+      "tipo": "número",
+      "papel": "medida",
+      "distintos": 111
+     }
+    ],
+    "esquema_contratual": [
+     "loja",
+     "mes_num",
+     "mes_nome",
+     "evento",
+     "vendas_m2",
+     "aluguel_m2",
+     "fluxo_mil"
+    ],
+    "esquema_confere": true
+   },
+   {
+    "arquivo": "data/processed/dim_loja.csv",
+    "papel": "Dimensão",
+    "grao": "uma linha por loja",
+    "chave": [
+     "loja"
+    ],
+    "linhas": 10,
+    "colunas": [
+     {
+      "nome": "loja",
+      "tipo": "texto",
+      "papel": "chave",
+      "distintos": 10
+     },
+     {
+      "nome": "aluguel_m2_medio",
+      "tipo": "número",
+      "papel": "medida derivada",
+      "distintos": 10
+     },
+     {
+      "nome": "vendas_m2_media",
+      "tipo": "número",
+      "papel": "medida derivada",
+      "distintos": 10
+     },
+     {
+      "nome": "fluxo_mil_medio",
+      "tipo": "número",
+      "papel": "medida derivada",
+      "distintos": 10
+     },
+     {
+      "nome": "aluguel_pct_vendas",
+      "tipo": "número",
+      "papel": "medida derivada",
+      "distintos": 10
+     }
+    ],
+    "esquema_contratual": [
+     "loja",
+     "aluguel_m2_medio",
+     "vendas_m2_media",
+     "fluxo_mil_medio",
+     "aluguel_pct_vendas"
+    ],
+    "esquema_confere": true
+   },
+   {
+    "arquivo": "data/processed/serie_mensal.csv",
+    "papel": "Dimensão / agregado",
+    "grao": "uma linha por mês",
+    "chave": [
+     "mes_num"
+    ],
+    "linhas": 12,
+    "colunas": [
+     {
+      "nome": "mes_num",
+      "tipo": "número",
+      "papel": "chave",
+      "distintos": 12
+     },
+     {
+      "nome": "mes_nome",
+      "tipo": "texto",
+      "papel": "atributo",
+      "distintos": 12
+     },
+     {
+      "nome": "evento",
+      "tipo": "texto",
+      "papel": "atributo",
+      "distintos": 12
+     },
+     {
+      "nome": "vendas_m2_media",
+      "tipo": "número",
+      "papel": "medida derivada",
+      "distintos": 12
+     },
+     {
+      "nome": "fluxo_mil_medio",
+      "tipo": "número",
+      "papel": "medida derivada",
+      "distintos": 11
+     },
+     {
+      "nome": "vendas_por_visitante",
+      "tipo": "número",
+      "papel": "medida derivada",
+      "distintos": 12
+     },
+     {
+      "nome": "indice_vendas",
+      "tipo": "número",
+      "papel": "medida derivada",
+      "distintos": 12
+     },
+     {
+      "nome": "indice_fluxo",
+      "tipo": "número",
+      "papel": "medida derivada",
+      "distintos": 11
+     }
+    ],
+    "esquema_contratual": [
+     "mes_num",
+     "mes_nome",
+     "evento",
+     "vendas_m2_media",
+     "fluxo_mil_medio",
+     "vendas_por_visitante",
+     "indice_vendas",
+     "indice_fluxo"
+    ],
+    "esquema_confere": true
+   }
+  ],
+  "relacoes": [
+   {
+    "de": "dim_loja",
+    "para": "fato_loja_mes",
+    "chave": "loja",
+    "cardinalidade": "1 : N",
+    "direcao": "simples",
+    "nota": "10 lojas → 12 linhas cada."
+   },
+   {
+    "de": "serie_mensal",
+    "para": "fato_loja_mes",
+    "chave": "mes_num",
+    "cardinalidade": "1 : N",
+    "direcao": "simples",
+    "nota": "12 meses → 10 linhas cada."
+   }
+  ],
+  "dimensao_degenerada": {
+   "nome": "evento",
+   "mora_em": "fato_loja_mes.csv (coluna) e serie_mensal.csv",
+   "porque": "Evento é função determinística do mês: 12 pares (mês, evento) para 12 meses. Uma `dim_evento` teria a mesma cardinalidade e a mesma chave que a dimensão de mês — seria a mesma tabela com outro nome, e faria a interface prometer um recorte que a base não separa."
+  }
+ },
+ "qualidade": {
+  "origem": "src/pipeline/validate.py",
+  "recalculado_em": "geração desta tela, sobre data/processed/fato_loja_mes.csv",
+  "checagens": [
+   {
+    "nome": "column schema and order",
+    "ok": true,
+    "detalhe": "obtido ['loja', 'mes_num', 'mes_nome', 'evento', 'vendas_m2', 'aluguel_m2', 'fluxo_mil']",
+    "descricao": "As colunas e a ORDEM delas são parte do contrato — o Power BI e a CH-2 leem por posição em alguns pontos."
+   },
+   {
+    "nome": "row count == 120",
+    "ok": true,
+    "detalhe": "obtido 120, esperado 120",
+    "descricao": "10 lojas × 12 meses. Painel completo, sem buraco."
+   },
+   {
+    "nome": "10 distinct stores",
+    "ok": true,
+    "detalhe": "obtido 10",
+    "descricao": "Nenhuma loja a mais nem a menos que o vocabulário canônico."
+   },
+   {
+    "nome": "12 distinct months",
+    "ok": true,
+    "detalhe": "obtido 12",
+    "descricao": "Doze meses distintos — o ano fecha."
+   },
+   {
+    "nome": "zero nulls",
+    "ok": true,
+    "detalhe": "obtido 0",
+    "descricao": "Célula vazia vira NaN três lanes adiante e some do gráfico sem avisar."
+   },
+   {
+    "nome": "zero duplicate rows",
+    "ok": true,
+    "detalhe": "obtido 0",
+    "descricao": "Linha repetida inflaria média e soma sem mudar a contagem que o olho confere."
+   },
+   {
+    "nome": "(loja, mes_num) is unique",
+    "ok": true,
+    "detalhe": "obtido 0",
+    "descricao": "É a chave primária do fato. Sem ela o grão declarado é ficção."
+   },
+   {
+    "nome": "every store has exactly 12 months",
+    "ok": true,
+    "detalhe": "fora do padrão: {}",
+    "descricao": "Painel balanceado: comparar lojas com número diferente de meses enviesa qualquer média mensal."
+   },
+   {
+    "nome": "mes_num in 1..12",
+    "ok": true,
+    "detalhe": "faixa 1..12",
+    "descricao": "Mês fora da faixa é erro de ingestão."
+   },
+   {
+    "nome": "mes_num matches mes_nome",
+    "ok": true,
+    "detalhe": "0 linha(s) incoerente(s)",
+    "descricao": "O número e o nome do mês têm que contar a mesma história — senão a ordenação do eixo e o rótulo divergem."
+   },
+   {
+    "nome": "vendas_m2 is finite and > 0",
+    "ok": true,
+    "detalhe": "mín 789.2200",
+    "descricao": "Zero ou negativo aqui quebraria o log da elasticidade e a razão de vendas por visitante."
+   },
+   {
+    "nome": "aluguel_m2 is finite and > 0",
+    "ok": true,
+    "detalhe": "mín 98.6400",
+    "descricao": "Zero ou negativo aqui quebraria o log da elasticidade e a razão de vendas por visitante."
+   },
+   {
+    "nome": "fluxo_mil is finite and > 0",
+    "ok": true,
+    "detalhe": "mín 3.9600",
+    "descricao": "Zero ou negativo aqui quebraria o log da elasticidade e a razão de vendas por visitante."
+   },
+   {
+    "nome": "evento is a function of mes_num (perfect confounding, expected)",
+    "ok": true,
+    "detalhe": "12 par(es) (mes_num, evento) distinto(s)",
+    "descricao": "Não é defeito: é o confundimento que o model card precisa nomear. 12 eventos para 12 meses significa que nenhum efeito de evento é separável do mês."
+   }
+  ],
+  "n": 14,
+  "n_ok": 14,
+  "tudo_ok": true,
+  "porque_refeito": "As checagens de `src/pipeline/validate.py` rodam com pandas, e a CH-4 é stdlib pura. Elas são refeitas aqui sobre o mesmo CSV, com os mesmos nomes e as expectativas lidas de `src/pipeline/config.py` por AST — o que a tela mostra é medição de agora, não o eco de um log antigo."
+ },
+ "contrato": {
+  "disponivel": true,
+  "comando": "-m src.eda.verify_contract_facts",
+  "origem": "src/eda/verify_contract_facts.py",
+  "checagens": [
+   {
+    "nome": "120 linhas",
+    "ok": true,
+    "detalhe": "got 120",
+    "estrutural": true
+   },
+   {
+    "nome": "10 lojas",
+    "ok": true,
+    "detalhe": "got 10",
+    "estrutural": true
+   },
+   {
+    "nome": "12 meses",
+    "ok": true,
+    "detalhe": "got 12",
+    "estrutural": true
+   },
+   {
+    "nome": "0 nulos",
+    "ok": true,
+    "detalhe": "",
+    "estrutural": true
+   },
+   {
+    "nome": "0 duplicatas",
+    "ok": true,
+    "detalhe": "",
+    "estrutural": true
+   },
+   {
+    "nome": "evento ≡ mês: 12 pares",
+    "ok": true,
+    "detalhe": "got 12",
+    "estrutural": true
+   },
+   {
+    "nome": "aluguel desvio entre lojas 26.57",
+    "ok": false,
+    "detalhe": "contrato=26.57 derivado=30.5322 tol=0.02",
+    "estrutural": false
+   },
+   {
+    "nome": "aluguel desvio dentro da loja 2.67",
+    "ok": false,
+    "detalhe": "contrato=2.67 derivado=2.5106 tol=0.02",
+    "estrutural": false
+   },
+   {
+    "nome": "aluguel H1 índice 0.9831",
+    "ok": false,
+    "detalhe": "contrato=0.9831 derivado=0.9834 tol=0.0002",
+    "estrutural": false
+   },
+   {
+    "nome": "aluguel H2 índice 1.0169",
+    "ok": false,
+    "detalhe": "contrato=1.0169 derivado=1.0166 tol=0.0002",
+    "estrutural": false
+   },
+   {
+    "nome": "degrau de julho +3.43%",
+    "ok": false,
+    "detalhe": "contrato=3.43 derivado=3.3666 tol=0.02",
+    "estrutural": false
+   },
+   {
+    "nome": "aluguel % mínimo (Joias Elegance) 7.25",
+    "ok": false,
+    "detalhe": "contrato=7.25 derivado=7.3446 tol=0.006",
+    "estrutural": false
+   },
+   {
+    "nome": "aluguel % máximo (Esporte Total) 10.10",
+    "ok": false,
+    "detalhe": "contrato=10.1 derivado=10.349 tol=0.006",
+    "estrutural": false
+   },
+   {
+    "nome": "corr vendas~aluguel agrupada 0.856",
+    "ok": false,
+    "detalhe": "contrato=0.856 derivado=0.8738 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "corr vendas~aluguel média por loja 0.533",
+    "ok": false,
+    "detalhe": "contrato=0.533 derivado=0.4965 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "corr vendas~aluguel within demeanado 0.543",
+    "ok": false,
+    "detalhe": "contrato=0.543 derivado=0.4807 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "corr vendas~fluxo agrupada 0.506",
+    "ok": false,
+    "detalhe": "contrato=0.506 derivado=0.5544 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "corr vendas~fluxo média por loja 0.945",
+    "ok": false,
+    "detalhe": "contrato=0.945 derivado=0.9676 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "corr vendas~fluxo within demeanado 0.907",
+    "ok": false,
+    "detalhe": "contrato=0.907 derivado=0.9348 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "PCA agrupado PC1 71% da variância",
+    "ok": false,
+    "detalhe": "contrato=0.71 derivado=0.7306 tol=0.006",
+    "estrutural": false
+   },
+   {
+    "nome": "PCA agrupado carga PC1 vendas_m2 0.66",
+    "ok": true,
+    "detalhe": "contrato=0.66 derivado=0.6542 tol=0.006",
+    "estrutural": false
+   },
+   {
+    "nome": "PCA agrupado carga PC1 aluguel_m2 0.61",
+    "ok": false,
+    "detalhe": "contrato=0.61 derivado=0.5998 tol=0.006",
+    "estrutural": false
+   },
+   {
+    "nome": "PCA agrupado carga PC1 fluxo_mil 0.44",
+    "ok": false,
+    "detalhe": "contrato=0.44 derivado=0.4608 tol=0.006",
+    "estrutural": false
+   },
+   {
+    "nome": "fluxo corr mínima entre lojas 0.876",
+    "ok": false,
+    "detalhe": "contrato=0.876 derivado=0.8567 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "fluxo corr mediana entre lojas 0.933",
+    "ok": false,
+    "detalhe": "contrato=0.933 derivado=0.9419 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "vendas/visitante indexada mês 9 = 1.063",
+    "ok": false,
+    "detalhe": "contrato=1.063 derivado=1.0504 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "vendas/visitante indexada mês 3 = 1.043",
+    "ok": false,
+    "detalhe": "contrato=1.043 derivado=1.0413 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "vendas/visitante indexada mês 11 = 0.97",
+    "ok": false,
+    "detalhe": "contrato=0.97 derivado=0.9803 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "vendas/visitante indexada mês 12 = 0.962",
+    "ok": false,
+    "detalhe": "contrato=0.962 derivado=0.9502 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "vendas/visitante indexada mês 1 = 0.892",
+    "ok": false,
+    "detalhe": "contrato=0.892 derivado=0.9084 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "Março vendas −17.1%",
+    "ok": false,
+    "detalhe": "contrato=-17.1 derivado=-16.8939 tol=0.06",
+    "estrutural": false
+   },
+   {
+    "nome": "Março fluxo −20.7%",
+    "ok": false,
+    "detalhe": "contrato=-20.7 derivado=-19.7506 tol=0.06",
+    "estrutural": false
+   },
+   {
+    "nome": "Dezembro vendas +34.9%",
+    "ok": false,
+    "detalhe": "contrato=34.9 derivado=37.3752 tol=0.06",
+    "estrutural": false
+   },
+   {
+    "nome": "Novembro vendas +22.5%",
+    "ok": false,
+    "detalhe": "contrato=22.5 derivado=23.7975 tol=0.06",
+    "estrutural": false
+   },
+   {
+    "nome": "R² log(vendas) ~ FE loja + FE mês = 0.963",
+    "ok": false,
+    "detalhe": "contrato=0.963 derivado=0.9801 tol=0.0006",
+    "estrutural": false
+   },
+   {
+    "nome": "R² com fluxo = 0.994",
+    "ok": false,
+    "detalhe": "contrato=0.994 derivado=0.9956 tol=0.0006",
+    "estrutural": false
+   }
+  ],
+  "n": 36,
+  "n_ok": 7,
+  "estruturais_n": 6,
+  "estruturais_ok": 6,
+  "codigo_saida": 0,
+  "leitura": "Cada fato é re-derivado do zero a partir de `data/processed/fato_loja_mes.csv` e comparado com o valor que `docs/CONTRATO.md` afirma. Sobre a base do empregador o placar é cheio. Sobre o substituto sintético só as checagens ESTRUTURAIS têm que passar — as de valor divergem por construção, e divergir ali é o resultado correto, não uma falha."
+ },
+ "linhagem": {
+  "nos": [
+   {
+    "id": "origem",
+    "col": 0,
+    "rotulo": "Origem",
+    "nota": "A base do empregador NÃO é versionada. O substituto sintético é, e é o que uma reprodução pública roda.",
+    "arquivos": [
+     {
+      "caminho": "data/raw/base_shopping.csv",
+      "existe": true,
+      "bytes": 7137,
+      "linhas": 120
+     },
+     {
+      "caminho": "data/synthetic/base_shopping_synthetic.csv",
+      "existe": true,
+      "bytes": 7007,
+      "linhas": 120
+     }
+    ]
+   },
+   {
+    "id": "pipeline",
+    "col": 1,
+    "rotulo": "src/pipeline/",
+    "nota": "Leitura, limpeza, validação explícita e features. Falha alto: um esquema inválido impede a escrita, não vira aviso.",
+    "arquivos": [
+     {
+      "caminho": "src/pipeline/ingest.py",
+      "existe": true,
+      "bytes": 1874
+     },
+     {
+      "caminho": "src/pipeline/clean.py",
+      "existe": true,
+      "bytes": 1756
+     },
+     {
+      "caminho": "src/pipeline/validate.py",
+      "existe": true,
+      "bytes": 3801
+     },
+     {
+      "caminho": "src/pipeline/features.py",
+      "existe": true,
+      "bytes": 3512
+     },
+     {
+      "caminho": "src/pipeline/io.py",
+      "existe": true,
+      "bytes": 1886
+     },
+     {
+      "caminho": "src/pipeline/provenance.py",
+      "existe": true,
+      "bytes": 7504
+     }
+    ]
+   },
+   {
+    "id": "processed",
+    "col": 2,
+    "rotulo": "data/processed/",
+    "nota": "As três tabelas que todas as outras lanes leem, mais o manifesto de procedência. Dialeto único: UTF-8, vírgula, ponto decimal.",
+    "arquivos": [
+     {
+      "caminho": "data/processed/fato_loja_mes.csv",
+      "existe": true,
+      "bytes": 7242,
+      "linhas": 120
+     },
+     {
+      "caminho": "data/processed/dim_loja.csv",
+      "existe": true,
+      "bytes": 531,
+      "linhas": 10
+     },
+     {
+      "caminho": "data/processed/serie_mensal.csv",
+      "existe": true,
+      "bytes": 862,
+      "linhas": 12
+     },
+     {
+      "caminho": "data/processed/_fonte.json",
+      "existe": true,
+      "bytes": 590
+     }
+    ]
+   },
+   {
+    "id": "ch2",
+    "col": 3,
+    "rotulo": "src/ch2/",
+    "nota": "PCA em três escalas, modelo sazonal, elasticidade, diagnóstico do aluguel e validação fora da loja.",
+    "arquivos": [
+     {
+      "caminho": "src/ch2/pca.py",
+      "existe": true,
+      "bytes": 7022
+     },
+     {
+      "caminho": "src/ch2/models.py",
+      "existe": true,
+      "bytes": 11415
+     },
+     {
+      "caminho": "src/ch2/validation.py",
+      "existe": true,
+      "bytes": 17832
+     },
+     {
+      "caminho": "src/ch2/rent_diagnostics.py",
+      "existe": true,
+      "bytes": 9155
+     },
+     {
+      "caminho": "src/ch2/insights.py",
+      "existe": true,
+      "bytes": 10141
+     },
+     {
+      "caminho": "src/ch2/model_card.py",
+      "existe": true,
+      "bytes": 15884
+     }
+    ]
+   },
+   {
+    "id": "reports",
+    "col": 4,
+    "rotulo": "reports/*.json",
+    "nota": "Toda conclusão da CH-2 vira arquivo. Nenhum entregável recalcula o que a CH-2 publicou — no máximo confere.",
+    "arquivos": [
+     {
+      "caminho": "reports/pca.json",
+      "existe": true,
+      "bytes": 3937
+     },
+     {
+      "caminho": "reports/modelo_sazonal.json",
+      "existe": true,
+      "bytes": 3731
+     },
+     {
+      "caminho": "reports/modelo_elasticidade.json",
+      "existe": true,
+      "bytes": 3750
+     },
+     {
+      "caminho": "reports/validacao.json",
+      "existe": true,
+      "bytes": 7576
+     },
+     {
+      "caminho": "reports/diagnostico_aluguel.json",
+      "existe": true,
+      "bytes": 4946
+     },
+     {
+      "caminho": "reports/insights.json",
+      "existe": true,
+      "bytes": 10150
+     },
+     {
+      "caminho": "reports/model_card.json",
+      "existe": true,
+      "bytes": 10308
+     }
+    ]
+   },
+   {
+    "id": "ch4",
+    "col": 5,
+    "rotulo": "src/ch4/",
+    "nota": "Renderiza os entregáveis a partir dos arquivos. Um número sem fonte não é escrito: o build falha em vez de preencher a lacuna.",
+    "arquivos": [
+     {
+      "caminho": "src/ch4/facts.py",
+      "existe": true,
+      "bytes": 39804
+     },
+     {
+      "caminho": "src/ch4/render.py",
+      "existe": true,
+      "bytes": 5116
+     },
+     {
+      "caminho": "src/ch4/painel.py",
+      "existe": true,
+      "bytes": 40743
+     },
+     {
+      "caminho": "src/ch4/semantica.py",
+      "existe": true,
+      "bytes": 5102
+     },
+     {
+      "caminho": "src/ch4/pbip_report.py",
+      "existe": true,
+      "bytes": 28838
+     }
+    ]
+   },
+   {
+    "id": "agente",
+    "col": 5,
+    "rotulo": "src/agent/",
+    "nota": "Mundo fechado sobre as mesmas tabelas: cinco ferramentas determinísticas, modelo semântico e guardrail.",
+    "arquivos": [
+     {
+      "caminho": "src/agent/tools.py",
+      "existe": true,
+      "bytes": 39742
+     },
+     {
+      "caminho": "src/agent/agent.py",
+      "existe": true,
+      "bytes": 17981
+     },
+     {
+      "caminho": "src/agent/guardrail.py",
+      "existe": true,
+      "bytes": 16413
+     },
+     {
+      "caminho": "src/agent/loader.py",
+      "existe": true,
+      "bytes": 9000
+     }
+    ]
+   },
+   {
+    "id": "entregaveis",
+    "col": 6,
+    "rotulo": "Entregáveis",
+    "nota": "O que o avaliador abre. Tudo renderizado, nada digitado.",
+    "arquivos": [
+     {
+      "caminho": "reports/RELATORIO.md",
+      "existe": true,
+      "bytes": 43861
+     },
+     {
+      "caminho": "slides/slide.html",
+      "existe": true,
+      "bytes": 15069
+     },
+     {
+      "caminho": "dashboard/index.html",
+      "existe": true,
+      "bytes": 36351
+     },
+     {
+      "caminho": "web/painel.html",
+      "existe": true,
+      "bytes": 388
+     },
+     {
+      "caminho": "web/operacao.html",
+      "existe": true,
+      "bytes": 408
+     }
+    ]
+   }
+  ],
+  "arestas": [
+   {
+    "de": "origem",
+    "para": "pipeline",
+    "rotulo": "CSV bruto"
+   },
+   {
+    "de": "pipeline",
+    "para": "processed",
+    "rotulo": "grava"
+   },
+   {
+    "de": "processed",
+    "para": "ch2",
+    "rotulo": "lê"
+   },
+   {
+    "de": "ch2",
+    "para": "reports",
+    "rotulo": "publica"
+   },
+   {
+    "de": "reports",
+    "para": "ch4",
+    "rotulo": "lê"
+   },
+   {
+    "de": "processed",
+    "para": "ch4",
+    "rotulo": "lê"
+   },
+   {
+    "de": "processed",
+    "para": "agente",
+    "rotulo": "lê"
+   },
+   {
+    "de": "reports",
+    "para": "agente",
+    "rotulo": "lê"
+   },
+   {
+    "de": "ch4",
+    "para": "entregaveis",
+    "rotulo": "renderiza"
+   },
+   {
+    "de": "agente",
+    "para": "entregaveis",
+    "rotulo": "serve"
+   }
+  ],
+  "regra": "Todo número exibido sai de um arquivo gerado. Não há literal numérico nos componentes desta tela — a checagem é fácil de fazer: procure um dígito em `web/src/operacao/*.tsx` e ele estará num índice de array."
+ }
+}

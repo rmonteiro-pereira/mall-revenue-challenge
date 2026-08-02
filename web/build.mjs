@@ -38,7 +38,7 @@ if (existsSync(dist)) {
   }
 }
 
-for (const entrada of ['index', 'painel']) {
+for (const entrada of ['index', 'painel', 'operacao']) {
   console.log(`\n--- vite build (ENTRADA=${entrada}) ---`)
   const passe = spawnSync(process.execPath, [vite, 'build'], {
     cwd: aqui,

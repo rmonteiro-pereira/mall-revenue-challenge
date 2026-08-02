@@ -5,17 +5,19 @@ import react from '@vitejs/plugin-react'
 
 const aqui = fileURLToPath(new URL('.', import.meta.url))
 
-// DUAS entradas, duas telas independentes. `index.html` é a demo do agente;
-// `painel.html` é o dashboard da análise. Separá-las é deliberado: são públicos
-// e ritmos diferentes, e um erro numa não pode apagar a outra.
+// TRÊS entradas, três telas independentes. `index.html` é a demo do agente;
+// `painel.html` é o painel narrativo da análise; `operacao.html` é a tela
+// descritiva com filtro cruzado e o pipeline à mostra. Separá-las é deliberado:
+// são públicos e ritmos diferentes, e um erro numa não pode apagar a outra.
 //
-// Mas elas são construídas UMA POR PASSE (`node build.mjs`), não as duas juntas:
-// o Rollup só extrai um chunk compartilhado quando um módulo é alcançável por
+// Mas elas são construídas UMA POR PASSE (`node build.mjs`), não juntas: o
+// Rollup só extrai um chunk compartilhado quando um módulo é alcançável por
 // duas entradas. Com uma entrada por passe, cada página sai como um único chunk
 // — que é a condição para costurar tudo dentro do HTML.
 const ENTRADAS = {
   index: 'index.html',
   painel: 'painel.html',
+  operacao: 'operacao.html',
 } as const
 
 type Entrada = keyof typeof ENTRADAS
@@ -115,7 +117,8 @@ export default defineConfig(({ command }) => {
 
   if (command === 'build' && (!pedida || !(pedida in ENTRADAS))) {
     throw new Error(
-      'ENTRADA precisa ser "index" ou "painel". O build passa uma entrada por ' +
+      `ENTRADA precisa ser uma de: ${Object.keys(ENTRADAS).join(', ')}. ` +
+        'O build passa uma entrada por ' +
         'vez para que cada página vire um único chunk inlinável — use ' +
         '`npm run build` (que chama `node build.mjs`), não `vite build` cru.',
     )

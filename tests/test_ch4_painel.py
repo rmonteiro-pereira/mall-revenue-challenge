@@ -11,11 +11,14 @@ Não constroem nada pesado: `construir()` só lê e reempacota.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import subprocess
 
 import pytest
 
 from src.ch4 import painel
+from src.ch4.semantica import modelo_semantico
 from src.ch4.sources import FonteAusente, read_csv, read_json
 
 
@@ -25,6 +28,14 @@ def dados() -> dict:
         return painel.construir()
     except FonteAusente as e:
         pytest.skip(f"artefato ausente, o painel não recalcula nada: {e}")
+
+
+@pytest.fixture(scope="module")
+def operacao() -> dict:
+    try:
+        return painel.construir_operacao()
+    except FonteAusente as e:
+        pytest.skip(f"artefato ausente, a tela de operação não recalcula nada: {e}")
 
 
 def test_a_fonte_e_anunciada(dados):
@@ -115,3 +126,125 @@ def test_a_fonte_real_nao_cai_no_caminho_versionado():
     assert "web/src/painel/dados.real.json" in ignorados, (
         "o caminho da fonte real precisa estar no .gitignore, senão a separação "
         "só existe no nome do arquivo")
+
+
+# ---------------------------------------------------------------- tela de operação
+#
+# A segunda tela é DESCRITIVA: filtro cruzado sobre as 120 observações, mais o
+# pipeline à mostra. Os testes aqui travam as mesmas duas propriedades da narrativa —
+# nenhum número próprio, fonte real fora do caminho versionado — e mais uma que só
+# ela tem: **o que a tela chama de qualidade é medição de agora, não selo**.
+
+
+def test_a_fonte_real_da_operacao_nao_cai_no_caminho_versionado():
+    """Mesma separação da narrativa, e aqui ela pesa mais.
+
+    Esta tela carrega as 120 linhas OBSERVAÇÃO A OBSERVAÇÃO, não agregados. Sobre a
+    base do empregador, o JSON dela é a base do empregador — publicá-lo por descuido
+    seria vazar o dado inteiro dentro de um arquivo de interface.
+    """
+    sintetico = painel.destino_operacao_para("sintetico")
+    real = painel.destino_operacao_para("real")
+    assert sintetico != real
+    assert sintetico.name == "dados.json"
+    assert real.name == "dados.real.json"
+
+    ignorados = (painel.REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
+    assert "web/src/operacao/dados.real.json" in ignorados
+
+
+def test_o_dicionario_e_o_modelo_semantico_do_agente(operacao):
+    """As métricas não são uma lista da CH-4: são as do mundo fechado do agente.
+
+    Se a CH-3 acrescentar uma métrica e esta tela não mostrar, a tela passa a
+    descrever um sistema que não existe mais — que é o defeito que `semantica.py`
+    inteiro existe para evitar.
+    """
+    modelo = modelo_semantico()
+    chaves_agente = list(modelo["METRICAS"])
+    assert [m["chave"] for m in operacao["dicionario"]["metricas"]] == chaves_agente
+    for m in operacao["dicionario"]["metricas"]:
+        assert m["rotulo"] == modelo["METRICAS"][m["chave"]]
+    assert [a["chave"] for a in operacao["dicionario"]["agregacoes"]] == list(
+        modelo["AGREGACOES"])
+
+
+def test_a_operacao_proibida_viaja_com_a_razao(operacao):
+    """`_SEM_SOMA` é a peça que interessa, e ela não vale nada sem o motivo colado.
+
+    Mostrar "soma: proibida" ensina que o botão não funciona. Mostrar a razão ensina
+    por que somar uma razão entre lojas não é uma quantidade — e é essa frase, e não
+    o bloqueio, que é a governança.
+    """
+    sem_soma = modelo_semantico()["_SEM_SOMA"]
+    for m in operacao["dicionario"]["metricas"]:
+        proibida = m["proibida"]
+        if m["chave"] not in sem_soma:
+            assert proibida is None
+            continue
+        assert proibida["operacao"] == "soma"
+        assert proibida["razao"] == sem_soma[m["chave"]]
+        assert "soma" not in m["permitidas"], (
+            "a agregação proibida não pode continuar na lista das permitidas")
+
+
+def test_a_tabela_da_operacao_carrega_as_cinco_metricas(operacao):
+    """Três colunas do CSV e duas razões derivadas, no grão loja-mês."""
+    fato = read_csv("fato")
+    assert len(operacao["tabela"]) == len(fato)
+    linha = operacao["tabela"][0]
+    for chave in modelo_semantico()["METRICAS"]:
+        assert chave in linha, chave
+        assert isinstance(linha[chave], float)
+    # a razão é a do próprio par (loja, mês), não a de um agregado
+    assert linha["vendas_por_visitante"] == pytest.approx(
+        linha["vendas_m2"] / linha["fluxo_mil"], rel=1e-3)
+    assert linha["aluguel_pct_vendas"] == pytest.approx(
+        100.0 * linha["aluguel_m2"] / linha["vendas_m2"], rel=1e-3)
+
+
+def test_qualidade_e_medicao_e_nao_selo(operacao):
+    """Um selo verde constante dá exatamente a garantia que não tem.
+
+    O placar precisa ser a contagem dos resultados, e cada checagem precisa carregar
+    o valor OBTIDO. Se algum dia `n_ok` deixar de ser derivado das checagens, a tela
+    volta a poder mostrar 14/14 com uma checagem vermelha na lista.
+    """
+    q = operacao["qualidade"]
+    assert q["n"] == len(q["checagens"])
+    assert q["n_ok"] == sum(1 for c in q["checagens"] if c["ok"])
+    assert q["tudo_ok"] is (q["n_ok"] == q["n"])
+    assert all(c["descricao"] for c in q["checagens"])
+    # a checagem de contagem tem que refletir o arquivo, não uma constante
+    contagem = next(c for c in q["checagens"] if c["nome"].startswith("row count"))
+    assert str(len(read_csv("fato"))) in contagem["detalhe"]
+
+
+def test_procedencia_recomputa_o_sha256(operacao):
+    """Publicar o hash que o arquivo diz de si mesmo não prova nada."""
+    p = operacao["procedencia"]
+    if not p["origem"]:
+        pytest.skip("sem manifesto de procedência nesta árvore")
+    bruto = (painel.REPO_ROOT / p["origem"]).read_bytes()
+    assert p["sha256_conferido"] == hashlib.sha256(bruto).hexdigest()
+    assert p["sha256_confere"] is (p["sha256_conferido"] == p["sha256_declarado"])
+
+
+def test_o_placar_do_contrato_degrada_dizendo_que_nao_sabe(monkeypatch):
+    """Sem o virtualenv da CH-1 o verificador não roda — e aí a tela DIZ isso.
+
+    O que não pode acontecer é a tela inventar um placar, ou mostrar 0/36 como se
+    fosse resultado. `disponivel: false` obriga o componente a tratar o caso.
+    """
+    def explode(*_a, **_k):
+        raise OSError("pandas ausente")
+
+    monkeypatch.setattr(subprocess, "run", explode)
+    bloco = painel._contrato()
+    assert bloco["disponivel"] is False
+    assert bloco["motivo"]
+    assert "checagens" not in bloco
+
+
+def test_operacao_serializa_sem_perder_nada(operacao):
+    assert json.loads(json.dumps(operacao, ensure_ascii=False)) == operacao
