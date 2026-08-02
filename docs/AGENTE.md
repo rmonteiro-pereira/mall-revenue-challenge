@@ -18,7 +18,7 @@ python -m src.agent.cli --roteiro           # as 5 perguntas ensaiadas
 python -m src.agent.cli --offline --roteiro # sem LLM nenhum, só as ferramentas
 streamlit run src/agent/app.py              # a demo visual, com painel de traço
 python -m src.agent.cli --violacao          # o guardrail pegando um número inventado
-python -m src.agent.avaliar -r 3            # mede o acerto do modelo local
+mall avaliar -r 3                           # mede o acerto do modelo local
 ```
 
 O roteiro, a medição e o vídeo de backup estão em **`docs/DEMO.md`**.

@@ -44,7 +44,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # --------------------------------------------------------------------------- #
 # Importado de quem escreve o arquivo. Redeclarar aqui recriaria a divergência que a
 # própria CLI existe para eliminar.
-from src.agent.bench import SAIDA_PADRAO as BENCH_SAIDA_PADRAO
+from src.bench.bench import SAIDA_PADRAO as BENCH_SAIDA_PADRAO
 BENCH_TABELA_PADRAO = "docs/BENCHMARK-ROSTER.md"
 MODELOS_ROSTER = (
     "qwen3.5:9b",
@@ -182,7 +182,7 @@ def executar_tudo(etapas: tuple[str, ...] = ETAPAS_DE_ALL,
 
 
 def cmd_bench(a: argparse.Namespace) -> int:
-    from src.agent import bench, bench_tabela
+    from src.bench import bench, tabelas as bench_tabela
 
     if a.listar:
         return bench.listar_catalogo()
@@ -219,28 +219,28 @@ def cmd_bench(a: argparse.Namespace) -> int:
 
 
 def cmd_perguntas(a: argparse.Namespace) -> int:
-    from src.agent import perguntas_doc
+    from src.bench import respostas
 
-    return perguntas_doc.publicar(fonte=a.fonte, destino=a.destino, stdout=a.stdout)
+    return respostas.publicar_perguntas(fonte=a.fonte, destino=a.destino, stdout=a.stdout)
 
 
 def cmd_matriz(a: argparse.Namespace) -> int:
-    from src.agent import matriz_confusao
+    from src.bench import tabelas
 
-    return matriz_confusao.publicar(entrada=a.entrada, saida=a.saida,
+    return tabelas.publicar_matriz(entrada=a.entrada, saida=a.saida,
                                     markdown=a.markdown)
 
 
 def cmd_suite(a: argparse.Namespace) -> int:
-    from src.agent import mostrar_suite
+    from src.bench import respostas
 
-    return mostrar_suite.publicar(entrada=a.entrada, saida=a.saida)
+    return respostas.publicar_suite(entrada=a.entrada, saida=a.saida)
 
 
 def cmd_harness(a: argparse.Namespace) -> int:
-    from src.agent import medir_harness
+    from src.bench import avaliar
 
-    return medir_harness.executar(variantes=a.variantes, repeticoes=a.repeticoes,
+    return avaliar.medir_harness(variantes=a.variantes, repeticoes=a.repeticoes,
                                   saida=a.saida)
 
 
@@ -259,7 +259,7 @@ def cmd_agente(a: argparse.Namespace) -> int:
 
 
 def cmd_avaliar(a: argparse.Namespace) -> int:
-    from src.agent.avaliar import executar
+    from src.bench.avaliar import executar
 
     return executar(repeticoes=a.repeticoes, modelo=a.modelo, saida=a.saida)
 
@@ -532,7 +532,7 @@ def construir_parser() -> argparse.ArgumentParser:
 
 
 def cmd_bench_tabela_direto(a: argparse.Namespace) -> int:
-    from src.agent import bench_tabela
+    from src.bench import tabelas as bench_tabela
 
     return bench_tabela.publicar(fonte=a.fonte, destino=a.destino, bases=a.bases,
                                  stdout=a.stdout)
@@ -551,7 +551,7 @@ def main(argv: list[str] | None = None) -> int:
         a.seed = SEED if a.seed is None else a.seed
         a.out = SYNTHETIC_FILE if a.out is None else a.out
     if a.subcomando == "perguntas":
-        from src.agent.perguntas_doc import DESTINO_PADRAO, FONTE_PADRAO
+        from src.bench.respostas import DESTINO_PADRAO, FONTE_PADRAO
 
         a.fonte = FONTE_PADRAO if a.fonte is None else a.fonte
         a.destino = DESTINO_PADRAO if a.destino is None else a.destino

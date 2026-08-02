@@ -10,7 +10,7 @@ aparência de dado.
 from __future__ import annotations
 
 from src.agent import tools
-from src.agent.medidas import validar_gramatica
+from src.bench.medidas import validar_gramatica
 
 FERRAMENTAS = tools.ESPECIFICACOES
 

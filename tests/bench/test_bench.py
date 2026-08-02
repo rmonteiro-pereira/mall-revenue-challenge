@@ -17,14 +17,16 @@ from __future__ import annotations
 
 import pytest
 
-from src.agent import suite, tools
-from src.agent.bench import _percentil, _taxa, agregar
-from src.agent.bench_tabela import montar
+from src.agent import tools
+from src.bench import suite
+from src.bench import bench
+from src.bench.bench import _percentil, _taxa, agregar
+from src.bench.tabelas import montar
 from src.agent.loader import Repositorio
-from src.agent.medidas import (marca_de_chamada, validar_chamada,
+from src.bench.medidas import (marca_de_chamada, validar_chamada,
                                validar_gramatica)
 from src.agent.policy import detectar_recusa
-from src.agent.suite import comparar_argumentos, em_portugues
+from src.bench.suite import comparar_argumentos, em_portugues
 
 
 @pytest.fixture(scope="module")
@@ -59,7 +61,7 @@ def test_ferramentas_esperadas_existem():
 
 def test_casos_do_roteiro_original_continuam_na_suite():
     """`avaliar.CASOS` é a base de docs/avaliacao-agente.json — estender, não perder."""
-    from src.agent.avaliar import CASOS as LEGADO
+    from src.bench.avaliar import CASOS as LEGADO
 
     legados = {c.rotulo_legado for c in suite.CASOS if c.rotulo_legado}
     assert {rotulo for rotulo, *_ in LEGADO} <= legados
@@ -314,7 +316,7 @@ def test_a_tabela_de_categorias_do_documento_bate_com_a_suite():
     medido = dict(collections.Counter(c.categoria for c in suite.CASOS))
 
     assert publicado == medido, (
-        "a tabela de categorias do documento divergiu de src/agent/suite.py")
+        "a tabela de categorias do documento divergiu de src/bench/suite.py")
     assert f"**{len(suite.CASOS)} perguntas em {len(medido)} categorias**" in secao
 
 
@@ -328,7 +330,7 @@ def test_o_digest_do_modelo_fica_ao_lado_dos_numeros_que_ele_produziu(monkeypatc
     preserva. Mesma classe de defeito que `bases` e `dados_medidos`: um campo
     acumulável sendo sobrescrito.
     """
-    from src.agent import bench
+    from src.bench import bench
 
     monkeypatch.setattr(bench, "catalogo",
                         lambda: {"m": {"size": 1 << 30, "digest": "abc123"}})
@@ -346,7 +348,7 @@ def test_o_digest_do_modelo_fica_ao_lado_dos_numeros_que_ele_produziu(monkeypatc
 
 def test_modelo_ausente_do_ollama_tambem_declara_o_campo_digest():
     """O campo existe sempre — quem lê o JSON não precisa distinguir ausência de None."""
-    from src.agent import bench
+    from src.bench import bench
 
     saida = bench.rodar_modelo("nao-existe-em-lugar-nenhum:0b", modos=("nativo",),
                                repeticoes=1, num_ctx=8192, casos=[], repo=None,
@@ -365,7 +367,7 @@ def test_o_recorte_de_bases_nao_toca_o_registro_da_medicao():
     tabela. Um recorte que mutasse o dicionário de origem transformaria "escolhi não
     publicar" em "destruí para arrumar a tabela", que são coisas diferentes.
     """
-    from src.agent.bench_tabela import apenas_bases
+    from src.bench.tabelas import apenas_bases
 
     rel = _rel_de_duas_bases()
     rel["modelos"] = [{"modelo": "m", "base": "real", "modos": None},
@@ -386,7 +388,7 @@ def test_modelo_sem_base_declarada_conta_como_real():
     Sem este padrão elas sumiriam da publicação — perda silenciosa de uma bateria
     inteira por causa de um campo que ainda não existia quando ela rodou.
     """
-    from src.agent.bench_tabela import apenas_bases
+    from src.bench.tabelas import apenas_bases
 
     rel = _rel_de_duas_bases()
     rel["modelos"] = [{"modelo": "antigo", "modos": None}]
@@ -407,10 +409,10 @@ def test_o_caminho_da_bateria_tem_UM_dono():
     alguém voltar a declarar o caminho num segundo lugar.
     """
     from src import cli
-    from src.agent import bench, bench_tabela, perguntas_doc
+    from src.bench import bench, respostas, tabelas
 
-    assert bench_tabela.FONTE_PADRAO is bench.SAIDA_PADRAO
-    assert perguntas_doc.FONTE_PADRAO is bench.SAIDA_PADRAO
+    assert tabelas.FONTE_PADRAO is bench.SAIDA_PADRAO
+    assert respostas.FONTE_PADRAO is bench.SAIDA_PADRAO
     assert cli.BENCH_SAIDA_PADRAO is bench.SAIDA_PADRAO
 
 
@@ -422,8 +424,103 @@ def test_publicar_sem_argumento_nao_le_a_bateria_anterior():
     """
     import inspect
 
-    from src.agent import bench, bench_tabela
+    from src.bench import bench, tabelas
 
-    padrao = inspect.signature(bench_tabela.publicar).parameters["fonte"].default
+    padrao = inspect.signature(tabelas.publicar).parameters["fonte"].default
     assert padrao == bench.SAIDA_PADRAO
     assert "roster-v2" in padrao, "voltou a apontar para a bateria anterior"
+
+
+# -------------------------------------------------------------------------- #
+# roster de API (ex-test_agent_roster_api.py): o portao do gasto e o catalogo
+# -------------------------------------------------------------------------- #
+# --------------------------------------------------------------------------- #
+# quem é pago
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("identificador", [
+    "deepseek/deepseek-v4-pro",
+    "z-ai/glm-5.2",
+    "minimax/minimax-m2.5",
+    "moonshotai/kimi-k3",
+    "algum/modelo-que-nao-esta-no-roster",   # desconhecido com barra: pessimista
+])
+def test_modelo_de_api_e_detectado(identificador):
+    assert bench.e_modelo_de_api(identificador) is True
+
+
+@pytest.mark.parametrize("identificador", [
+    "qwen3.5:9b",
+    "gpt-oss:20b",
+    "llama3.1:latest",
+])
+def test_modelo_do_ollama_nao_e_pago(identificador):
+    assert bench.e_modelo_de_api(identificador) is False
+
+
+def test_modelo_local_vindo_do_huggingface_nao_e_pago():
+    """Regressão de uma falha real: a bateria morreu no argparse.
+
+    A primeira versão do portão dizia "tem barra, logo é API" e recusou
+    `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` — que está no
+    disco, é gratuito, e já fazia parte do roster local. Uma corrida de nove horas
+    não chegou a começar.
+    """
+    hf = "hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S"
+    assert bench.e_modelo_de_api(hf) is False
+
+
+def test_o_catalogo_local_desfaz_a_suspeita():
+    """A evidência mais forte de que não é pago vem do próprio Ollama."""
+    assert bench.e_modelo_de_api("estranho/nome", {"estranho/nome"}) is False
+    assert bench.e_modelo_de_api("estranho/nome", set()) is True
+
+
+def test_o_roster_de_api_vence_o_catalogo_local():
+    """Um homônimo local não pode liberar um modelo que sabidamente é pago."""
+    assert bench.e_modelo_de_api(
+        "deepseek/deepseek-v4-pro", {"deepseek/deepseek-v4-pro"}) is True
+
+
+# --------------------------------------------------------------------------- #
+# o custo
+# --------------------------------------------------------------------------- #
+def test_todo_modelo_do_roster_tem_preco_e_justificativa():
+    for m in bench.ROSTER + bench.PISO:
+        assert m.usd_entrada_por_mtok > 0 and m.usd_saida_por_mtok > 0, m.id
+        assert m.usd_por_corrida > 0, m.id
+        assert len(m.porque) > 40, f"{m.id}: sem justificativa de estar no roster"
+
+
+def test_o_custo_sai_do_consumo_medido():
+    """O número não pode ser digitado: ele é derivado das constantes medidas."""
+    m = bench.por_id("moonshotai/kimi-k3")
+    entrada = bench.TOKENS_ENTRADA_POR_EXEC * bench.EXECUCOES_POR_MODELO / 1e6
+    saida = bench.TOKENS_SAIDA_POR_EXEC * bench.EXECUCOES_POR_MODELO / 1e6
+    esperado = entrada * m.usd_entrada_por_mtok + saida * m.usd_saida_por_mtok
+    assert m.usd_por_corrida == pytest.approx(esperado)
+
+
+def test_modo_gramatica_exige_response_format():
+    """Sem `response_format` só o tool calling nativo roda, e metade do que o
+    benchmark mede — a comparação entre os dois modos — deixa de existir."""
+    for m in bench.ROSTER + bench.PISO:
+        assert m.modos_possiveis == (("gramatica", "nativo")
+                                     if m.suporta_response_format else ("nativo",))
+
+
+def test_o_relatorio_de_custo_nomeia_o_desconhecido():
+    texto = bench.relatorio_de_custo(
+        ["minimax/minimax-m2.5", "inventado/xyz"], repeticoes=3, n_casos=42, n_modos=2)
+    assert "minimax/minimax-m2.5" in texto
+    assert "fora do roster" in texto
+    assert "TOTAL ESTIMADO" in texto
+
+
+def test_o_roster_nao_paga_por_modelo_que_roda_local():
+    """A correção do Rodrigo, travada: pagar API pelo `qwen3.5:9b`, que já está no
+    disco, não mede nada que o roster local não meça de graça."""
+    ids = {m.id for m in bench.ROSTER + bench.PISO}
+    for local in ("qwen3.5:9b", "gpt-oss:20b", "qwen3-coder:30b", "qwen3.6:27b"):
+        familia = local.split(":")[0]
+        assert not any(i.endswith(f"/{familia}") for i in ids), (
+            f"{familia} roda local; não faz sentido pagar por ele")

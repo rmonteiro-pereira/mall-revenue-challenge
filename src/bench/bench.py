@@ -44,17 +44,335 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
-
 import httpx
-
-from . import progresso_cli, roster_api, suite, tools
-from .agent import Agente
-from .guardrail import RESPOSTA_DEGRADADA
-from .llm import PADROES, Config, detectar_config
-from .loader import Repositorio
+from . import suite
+from src.agent import tools
+from src.agent.agent import Agente
+from src.agent.guardrail import RESPOSTA_DEGRADADA
+from src.agent.llm import PADROES, Config, detectar_config
+from src.agent.loader import Repositorio
 from .medidas import Amostrador, ClienteInstrumentado, commit_agora, vram_agora
 from .suite import Caso
+from dataclasses import dataclass
+from typing import Any, Iterable
 
+
+# -------------------------------------------------------------------------- #
+# progresso: a barra da bateria (cai numa barra própria sem tqdm) (ex-src/agent/progresso_cli.py)
+# -------------------------------------------------------------------------- #
+try:                                             # pragma: no cover - depende do ambiente
+    from tqdm.auto import tqdm as _tqdm
+    TEM_TQDM = True
+except ImportError:                              # pragma: no cover
+    _tqdm = None
+    TEM_TQDM = False
+
+
+class _BarraSimples:
+    """Substituto de uma linha para quando `tqdm` não está instalado.
+
+    Não tenta imitar o tqdm. Faz o mínimo que importa: proporção, contagem, tempo
+    decorrido e estimativa do que falta — e some sozinha no fim.
+    """
+
+    def __init__(self, total: int, descricao: str = "") -> None:
+        self.total = max(int(total), 1)
+        self.descricao = descricao
+        self.n = 0
+        self.posfixo = ""
+        self._t0 = time.perf_counter()
+
+    # --- mesma superfície que o benchmark usa do tqdm ---------------------------
+    def update(self, n: int = 1) -> None:
+        self.n += n
+        self._pintar()
+
+    def set_postfix_str(self, texto: str) -> None:
+        self.posfixo = texto
+        self._pintar()
+
+    def set_description_str(self, texto: str) -> None:
+        self.descricao = texto
+        self._pintar()
+
+    def write(self, texto: str) -> None:
+        # Limpa a linha da barra antes de escrever, senão o resto dela fica grudado
+        # no fim da mensagem.
+        sys.stderr.write("\r" + " " * 100 + "\r")
+        sys.stderr.write(texto + "\n")
+        sys.stderr.flush()
+        self._pintar()
+
+    def close(self) -> None:
+        sys.stderr.write("\r" + " " * 100 + "\r")
+        sys.stderr.flush()
+
+    def __enter__(self) -> "_BarraSimples":
+        return self
+
+    def __exit__(self, *_: Any) -> None:
+        self.close()
+
+    # ---------------------------------------------------------------------------
+    def _pintar(self) -> None:
+        decorrido = time.perf_counter() - self._t0
+        frac = min(self.n / self.total, 1.0)
+        restante = (decorrido / self.n) * (self.total - self.n) if self.n else 0.0
+        largura = 24
+        cheio = int(largura * frac)
+        barra = "#" * cheio + "-" * (largura - cheio)
+        sys.stderr.write(
+            f"\r{self.descricao} [{barra}] {self.n}/{self.total} "
+            f"{_hms(decorrido)}<{_hms(restante)} {self.posfixo}"[:118])
+        sys.stderr.flush()
+
+
+def _hms(segundos: float) -> str:
+    s = int(max(segundos, 0))
+    h, resto = divmod(s, 3600)
+    m, s = divmod(resto, 60)
+    return f"{h:d}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
+
+
+def barra_de_progresso(total: int, descricao: str = "", desativada: bool = False):
+    """A barra do benchmark. `desativada` devolve um objeto mudo com a mesma forma."""
+    if desativada:
+        return _Muda()
+    if TEM_TQDM:
+        return _tqdm(total=total, desc=descricao, unit="exec", file=sys.stderr,
+                     dynamic_ncols=True, leave=False,
+                     bar_format="{desc} {bar} {n_fmt}/{total_fmt} "
+                                "[{elapsed}<{remaining}] {postfix}")
+    return _BarraSimples(total, descricao)
+
+
+class _Muda:
+    """Nem barra nem ruído: o que sobra quando `--sem-barra` é pedido.
+
+    Existe para o laço do benchmark não precisar de `if barra is not None` em cada
+    passo — a ausência de progresso vira um objeto, não um ramo.
+    """
+
+    def update(self, n: int = 1) -> None: ...
+    def set_postfix_str(self, texto: str) -> None: ...
+    def set_description_str(self, texto: str) -> None: ...
+    def close(self) -> None: ...
+
+    def write(self, texto: str) -> None:
+        print(texto, flush=True)
+
+    def __enter__(self) -> "_Muda":
+        return self
+
+    def __exit__(self, *_: Any) -> None: ...
+
+
+def total_de_execucoes(n_modelos: int, n_modos: int, n_casos: int,
+                       repeticoes: int) -> int:
+    """Quantas idas ao modelo a bateria inteira vai fazer, aquecimento incluído.
+
+    O aquecimento entra na conta porque ele CUSTA o mesmo que uma execução medida —
+    tirá-lo daria uma barra que chega a 100% antes de o trabalho acabar, que é a
+    única coisa pior do que não ter barra.
+    """
+    por_modo = n_casos * repeticoes + 1          # +1 = aquecimento descartado
+    return n_modelos * n_modos * por_modo
+
+
+def cada(iteravel: Iterable, barra_) -> Iterable:
+    """Itera avançando a barra — açúcar para o laço não repetir `update` em dois lugares."""
+    for item in iteravel:
+        yield item
+        barra_.update(1)
+
+
+# -------------------------------------------------------------------------- #
+# roster de API: catálogo, custo estimado e o portão do gasto (ex-src/agent/roster_api.py)
+# -------------------------------------------------------------------------- #
+# Consumo medido em `.bench/degradacoes3.json` (qwen3.5:9b, 12 execuções instrumentadas).
+# Entra aqui como constante nomeada para o custo ser recalculável e auditável.
+TOKENS_ENTRADA_POR_EXEC = 8_985
+TOKENS_SAIDA_POR_EXEC = 599
+EXECUCOES_POR_MODELO = 42 * 3 * 2          # casos x repetições x modos
+
+CAPTURADO_EM = "2026-08-01"
+FONTE_PRECOS = "https://openrouter.ai/api/v1/models"
+
+
+@dataclass(frozen=True)
+class ModeloAPI:
+    id: str
+    usd_entrada_por_mtok: float
+    usd_saida_por_mtok: float
+    contexto: int
+    # `response_format` no OpenRouter é o que permite o modo GRAMÁTICA do harness.
+    # Sem ele só o tool calling nativo roda, e a comparação de dois modos — que é
+    # metade do que o benchmark mede — deixa de existir para esse modelo.
+    suporta_response_format: bool
+    porque: str
+
+    @property
+    def usd_por_corrida(self) -> float:
+        entrada = TOKENS_ENTRADA_POR_EXEC * EXECUCOES_POR_MODELO / 1e6
+        saida = TOKENS_SAIDA_POR_EXEC * EXECUCOES_POR_MODELO / 1e6
+        return entrada * self.usd_entrada_por_mtok + saida * self.usd_saida_por_mtok
+
+    @property
+    def modos_possiveis(self) -> tuple[str, ...]:
+        return ("gramatica", "nativo") if self.suporta_response_format else ("nativo",)
+
+
+# ---------------------------------------------------------------------------- #
+# O roster. Ordenado por custo, que é a ordem em que se decide o que rodar.
+# ---------------------------------------------------------------------------- #
+ROSTER: tuple[ModeloAPI, ...] = (
+    ModeloAPI(
+        "minimax/minimax-m2.5", 0.150, 0.900, 204_800, True,
+        "O mais barato dos grandes interessantes. Vale medir justamente porque a "
+        "fama é de alucinar pouco — e este benchmark tem a camada que CONFERE isso "
+        "em vez de acreditar: a taxa de órfãos do verificador de proveniência é a "
+        "medição direta dessa reputação.",
+    ),
+    ModeloAPI(
+        "deepseek/deepseek-v4-pro", 0.435, 0.870, 1_048_576, True,
+        "Frontier de peso a preço de modelo médio, e o teto natural da comparação: "
+        "se ele não fecha um caso, o caso é do harness ou da base, não do modelo. "
+        "1M de contexto é irrelevante aqui (o prompt inteiro cabe em 8k) e isso "
+        "também é resultado — grande contexto não compra nada nesta tarefa.",
+    ),
+    ModeloAPI(
+        "z-ai/glm-5.2", 0.420, 1.320, 1_048_576, True,
+        "A linha GLM é a que mais mexeu em tool calling no último ciclo, e o modo "
+        "gramática existe justamente porque tool calling nativo quebra em silêncio. "
+        "É o candidato mais provável a mostrar diferença ENTRE os dois modos.",
+    ),
+    ModeloAPI(
+        "moonshotai/kimi-k2.6", 0.600, 3.410, 262_144, True,
+        "O K2.6 entra como o degrau abaixo do K3 pelo mesmo motivo pelo qual o "
+        "qwen3.5:9b foi escolhido no roster local: se o barato empata, o caro não "
+        "se justifica. Aqui a diferença de preço para o K3 é de ~5x.",
+    ),
+    ModeloAPI(
+        "moonshotai/kimi-k3", 3.000, 15.000, 1_048_576, True,
+        "O mais caro do roster por uma ordem de grandeza, e está aqui como TETO, "
+        "não como candidato: ele responde 'existe algum modelo que resolve o que "
+        "nenhum outro resolveu?'. Se o K3 também falhar num caso, o caso está mal "
+        "escrito ou a base não sustenta a resposta — que é a conclusão mais útil "
+        "que um benchmark pode entregar.",
+    ),
+)
+
+# Piso de preço — três modelos quase gratuitos, para a pergunta oposta: qual é o
+# MENOR modelo de API que ainda passa? Não são "interessantes", são régua. Ficam
+# fora do roster principal para não inflar o custo de uma bateria padrão.
+PISO: tuple[ModeloAPI, ...] = (
+    ModeloAPI(
+        "inclusionai/ling-2.6-flash", 0.010, 0.030, 262_144, True,
+        "Custo desprezível. Se ele passar na suíte, a conclusão é sobre o HARNESS: "
+        "as ferramentas determinísticas e a gramática estariam carregando o "
+        "resultado quase sozinhas.",
+    ),
+    ModeloAPI(
+        "deepseek/deepseek-v4-flash-0731", 0.090, 0.180, 1_048_576, True,
+        "A variante barata da mesma família do V4 Pro. O par flash/pro é a única "
+        "comparação do roster que isola tamanho com arquitetura e treino "
+        "aproximadamente constantes.",
+    ),
+    ModeloAPI(
+        "z-ai/glm-4.7-flash", 0.060, 0.400, 202_752, True,
+        "Mesmo papel do anterior, para a linha GLM: 4.7-flash contra 5.2.",
+    ),
+)
+
+
+def por_id(identificador: str) -> ModeloAPI | None:
+    for m in ROSTER + PISO:
+        if m.id == identificador:
+            return m
+    return None
+
+
+# Registries de onde o Ollama puxa modelo LOCAL. Existem porque a primeira versão
+# deste portão dizia "tem barra, logo é API" e recusou
+# `hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S` — que está no disco,
+# é gratuito, e já fazia parte do roster local. A bateria de nove horas morreu no
+# argparse por causa disso.
+PREFIXOS_LOCAIS = ("hf.co/", "huggingface.co/", "ollama.com/", "registry.ollama.ai/")
+
+
+def e_modelo_de_api(identificador: str, catalogo_local: "set[str] | tuple" = ()) -> bool:
+    """O modelo custa dinheiro?
+
+    A ordem das perguntas é a que erra para o lado seguro:
+
+    1. Está no roster de API? É pago, e ponto — nem catálogo local desfaz isso.
+    2. O Ollama tem esse modelo baixado? É local. Esta é a evidência mais forte que
+       existe, porque vem do próprio backend e não de um palpite sobre o nome.
+    3. O nome começa com um registry local conhecido (`hf.co/...`)? É local.
+    4. Sobrou `provedor/modelo`? Trata como pago.
+
+    O passo 4 é deliberadamente pessimista: um id desconhecido com barra pode ser um
+    modelo de API fora do roster, e cobrar por engano é pior do que uma recusa que o
+    usuário desfaz acrescentando `--api`. Pelo mesmo motivo, com o Ollama fora do ar
+    o passo 2 não confirma nada e tudo com barra vira "pago" — falha fechando.
+    """
+    if por_id(identificador) is not None:
+        return True
+    if identificador in set(catalogo_local):
+        return False
+    if identificador.startswith(PREFIXOS_LOCAIS):
+        return False
+    return "/" in identificador
+
+
+def estimativa(ids: list[str]) -> tuple[list[tuple[str, float, str]], float]:
+    """(linha por modelo, total). Modelo fora do roster entra com custo desconhecido."""
+    linhas: list[tuple[str, float, str]] = []
+    total = 0.0
+    for i in ids:
+        m = por_id(i)
+        if m is None:
+            linhas.append((i, float("nan"), "fora do roster — preço não conferido"))
+            continue
+        linhas.append((i, m.usd_por_corrida, "+".join(m.modos_possiveis)))
+        total += m.usd_por_corrida
+    return linhas, total
+
+
+def relatorio_de_custo(ids: list[str], repeticoes: int, n_casos: int,
+                       n_modos: int) -> str:
+    """O texto que o `--api` imprime antes de qualquer chamada paga."""
+    execucoes = n_casos * repeticoes * n_modos
+    fator = execucoes / EXECUCOES_POR_MODELO if EXECUCOES_POR_MODELO else 1.0
+    linhas, total = estimativa(ids)
+    saida = [
+        "",
+        f"ESTIMATIVA DE CUSTO — preços de {CAPTURADO_EM}, lidos de {FONTE_PRECOS}",
+        f"  {n_casos} casos x {repeticoes} repetições x {n_modos} modo(s) "
+        f"= {execucoes} execuções por modelo",
+        f"  consumo medido: ~{TOKENS_ENTRADA_POR_EXEC} tokens de entrada e "
+        f"~{TOKENS_SAIDA_POR_EXEC} de saída por execução",
+        "",
+        f"  {'modelo':38s} {'US$':>8}  modos",
+    ]
+    for ident, custo, nota in linhas:
+        valor = "?" if custo != custo else f"{custo * fator:.2f}"     # NaN
+        saida.append(f"  {ident:38s} {valor:>8}  {nota}")
+    saida += [
+        "",
+        f"  {'TOTAL ESTIMADO':38s} {total * fator:8.2f}",
+        "",
+        "  A estimativa é do consumo medido, não do teto: um modelo que refaz mais "
+        "vezes pelo",
+        "  guardrail gasta mais. Trate como piso, não como orçamento fechado.",
+        "",
+    ]
+    return "\n".join(saida)
+
+
+# -------------------------------------------------------------------------- #
+# a bateria em si (ex-src/agent/bench.py)
+# -------------------------------------------------------------------------- #
 #: o que roda por PADRÃO — as duas colunas que a comparação do benchmark é feita de.
 MODOS = ("gramatica", "nativo")
 #: o que `--modos` ACEITA. `instructor` é a terceira estratégia (saída estruturada
@@ -459,7 +777,7 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
                  checkpoint: Callable[[dict], None] | None = None,
                  semente_base: int = 0, barra: Any = None,
                  forcar_carga: bool = False) -> dict[str, Any]:
-    barra = barra if barra is not None else progresso_cli._Muda()
+    barra = barra if barra is not None else _Muda()
     entrada = catalogo().get(modelo) or catalogo().get(f"{modelo}:latest")
     tamanho_gb = _bytes_gb((entrada or {}).get("size"))
     saida: dict[str, Any] = {
@@ -618,7 +936,7 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
         # restrita. Sem descartar, esse custo entra inteiro no primeiro caso da suíte e
         # vira "f01 é lento", que é uma conclusão sobre o relógio, não sobre o modelo.
         #
-        # É o mesmo motivo pelo qual `src/agent/medir_harness.py` descarta a primeira
+        # É o mesmo motivo pelo qual `mall harness` (src/bench/avaliar.py) descarta a primeira
         # rodada: uma medição minha deu 64s no que o benchmark reporta como p50 de
         # 12,4s, e a diferença inteira era modelo frio.
         os.environ["LLM_SEED"] = str(semente_base)
@@ -850,14 +1168,14 @@ def executar_bateria(
         baixados = set(catalogo())
     except Exception:
         baixados = set()
-    pagos = [m for m in modelos if roster_api.e_modelo_de_api(m, baixados)]
+    pagos = [m for m in modelos if e_modelo_de_api(m, baixados)]
     if pagos and not api:
         raise SystemExit(
             f"modelo(s) de API sem --api: {', '.join(pagos)}. Estes custam dinheiro "
             f"real a cada execução. Rode com --api para ver a estimativa de custo, e "
             f"só então acrescente --executar.")
     if pagos:
-        print(roster_api.relatorio_de_custo(
+        print(relatorio_de_custo(
             pagos, repeticoes, len(casos), len(modos)))
         if not executar:
             print("  Nada foi executado. Acrescente --executar para autorizar o gasto.")
@@ -1030,9 +1348,9 @@ def executar_bateria(
         destino.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2) + "\n",
                            encoding="utf-8")
 
-    total = progresso_cli.total_de_execucoes(
+    total = total_de_execucoes(
         len(alvos) * len(bases), len(modos), len(casos), repeticoes)
-    barra = progresso_cli.barra(total, desativada=sem_barra)
+    barra = barra_de_progresso(total, desativada=sem_barra)
 
     # Modelo por fora, base por dentro: o modelo é o que custa carregar (segundos a
     # minutos de VRAM), e a base é troca de ponteiro. Inverter os laços pagaria a
@@ -1095,9 +1413,14 @@ def executar_bateria(
     return 0
 
 
+
+    raise SystemExit(_mall(["bench", *sys.argv[1:]]))
+
+
 if __name__ == "__main__":
-    # A camada de argumentos mora em `src/cli.py`; aqui só se delega, para que
-    # `python -m src.agent.bench` continue aceitando os mesmos flags de sempre.
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    import sys
+
     from src.cli import main as _mall
 
     raise SystemExit(_mall(["bench", *sys.argv[1:]]))

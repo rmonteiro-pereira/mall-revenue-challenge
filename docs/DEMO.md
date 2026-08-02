@@ -67,7 +67,7 @@ O ponto inteiro da entrega está no item 3.
 Números de `docs/avaliacao-agente.json`, reproduzível com:
 
 ```bash
-python -m src.agent.avaliar -r 3
+mall avaliar -r 3
 ```
 
 `qwen3.5:9b` — **o modelo padrão do código** —, 3 repetições das 5 perguntas,
@@ -116,7 +116,7 @@ verificador não. **A tabela acima é anterior ao conserto**, e por isso ainda m
 Três ressalvas honestas sobre a medição: são 15 execuções, não 1500; a temperatura está
 em 0, então a variância real é maior que a observada; e o roteiro é conhecido — perguntas
 fora dele têm taxa de acerto menor. A suíte de 42 casos em 9 categorias
-(`src/agent/suite.py`), rodada por `src/agent/bench.py`, existe justamente para medir
+(`src/bench/suite.py`), rodada por `src/bench/bench.py`, existe justamente para medir
 fora do roteiro ensaiado.
 
 ---

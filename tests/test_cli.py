@@ -69,7 +69,7 @@ def test_bench_runner_e_tabelas_usam_o_mesmo_arquivo(monkeypatch):
         visto["destino"] = kw.get("destino")
         return 0
 
-    from src.agent import bench, bench_tabela
+    from src.bench import bench, tabelas as bench_tabela
 
     monkeypatch.setattr(bench, "executar_bateria", fake_bateria)
     monkeypatch.setattr(bench_tabela, "publicar", fake_publicar)
@@ -87,7 +87,7 @@ def test_bench_com_saida_avulsa_nao_reescreve_o_doc_publicado(monkeypatch):
         capturado.update(kw)
         return 0
 
-    from src.agent import bench, bench_tabela
+    from src.bench import bench, tabelas as bench_tabela
 
     monkeypatch.setattr(bench, "executar_bateria", lambda *a, **k: 0)
     monkeypatch.setattr(bench_tabela, "publicar", fake_publicar)
@@ -98,7 +98,7 @@ def test_bench_com_saida_avulsa_nao_reescreve_o_doc_publicado(monkeypatch):
 
 
 def test_bench_so_tabelas_nao_mede_nada(monkeypatch):
-    from src.agent import bench, bench_tabela
+    from src.bench import bench, tabelas as bench_tabela
 
     def explode(*a, **k):  # pragma: no cover - só dispara se o teste falhar
         raise AssertionError("--so-tabelas não pode medir")

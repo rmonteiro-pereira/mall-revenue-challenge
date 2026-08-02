@@ -610,7 +610,7 @@ errado devolve outros números com a mesma aparência de certos.
 ```bash
 # 1. a bateria sobre a base real — um modelo por vez, ver "Disciplina de memória" abaixo.
 #    ~9 h nesta máquina. `--continuar` retoma sem refazer o par modelo x base já medido.
-uv run --no-sync python -m src.agent.bench \
+uv run --no-sync mall bench \
     --modelos qwen3.5:9b qwen3-coder:30b qwen3.6:27b gpt-oss:20b \
               hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S \
     --modos gramatica nativo \
@@ -620,12 +620,12 @@ uv run --no-sync python -m src.agent.bench \
 
 # 2. as tabelas acima, geradas do JSON — nenhum número é digitado.
 #    `--bases` é o recorte da PUBLICAÇÃO, não do arquivo: o padrão é só a real.
-uv run --no-sync python -m src.agent.bench_tabela -f reports/benchmark-roster-v2.json
+uv run --no-sync mall bench-tabela -f reports/benchmark-roster-v2.json
 
 # opcional: o mesmo protocolo sobre o substituto sintético, que é o que uma
 # reprodução pública alcança. Grava no MESMO arquivo, chaveado por modelo x base,
 # e só aparece na página se você pedir com `--bases real sintetico`.
-uv run --no-sync python -m src.agent.bench \
+uv run --no-sync mall bench \
     --modelos qwen3.5:9b --modos gramatica nativo \
     --repeticoes 3 --seed 0 --num-ctx 8192 --max-tokens 1500 \
     --dados sintetico --executar --continuar \
@@ -637,7 +637,7 @@ O `-f` do passo 3 **não** é opcional: o padrão do gerador é
 não quebra nada — reescreve a página inteira com outros números, que é a pior forma de
 erro que este documento pode cometer.
 
-`src/agent/bench_tabela.py` só reescreve o bloco entre os marcadores
+`src/bench/tabelas.py` só reescreve o bloco entre os marcadores
 `TABELAS:INICIO` / `TABELAS:FIM`. Se um número desta página não sair do JSON citado no
 protocolo, o gerador o apaga na próxima execução — é a mesma regra de proveniência que o
 guardrail impõe ao agente, aplicada ao documento.
@@ -684,7 +684,7 @@ proveniência (`guardrail.py`), que já existia; a recusa é o detector determin
 escopo (`policy.py`), que também já existia. O benchmark não introduziu nenhum juiz
 novo — ele instrumenta os que o agente já usa.
 
-Os cinco casos do roteiro da demo (`src/agent/avaliar.py`, que produz
+Os cinco casos do roteiro da demo (`src/bench/avaliar.py`, que produz
 `docs/avaliacao-agente.json`) continuam na suíte, com os mesmos rótulos. A suíte
 estende aquela base; não a substitui.
 

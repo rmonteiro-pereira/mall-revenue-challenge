@@ -145,7 +145,7 @@ versionado**. Regenerar é barato; publicar dado do cliente não tem desfazer.
 | `data/synthetic/` | **versionado** | `src/pipeline/generate_synthetic.py` | — |
 | `data/processed/*.csv`, `_fonte.json` | gerado | `python -m src.pipeline` | CI exige `rotulo=sintetico` no runner |
 | `reports/*.json` | gerado | `python -m src.analysis.run_all` | CI exige `fonte_dos_dados.rotulo` + `origem` em cada um |
-| `reports/benchmark-roster.json` | **versionado** (exceção) | `python -m src.agent.bench` | rótulo esperado `fixture-agente` |
+| `reports/benchmark-roster.json` | **versionado** (exceção) | `mall bench` (src/bench/) | rótulo esperado `fixture-agente` |
 | `reports/RELATORIO.{md,html,pdf}` | gerado | `src.reporting build` + `src.reporting exportar` | CI exige a palavra "sintétic" no `.md` |
 | `slides/slide.{html,pdf,png}` | gerado | `src.reporting build` + `exportar` | idem |
 | `dashboard/index.html` | gerado | `src.reporting build` | — |
@@ -157,7 +157,7 @@ versionado**. Regenerar é barato; publicar dado do cliente não tem desfazer.
 | `docs/model_card.md`, `docs/CH2-ANALISE.md` | **versionado** | `src.analysis.run_all` | **`git diff --exit-code` na CI** |
 | `entrega/` | **nunca** versionado | `src.analysis.run_all` sobre base não-sintética | — |
 | `notebooks/eda.ipynb` | **versionado, sem saídas** | `notebooks/build_eda.py` | **CI reprova qualquer `outputs` ou `metadata.execution` commitado** |
-| `.bench/` | **nunca** versionado | `src.agent.bench` | — |
+| `.bench/` | **nunca** versionado | `src/bench/bench.py` | — |
 
 ### Os dois gates de diff que mordem quando você regenera e commita sem querer
 
@@ -427,16 +427,16 @@ fábrica, mas quem configurou uma chave quis configurá-la.
 
 `.env` é lido (via `python-dotenv`) e está no `.gitignore`.
 
-## 2.7 O benchmark do agente (`src/agent/bench.py`)
+## 2.7 O benchmark do agente (`src/bench/`)
 
 Transforma "qual modelo usar" numa medição: a mesma suíte de 36 perguntas, N modelos, os mesmos
 `num_ctx` e temperatura, dois (ou três) modos de tool calling. Fora de `mall all` e fora da CI de
 propósito — exige Ollama servindo, GPU, e horas de relógio.
 
 ```bash
-uv run --no-sync python -m src.agent.bench --listar                    # catálogo local, residentes, commit e VRAM
-uv run --no-sync python -m src.agent.bench --modelos qwen3.5:9b
-uv run --no-sync python -m src.agent.bench_tabela                      # escreve as tabelas em docs/BENCHMARK-ROSTER.md
+uv run --no-sync mall bench --listar                                  # catálogo local, residentes, commit e VRAM
+uv run --no-sync mall bench --modelos qwen3.5:9b
+uv run --no-sync mall bench --so-tabelas                              # escreve as tabelas em docs/BENCHMARK-ROSTER.md
 uv run --no-sync mall bench                                           # o roster publicado, em série, e as tabelas do MESMO arquivo
 ```
 

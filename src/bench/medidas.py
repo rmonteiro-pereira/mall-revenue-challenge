@@ -29,8 +29,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from .llm import ClienteLLM, Config, RespostaLLM, esquema_de_decisao
-from .tools import FERRAMENTAS
+from src.agent.llm import ClienteLLM, Config, RespostaLLM, esquema_de_decisao
+from src.agent.tools import FERRAMENTAS
 
 try:                                                     # dev extra; ver pyproject
     import jsonschema

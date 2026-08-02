@@ -19,7 +19,7 @@ import os
 
 import pytest
 
-from src.agent.bench import _processo_vivo, _tomar_a_trava
+from src.bench.bench import _processo_vivo, _tomar_a_trava
 
 
 def test_reconhece_processo_vivo_e_morto():
@@ -95,7 +95,7 @@ def test_refazer_com_subconjunto_de_modos_e_recusado_antes_de_apagar(tmp_path):
     """
     import json
 
-    from src.agent import bench
+    from src.bench import bench
 
     destino = tmp_path / "roster.json"
     original = {

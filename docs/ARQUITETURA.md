@@ -1175,7 +1175,7 @@ o sampler errar; e `$defs` são embutidos, porque `$ref` sobrevive ao Ollama mas
 
 Duas medições diferentes, com propósitos diferentes:
 
-**`src/agent/avaliar.py`** roda o roteiro de 5 perguntas da demo N vezes contra o modelo
+**`src/bench/avaliar.py`** roda o roteiro de 5 perguntas da demo N vezes contra o modelo
 local e grava `docs/avaliacao-agente.json`. Ele guarda **só métricas** — nomes de ferramenta,
 vereditos e tempos — nunca valores dos dados (`avaliar.py:16-18`). O arquivo hoje registra
 **15 execuções** com `ollama:qwen3.5:9b`: **15/15** na escolha da ferramenta, **0** respostas
@@ -1186,7 +1186,7 @@ porcentagem, descrito na §5.3. Ou seja: aquele arquivo é anterior ao conserto,
 na ferramenta (`tools.py:704-728`) e não no verificador, e o que ele registra são dois turnos
 **corretos** mandados refazer, não duas alucinações barradas.
 
-**`src/agent/suite.py`** é a suíte que separa modelos. Ela declara o que se espera **da
+**`src/bench/suite.py`** é a suíte que separa modelos. Ela declara o que se espera **da
 chamada**, não da redação; o julgamento da redação fica em dois lugares que já existiam e não
 são opinião — o verificador de proveniência e o detector de escopo (`suite.py:18-20`). O
 benchmark **não introduziu nenhum juiz novo**, ele instrumenta os que o agente já usa
@@ -1518,7 +1518,7 @@ com os **42** casos da suíte atual, **três** repetições e semente fixa por r
 *(fonte de tudo abaixo: `reports/benchmark-roster-v2.json`, gerado em 2026-08-02T04:14:49Z,
 `fonte_dos_dados.rotulo = "empregador"`, `protocolo`: `num_ctx` 8192, temperatura 0,
 `max_tokens` 1500, `keep_alive` −1, um modelo por vez. As tabelas abaixo foram produzidas por
-`python -m src.agent.bench_tabela -f reports/benchmark-roster-v2.json --stdout`, executado por
+`mall bench-tabela -f reports/benchmark-roster-v2.json --stdout`, executado por
 mim. O arquivo é gitignored e a corrida foi feita com `arvore_suja: true` — está registrado no
 próprio JSON, e é a razão de esta seção não poder ser reproduzida byte a byte a partir de um
 commit.)*

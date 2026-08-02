@@ -8,8 +8,8 @@ afirmar que nada foi cortado por orçamento de tokens sem conferir. Um teste par
 
 from __future__ import annotations
 
-from src.agent import suite
-from src.agent.perguntas_doc import (
+from src.bench import suite
+from src.bench.respostas import (
     _fechar_no_fim_de_frase,
     _nota_sobre_o_teto,
     montar,

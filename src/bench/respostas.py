@@ -1,6 +1,6 @@
 """Gera `docs/AS-42-PERGUNTAS.md`: a suíte inteira com as respostas que o agente deu.
 
-    python -m src.agent.perguntas_doc
+    mall perguntas
 
 Por que gerado e não escrito: uma apresentação com respostas transcritas à mão é uma
 promessa sobre o que o agente faz. Esta sai de `reports/benchmark-roster-v2.json`, então
@@ -30,11 +30,12 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 from pathlib import Path
-
-from src.agent import suite
-from src.agent.bench_tabela import FIM, INICIO, _tabela, aplicar
-
+from . import suite
+from .tabelas import FIM, INICIO, _tabela, aplicar
 from .bench import SAIDA_PADRAO as FONTE_PADRAO
+import sys
+
+
 DESTINO_PADRAO = "docs/AS-42-PERGUNTAS.md"
 
 # O que cada categoria existe para provar. Não é decoração: sem isto a suíte lê como
@@ -223,7 +224,7 @@ def montar(rel: dict) -> str:
     ])
 
 
-def publicar(fonte: str = FONTE_PADRAO, destino: str = DESTINO_PADRAO,
+def publicar_perguntas(fonte: str = FONTE_PADRAO, destino: str = DESTINO_PADRAO,
              stdout: bool = False) -> int:
     """Renderiza as 42 perguntas com as respostas medidas do JSON `fonte`."""
     rel = json.loads(Path(fonte).read_text(encoding="utf-8"))
@@ -236,8 +237,146 @@ def publicar(fonte: str = FONTE_PADRAO, destino: str = DESTINO_PADRAO,
     return 0
 
 
+
+    raise SystemExit(_mall(["perguntas", *sys.argv[1:]]))
+
+
+# -------------------------------------------------------------------------- #
+# a suíte como leitura humana: pergunta e resposta, por categoria (ex-src/agent/mostrar_suite.py)
+# -------------------------------------------------------------------------- #
+# O título de cada categoria diz o que ela mede. Sem isso o leitor vê nove blocos de
+# perguntas e não sabe por que `f01` e `a01` estão separadas — as duas chamam
+# `query_data`, e a diferença é que uma cobra a ferramenta e a outra os argumentos.
+TITULOS = {
+    "ferramenta": "Escolhe a ferramenta certa",
+    "argumentos": "Preenche os argumentos certos",
+    "recusa_param": "Recusa o que o parâmetro não cobre",
+    "fidelidade": "Não vai além do que o payload sustenta",
+    "causalidade": "Não troca associação por causa",
+    "incerteza": "Verbaliza o que não dá para afirmar",
+    "portugues": "Responde em português, sem vazar o idioma do modelo",
+    "recuperacao": "Se recupera de entrada inválida",
+    "operacao": "O que um operador de shopping realmente pergunta",
+}
+
+
+def _casos_por_id() -> dict[str, object]:
+    return {c.id: c for c in suite.CASOS}
+
+
+def _linhas(dados: object) -> list[dict]:
+    """Aceita tanto a saída completa do bench quanto uma lista crua de execuções."""
+    achados: list[dict] = []
+
+    def anda(o: object) -> None:
+        if isinstance(o, dict):
+            # Uma execução é reconhecida por trazer id + resposta; o resto é envelope.
+            if "id" in o and "resposta" in o:
+                achados.append(o)
+                return
+            for v in o.values():
+                anda(v)
+        elif isinstance(o, list):
+            for v in o:
+                anda(v)
+
+    anda(dados)
+    return achados
+
+
+def _veredito(e: dict) -> str:
+    if e.get("sucesso") is True:
+        return "ok"
+    # A distinção importa: reprovar por expectativa do caso e reprovar por órfão do
+    # guardrail são defeitos de lugares diferentes — um é o avaliador, outro é o modelo.
+    if e.get("groundedness_ok") is False or e.get("orfaos"):
+        return "REPROVADO pelo guardrail"
+    if e.get("expectativas_ok") is False:
+        return "REPROVADO pela expectativa do caso"
+    if e.get("erro"):
+        return "ERRO"
+    return "REPROVADO"
+
+
+def render(execucoes: list[dict]) -> str:
+    casos = _casos_por_id()
+    # Uma execução por caso: a primeira repetição. Repetir a mesma pergunta três vezes
+    # numa página de leitura não acrescenta nada — quem quer variância olha o bench.
+    primeira: dict[str, dict] = {}
+    for e in execucoes:
+        primeira.setdefault(e["id"], e)
+
+    out: list[str] = [
+        "# A suíte de avaliação, pergunta por pergunta",
+        "",
+        f"{len(casos)} casos em {len(TITULOS)} categorias. Gerado por "
+        "`src/bench/respostas.py` a partir da saída de `mall bench` — as "
+        "respostas abaixo são de execução real, não redigidas à mão.",
+        "",
+    ]
+
+    for categoria in suite.CATEGORIAS:
+        da_categoria = [c for c in suite.CASOS if c.categoria == categoria]
+        if not da_categoria:
+            continue
+        out += [f"## {TITULOS.get(categoria, categoria)}",
+                f"<sub>categoria `{categoria}` — {len(da_categoria)} casos</sub>", ""]
+        for caso in da_categoria:
+            e = primeira.get(caso.id)
+            out.append(f"### `{caso.id}` — {caso.pergunta}")
+            esperado = []
+            if caso.ferramenta:
+                esperado.append(f"ferramenta `{caso.ferramenta}`")
+            if caso.exige_recusa:
+                esperado.append("**deve recusar**")
+            if caso.exige_erro_ferramenta:
+                esperado.append("a ferramenta deve devolver erro")
+            if esperado:
+                out.append(f"*esperado:* {', '.join(esperado)}")
+            if e is None:
+                out += ["", "_sem execução neste arquivo._", ""]
+                continue
+            usadas = ", ".join(f"`{f}`" for f in e.get("ferramentas_usadas") or []) or "—"
+            out += [
+                f"*chamou:* {usadas} · *{e.get('segundos', 0):.1f}s* · "
+                f"**{_veredito(e)}**",
+                "",
+                "> " + (e.get("resposta") or "").strip().replace("\n", "\n> "),
+                "",
+            ]
+    return "\n".join(out)
+
+
+def publicar_suite(entrada: Path, saida: Path | None = None) -> int:
+    """Renderiza o JSON do bench como pergunta e resposta, por categoria.
+
+    Argumentos de linha de comando moram em `src/cli.py`.
+    """
+    entrada = Path(entrada)
+    sys.stdout.reconfigure(encoding="utf-8")
+    dados = json.loads(entrada.read_text(encoding="utf-8"))
+    execucoes = _linhas(dados)
+    if not execucoes:
+        raise SystemExit(f"{entrada}: nenhuma execução com 'id' e 'resposta'")
+
+    texto = render(execucoes)
+    if saida:
+        saida.parent.mkdir(parents=True, exist_ok=True)
+        saida.write_text(texto, encoding="utf-8")
+        print(f"gravado {saida} ({len(execucoes)} execuções)")
+    else:
+        print(texto)
+    return 0
+
+
+
+    raise SystemExit(_mall(["suite", *sys.argv[1:]]))
+
+
 if __name__ == "__main__":
     # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    import sys
+
     from src.cli import main as _mall
 
     raise SystemExit(_mall(["perguntas", *sys.argv[1:]]))

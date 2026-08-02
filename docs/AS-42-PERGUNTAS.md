@@ -23,7 +23,7 @@ medido, não por preferência: se outro ganhar na próxima bateria, o documento 
 
 > **Como reproduzir:** o comando exato da bateria, com seed, repetições e base, está no
 > bloco `procedencia` do próprio JSON. Para regerar este documento a partir dele:
-> `python -m src.agent.perguntas_doc`
+> `mall perguntas`
 
 <!-- TABELAS:INICIO -->
 
