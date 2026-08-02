@@ -416,6 +416,16 @@ def pagina_2() -> tuple[dict, list[dict]]:
             [("E o que resta é calendário: um degrau contratual único em julho, no semestre mais "
               "forte. Removendo a média por loja E por semestre, a correlação dentro da loja "
               "praticamente desaparece.", 9, False)],
+            # A tabela desta página mostra `segmento`, e a base do desafio NÃO tem essa
+            # coluna — ela vem de config/store_areas.json, que é premissa declarada. O
+            # agente recusa perguntas de mix dizendo "categoria de loja não existe nesta
+            # base" (policy.py, regra `sem_categoria_de_loja`), e sem esta linha a tela
+            # contradizia a recusa em silêncio: o leitor via a coluna e concluía que
+            # existe. Toda premissa deste projeto é anunciada onde ela aparece.
+            [("Segmento e área são PREMISSA, não dado: a base traz 10 lojas por nome e "
+              "nenhuma classificação. Vêm de config/store_areas.json e servem para tornar a "
+              "conta em R$ possível e auditável — por isso o agente recusa perguntas de mix.",
+              9, False)],
         ]),
     ]
     return pagina_de("entreDentro", "2 · O que o agrupado esconde"), faixa_de_filtros("p2") + visuais

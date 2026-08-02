@@ -42,6 +42,11 @@ table dim_loja
 		sourceColumn: area_m2
 		formatString: #,##0
 
+	/// Premissa, não medida — como `area_m2`, e da mesma fonte (config/store_areas.json).
+	/// A base do desafio traz 10 lojas por NOME e nenhuma classificação. O agente recusa
+	/// perguntas de mix por isso (policy.py, `sem_categoria_de_loja`), então esta coluna,
+	/// que aparece na tabela da página 2, precisa dizer o que é — senão a tela contradiz a
+	/// recusa em silêncio.
 	column segmento
 		dataType: string
 		summarizeBy: none
