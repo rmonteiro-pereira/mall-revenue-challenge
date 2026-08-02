@@ -8,7 +8,7 @@ estes testes protegem não é o caminho feliz: é o caminho em que a defesa falh
 
 from __future__ import annotations
 
-from src.agent.bench_tabela import tabela_defesa_proveniencia
+from src.agent.bench_tabela import _em_gpu, tabela_defesa_proveniencia
 
 
 def execucao(orfaos: list[str], degradada: bool, intervencoes: int = 0,
@@ -60,6 +60,28 @@ def test_execucao_sem_orfao_nao_inventa_falha():
 def test_modelo_sem_execucao_nao_vira_linha():
     vazio = {"modelos": [{"modelo": "m", "modos": {"nativo": {"execucoes": []}}}]}
     assert tabela_defesa_proveniencia(vazio) == "_Sem execuções._"
+
+
+def test_em_gpu_admite_quando_ninguem_mediu():
+    """A célula vazia era `—`, e `—` o leitor lê como "não se aplica".
+
+    A diferença importa porque a consulta que preenche esse campo volta vazia
+    justamente quando o modelo NÃO está residente — o silêncio era o sintoma
+    disfarçado de "tudo bem".
+    """
+    assert _em_gpu({}) == "não medido"
+    assert _em_gpu({"residente": [], "carga": {}}) == "não medido"
+
+
+def test_em_gpu_prefere_o_campo_explicito_da_carga():
+    m = {"carga": {"fracao_em_vram": 0.95},
+         "residente": [{"vram_gb": 20.0, "total_gb": 20.0}]}
+    assert _em_gpu(m) == "95%"
+
+
+def test_em_gpu_cai_para_residente_nas_baterias_antigas():
+    """Corridas anteriores ao campo `fracao_em_vram` continuam legíveis."""
+    assert _em_gpu({"residente": [{"vram_gb": 5.48, "total_gb": 5.48}]}) == "100%"
 
 
 def test_modelo_em_andamento_nao_derruba_a_tabela():

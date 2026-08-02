@@ -124,13 +124,35 @@ def _pares(rel: dict) -> list[tuple[dict, str, dict]]:
 
 
 # --------------------------------------------------------------------------- #
+def _em_gpu(m: dict) -> str:
+    """Quanto do modelo coube em VRAM — e "não medido" quando ninguém mediu.
+
+    Havia uma fonte só, `residente[0]`, preenchida por uma consulta a `/api/ps` logo
+    após a carga. Quando essa consulta volta vazia — que é exatamente o sintoma de o
+    modelo NÃO estar residente — a lista fica vazia e a célula saía `—`, que o leitor
+    entende como "não se aplica". Os dois modelos maiores da bateria caíram nesse
+    caso, e são justamente aqueles em que a residência decide se a latência é
+    comparável com a dos outros: um modelo de 23 GB num cartão de 24 GB roda com uma
+    parte em CPU, e isso muda a coluna de p50 inteira.
+
+    Ordem: o campo explícito de `carga` primeiro, `residente[]` como herança das
+    baterias antigas que não o tinham, e um rótulo que ADMITE a ausência por último.
+    """
+    fracao = (m.get("carga") or {}).get("fracao_em_vram")
+    if fracao is not None:
+        return f"{100.0 * fracao:.0f}%"
+    residente = (m.get("residente") or [{}])[0]
+    vram, total = residente.get("vram_gb"), residente.get("total_gb")
+    if vram and total:
+        return f"{100.0 * vram / total:.0f}%"
+    return "não medido"
+
+
 def tabela_principal(rel: dict) -> str:
     linhas = []
     for m, modo, r in _pares(rel):
         ex = m["modos"][modo]["execucoes"]
-        residente = (m.get("residente") or [{}])[0]
-        vram, total = residente.get("vram_gb"), residente.get("total_gb")
-        gpu = f"{100.0 * vram / total:.0f}%" if vram and total else "—"
+        gpu = _em_gpu(m)
         linhas.append([
             f"`{m['modelo']}`", modo,
             _pct(_taxa_comparavel(ex)),
