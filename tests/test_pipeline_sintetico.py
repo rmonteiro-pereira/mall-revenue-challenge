@@ -20,8 +20,8 @@ import pandas as pd
 import pytest
 
 from src.pipeline import generate_synthetic as gs
-from src.pipeline.config import STORES, SYNTHETIC_FILE
-from src.pipeline.ingest import read_raw
+from src.pipeline import STORES, SYNTHETIC_FILE
+from src.pipeline.__main__ import read_raw
 
 
 @pytest.fixture(scope="module")

@@ -1591,7 +1591,7 @@
   "sha256_confere": true,
   "linhas": 120,
   "lojas": 10,
-  "gerado_em": "2026-08-02T00:22:07+00:00",
+  "gerado_em": "2026-08-02T22:45:52+00:00",
   "processados": [
    {
     "caminho": "data/processed/fato_loja_mes.csv",
@@ -1617,7 +1617,7 @@
   ]
  },
  "modelo": {
-  "origem_do_esquema": "`src/pipeline/config.py` (SCHEMA_*, lido por AST)",
+  "origem_do_esquema": "`src/pipeline/__init__.py` (SCHEMA_*, lido por AST)",
   "tabelas": [
    {
     "arquivo": "data/processed/fato_loja_mes.csv",
@@ -1828,7 +1828,7 @@
   }
  },
  "qualidade": {
-  "origem": "src/pipeline/validate.py",
+  "origem": "src/pipeline/__main__.py",
   "recalculado_em": "geração desta tela, sobre data/processed/fato_loja_mes.csv",
   "checagens": [
    {
@@ -1919,7 +1919,7 @@
   "n": 14,
   "n_ok": 14,
   "tudo_ok": true,
-  "porque_refeito": "As checagens de `src/pipeline/validate.py` rodam com pandas, e a comunicação é stdlib pura. Elas são refeitas aqui sobre o mesmo CSV, com os mesmos nomes e as expectativas lidas de `src/pipeline/config.py` por AST — o que a tela mostra é medição de agora, não o eco de um log antigo."
+  "porque_refeito": "As checagens de `validate_fato` (src/pipeline/__main__.py) rodam com pandas, e a comunicação é stdlib pura. Elas são refeitas aqui sobre o mesmo CSV, com os mesmos nomes e as expectativas lidas de `src/pipeline/__init__.py` por AST — o que a tela mostra é medição de agora, não o eco de um log antigo."
  },
  "contrato": {
   "disponivel": true,
@@ -2176,37 +2176,22 @@
     "id": "pipeline",
     "col": 1,
     "rotulo": "src/pipeline/",
-    "nota": "Leitura, limpeza, validação explícita e features. Falha alto: um esquema inválido impede a escrita, não vira aviso.",
+    "nota": "Leitura, limpeza, validação explícita e features, na ordem em que rodam, dentro de __main__.py. Falha alto: um esquema inválido impede a escrita, não vira aviso.",
     "arquivos": [
      {
-      "caminho": "src/pipeline/ingest.py",
+      "caminho": "src/pipeline/__init__.py",
       "existe": true,
-      "bytes": 1874
+      "bytes": 4359
      },
      {
-      "caminho": "src/pipeline/clean.py",
+      "caminho": "src/pipeline/__main__.py",
       "existe": true,
-      "bytes": 1709
-     },
-     {
-      "caminho": "src/pipeline/validate.py",
-      "existe": true,
-      "bytes": 3686
-     },
-     {
-      "caminho": "src/pipeline/features.py",
-      "existe": true,
-      "bytes": 3512
-     },
-     {
-      "caminho": "src/pipeline/io.py",
-      "existe": true,
-      "bytes": 1887
+      "bytes": 16706
      },
      {
       "caminho": "src/pipeline/provenance.py",
       "existe": true,
-      "bytes": 7509
+      "bytes": 7502
      }
     ]
    },
@@ -2341,7 +2326,7 @@
      {
       "caminho": "src/reporting/painel.py",
       "existe": true,
-      "bytes": 42491
+      "bytes": 42777
      },
      {
       "caminho": "src/reporting/semantica.py",
@@ -2392,17 +2377,17 @@
      {
       "caminho": "reports/RELATORIO.md",
       "existe": true,
-      "bytes": 25012
+      "bytes": 43455
      },
      {
       "caminho": "slides/slide.html",
       "existe": true,
-      "bytes": 15074
+      "bytes": 15080
      },
      {
       "caminho": "dashboard/index.html",
       "existe": true,
-      "bytes": 36252
+      "bytes": 36548
      },
      {
       "caminho": "web/painel.html",

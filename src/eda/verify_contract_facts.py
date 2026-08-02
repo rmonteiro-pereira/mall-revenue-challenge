@@ -25,7 +25,7 @@ from src.eda.estimators import (
     demean_by,
     monthly_index,
 )
-from src.pipeline.config import PROCESSED_DIR
+from src.pipeline import PROCESSED_DIR
 from src.pipeline.provenance import read_provenance
 
 # tolerance = half a unit of the last decimal the contract prints

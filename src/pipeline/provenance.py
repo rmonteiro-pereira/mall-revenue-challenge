@@ -50,7 +50,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from src.pipeline.config import PROCESSED_DIR, RAW_FILE, ROOT
+from src.pipeline import PROCESSED_DIR, RAW_FILE, ROOT
 
 FONTE_FILE_NAME = "_fonte.json"
 

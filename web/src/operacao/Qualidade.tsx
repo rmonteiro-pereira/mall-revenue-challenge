@@ -2,7 +2,7 @@
  *
  * Um selo verde constante é o pior artefato de qualidade possível: ele dá exatamente a
  * garantia que não tem. Cada linha aqui foi recalculada sobre `fato_loja_mes.csv` no
- * momento de gerar o JSON, com os mesmos nomes de `src/pipeline/validate.py` para o
+ * momento de gerar o JSON, com os mesmos nomes de `validate_fato` (src/pipeline/__main__.py) para o
  * revisor conseguir procurá-los no código, e o detalhe ao lado é o valor obtido — não
  * o esperado. */
 

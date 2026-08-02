@@ -1450,7 +1450,7 @@ analítica deixa de ser invisível. Cinco blocos, todos **conferidos na geraçã
 afirmados: linhagem em **7 camadas** com existência e contagem de linhas medidas
 (`painel.py:741-813`); modelo dimensional com grão declarado, chaves, cardinalidade medida,
 relações 1:N com direção e a dimensão degenerada `evento` com o motivo de `dim_evento` não
-existir; qualidade com as **14** checagens de `src/pipeline/validate.py` **refeitas** sobre o
+existir; qualidade com as **14** checagens de `validate_fato` (`src/pipeline/__main__.py`) **refeitas** sobre o
 CSV no momento de gerar a tela, cada uma com o nome grepável e o valor obtido
 (`painel.py:554-566` — uma tela de qualidade que mostra selo verde constante dá exatamente a
 garantia que não tem); procedência com sha256 declarado **contra** recomputado; e um

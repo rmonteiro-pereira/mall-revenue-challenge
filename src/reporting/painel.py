@@ -263,8 +263,10 @@ def destino_operacao_para(rotulo: str) -> Path:
     return DESTINO_OP
 
 
-CONFIG_PIPELINE = REPO_ROOT / "src" / "pipeline" / "config.py"
-VALIDATE_PIPELINE = "src/pipeline/validate.py"
+# A configuração do pipeline mora no __init__ do pacote desde a fusão do
+# refactor: continua lida por AST, nunca importada.
+CONFIG_PIPELINE = REPO_ROOT / "src" / "pipeline" / "__init__.py"
+VALIDATE_PIPELINE = "src/pipeline/__main__.py"
 VERIFY_CONTRATO = REPO_ROOT / "src" / "eda" / "verify_contract_facts.py"
 MANIFESTO = "data/processed/_fonte.json"
 
@@ -347,7 +349,7 @@ def _arquivo(rel: str) -> dict:
 
 
 def _constantes_pipeline() -> dict[str, Any]:
-    """`src/pipeline/config.py` é a forma executável do contrato — lida, nunca importada.
+    """`src/pipeline/__init__.py` é a forma executável do contrato — lida, nunca importada.
 
     Importar traria pandas junto e a CH-4 é stdlib pura por regra. E copiar os nomes
     das colunas para cá seria a segunda cópia do esquema: no dia em que a CH-1 mudar
@@ -522,7 +524,7 @@ def _modelo_dimensional(cfg: dict) -> dict:
         # arquivo do painel a aparecer como texto corrido enquanto os vizinhos viravam
         # chip. O `*` de `SCHEMA_*` é glob e fica solto de propósito — o itálico do
         # renderizador exige um par, então um asterisco sozinho não vira marcação.
-        "origem_do_esquema": "`src/pipeline/config.py` (SCHEMA_*, lido por AST)",
+        "origem_do_esquema": "`src/pipeline/__init__.py` (SCHEMA_*, lido por AST)",
         "tabelas": [
             descrever("fato", "data/processed/fato_loja_mes.csv", "Fato",
                       "uma linha por loja-mês", ["loja", "mes_num"], "SCHEMA_FATO"),
@@ -557,16 +559,16 @@ def _modelo_dimensional(cfg: dict) -> dict:
 
 
 def _qualidade(cfg: dict) -> dict:
-    """As checagens de `src/pipeline/validate.py`, refeitas aqui, com o RESULTADO real.
+    """As checagens de `validate_fato` (src/pipeline/__main__.py), refeitas aqui, com o RESULTADO real.
 
     Não é um "OK" fixo e não é um resumo do que o pipeline imprimiu: cada checagem é
     recalculada sobre `fato_loja_mes.csv` no momento de gerar esta tela. Uma tela de
     qualidade de dado que mostra um selo verde constante é o pior artefato possível —
     ela dá exatamente a garantia que não tem.
 
-    Os nomes são os mesmos de `validate.py` de propósito, para o revisor conseguir
+    Os nomes são os mesmos de `validate_fato` de propósito, para o revisor conseguir
     procurá-los no código. As expectativas (esquema, medidas, meses) são lidas de
-    `config.py` por AST; nada aqui é digitado.
+    `src/pipeline/__init__.py` por AST; nada aqui é digitado.
     """
     rows = read_csv("fato")
     esquema = list(cfg.get("SCHEMA_FATO") or [])
@@ -657,9 +659,9 @@ def _qualidade(cfg: dict) -> dict:
         "n_ok": n_ok,
         "tudo_ok": n_ok == len(checagens),
         "porque_refeito": (
-            "As checagens de `src/pipeline/validate.py` rodam com pandas, e a comunicação é "
+            "As checagens de `validate_fato` (src/pipeline/__main__.py) rodam com pandas, e a comunicação é "
             "stdlib pura. Elas são refeitas aqui sobre o mesmo CSV, com os mesmos nomes "
-            "e as expectativas lidas de `src/pipeline/config.py` por AST — o que a tela "
+            "e as expectativas lidas de `src/pipeline/__init__.py` por AST — o que a tela "
             "mostra é medição de agora, não o eco de um log antigo."
         ),
     }
@@ -756,10 +758,12 @@ def _linhagem() -> dict:
          "arquivos": [_arquivo("data/raw/base_shopping.csv"),
                       _arquivo("data/synthetic/base_shopping_synthetic.csv")]},
         {"id": "pipeline", "col": 1, "rotulo": "src/pipeline/",
-         "nota": "Leitura, limpeza, validação explícita e features. Falha alto: um "
-                 "esquema inválido impede a escrita, não vira aviso.",
-         "arquivos": [_arquivo(f"src/pipeline/{n}.py")
-                      for n in ("ingest", "clean", "validate", "features", "io", "provenance")]},
+         "nota": "Leitura, limpeza, validação explícita e features, na ordem em que "
+                 "rodam, dentro de __main__.py. Falha alto: um esquema inválido "
+                 "impede a escrita, não vira aviso.",
+         "arquivos": [_arquivo("src/pipeline/__init__.py"),
+                      _arquivo("src/pipeline/__main__.py"),
+                      _arquivo("src/pipeline/provenance.py")]},
         {"id": "processed", "col": 2, "rotulo": "data/processed/",
          "nota": "As três tabelas que todas as outras lanes leem, mais o manifesto de "
                  "procedência. Dialeto único: UTF-8, vírgula, ponto decimal.",

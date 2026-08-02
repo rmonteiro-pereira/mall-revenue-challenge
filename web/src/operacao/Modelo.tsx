@@ -3,7 +3,7 @@
  * O grão é a primeira linha de cada bloco de propósito — "uma linha por loja-mês" é a
  * frase que decide se uma medida pode ser somada, e um modelo sem ela é um desenho de
  * caixas. Os números (linhas, valores distintos por coluna) foram medidos nos CSVs, e
- * o esquema esperado foi lido de `src/pipeline/config.py`: a linha "esquema confere"
+ * o esquema esperado foi lido de `src/pipeline/__init__.py`: a linha "esquema confere"
  * compara o arquivo com o contrato, ela não repete o contrato. */
 
 import { modelo } from './dados'

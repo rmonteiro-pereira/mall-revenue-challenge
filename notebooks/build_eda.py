@@ -69,7 +69,7 @@ from src.eda.estimators import (
     demean_by,
     monthly_index,
 )
-from src.pipeline.config import MONTHS, PROCESSED_DIR
+from src.pipeline import MONTHS, PROCESSED_DIR
 from src.pipeline.provenance import read_provenance
 
 pd.set_option("display.width", 120)

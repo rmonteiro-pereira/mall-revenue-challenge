@@ -65,7 +65,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.pipeline.config import (
+from src.pipeline import (
     MONTH_TO_EVENT,
     MONTHS,
     RAW_COLUMNS,
@@ -382,7 +382,7 @@ def check_structure(df: pd.DataFrame, *, m: dict | None = None) -> dict:
         if not ok:
             failures.append(message)
 
-    # --- shape: the same contract src/pipeline/validate.py enforces ---------
+    # --- shape: the same contract validate_fato (src/pipeline/__main__.py) enforces ---
     want(len(df) == 120, f"120 linhas: got {len(df)}")
     want(df["loja"].nunique() == 10, f"10 lojas: got {df['loja'].nunique()}")
     want(df["mes_nome"].nunique() == 12, f"12 meses: got {df['mes_nome'].nunique()}")

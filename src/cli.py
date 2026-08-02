@@ -72,7 +72,7 @@ ETAPAS_DE_ALL = ("pipeline", "verify", "analysis", "eda", "report")
 # --------------------------------------------------------------------------- #
 def cmd_pipeline(a: argparse.Namespace) -> int:
     from src.pipeline.__main__ import executar
-    from src.pipeline.config import PROCESSED_DIR
+    from src.pipeline import PROCESSED_DIR
 
     return executar(source=a.source,
                     out_dir=a.out_dir if a.out_dir is not None else PROCESSED_DIR)

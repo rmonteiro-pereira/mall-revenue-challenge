@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from src.pipeline.config import ROOT
+from src.pipeline import ROOT
 from src.pipeline.provenance import (
     LABEL_EMPLOYER,
     LABEL_SYNTHETIC,
@@ -135,7 +135,7 @@ def test_label_actually_changes_when_the_source_changes(tmp_path, monkeypatch) -
 
 def test_write_failure_is_loud(tmp_path: Path) -> None:
     """Requirement 3: silence here reintroduces the exact problem."""
-    from src.pipeline.config import SYNTHETIC_FILE
+    from src.pipeline import SYNTHETIC_FILE
 
     bloqueado = tmp_path / "bloqueado"
     bloqueado.write_text("sou um arquivo, nao um diretorio", encoding="utf-8")
