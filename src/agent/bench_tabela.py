@@ -16,7 +16,9 @@ from typing import Any
 
 INICIO = "<!-- TABELAS:INICIO -->"
 FIM = "<!-- TABELAS:FIM -->"
-FONTE_PADRAO = "reports/benchmark-roster.json"
+# Importado, não redeclarado: ver a nota em `bench.SAIDA_PADRAO`. Este arquivo já
+# apontou sozinho para a bateria ANTERIOR e reescreveu o documento publicado com ela.
+from .bench import SAIDA_PADRAO as FONTE_PADRAO
 DESTINO_PADRAO = "docs/BENCHMARK-ROSTER.md"
 
 

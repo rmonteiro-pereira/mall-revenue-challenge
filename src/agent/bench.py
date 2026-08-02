@@ -63,6 +63,18 @@ MODOS = ("gramatica", "nativo")
 #: modelo quando erra, e uma bateria completa já passa de quatro horas em dois modos.
 #: Quem quer a terceira coluna pede `--modos gramatica nativo instructor`.
 MODOS_DISPONIVEIS = ("gramatica", "nativo", "instructor")
+
+#: Onde a bateria publicada vive. **Uma declaração só, e ela mora aqui porque quem
+#: escreve o arquivo é quem tem o direito de nomeá-lo.**
+#:
+#: Já morou em três lugares que discordavam entre si: `bench.py` gravava em
+#: `benchmark-roster-v2.json` por linha de comando enquanto `bench_tabela` LIA
+#: `benchmark-roster.json` por padrão — a bateria anterior, que existe no disco. O
+#: gerador de tabelas chamado sem `-f` reescrevia `docs/BENCHMARK-ROSTER.md` inteiro
+#: com os números da corrida velha, sem erro e sem aviso, porque o destino existe.
+#: Aconteceu. A CLI passou a injetar o caminho certo, o que conserta o sintoma; a
+#: causa era o nome ter dono nenhum.
+SAIDA_PADRAO = "reports/benchmark-roster-v2.json"
 NUM_CTX_PADRAO = 8192
 # Folga exigida sobre o tamanho do modelo antes de autorizar a carga. O 1,3 cobre
 # o KV cache e o overhead do runner; os 6 GB cobrem o resto do host.
@@ -790,7 +802,7 @@ def executar_bateria(
     # falhar no outro por diferença de dado, não de modelo. É exatamente essa
     # diferença que precisa aparecer na apresentação, lado a lado.
     dados: list[str] | tuple[str, ...] = ("real",),
-    saida: str | Path = "reports/benchmark-roster.json",
+    saida: str | Path = SAIDA_PADRAO,
     continuar: bool = False,
     refazer: bool = False,
     # Portão dos modelos pagos: duas travas em série, e as duas são deliberadas.

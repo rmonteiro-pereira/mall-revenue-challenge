@@ -34,7 +34,7 @@ from pathlib import Path
 from src.agent import suite
 from src.agent.bench_tabela import FIM, INICIO, _tabela, aplicar
 
-FONTE_PADRAO = "reports/benchmark-roster-v2.json"
+from .bench import SAIDA_PADRAO as FONTE_PADRAO
 DESTINO_PADRAO = "docs/AS-42-PERGUNTAS.md"
 
 # O que cada categoria existe para provar. Não é decoração: sem isto a suíte lê como

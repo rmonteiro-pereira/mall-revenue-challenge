@@ -42,7 +42,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # corridas de protocolos diferentes no mesmo arquivo, então o erro aparece em
 # vez de contaminar.
 # --------------------------------------------------------------------------- #
-BENCH_SAIDA_PADRAO = "reports/benchmark-roster-v2.json"
+# Importado de quem escreve o arquivo. Redeclarar aqui recriaria a divergência que a
+# própria CLI existe para eliminar.
+from src.agent.bench import SAIDA_PADRAO as BENCH_SAIDA_PADRAO
 BENCH_TABELA_PADRAO = "docs/BENCHMARK-ROSTER.md"
 MODELOS_ROSTER = (
     "qwen3.5:9b",

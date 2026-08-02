@@ -391,3 +391,39 @@ def test_modelo_sem_base_declarada_conta_como_real():
     rel = _rel_de_duas_bases()
     rel["modelos"] = [{"modelo": "antigo", "modos": None}]
     assert len(apenas_bases(rel, ["real"])["modelos"]) == 1
+
+
+def test_o_caminho_da_bateria_tem_UM_dono():
+    """O nome do arquivo publicado já morou em três lugares que discordavam.
+
+    `bench` gravava em `benchmark-roster-v2.json` por linha de comando enquanto
+    `bench_tabela` LIA `benchmark-roster.json` por padrão — a bateria anterior, que
+    existe no disco. Chamado sem `-f`, o gerador reescrevia `docs/BENCHMARK-ROSTER.md`
+    inteiro com os números da corrida velha: sem erro, sem aviso, porque o destino
+    existe. Aconteceu de verdade.
+
+    A CLI passou a injetar o caminho certo nos dois, o que conserta o SINTOMA. A causa
+    era o nome não ter dono — e o dono é quem escreve o arquivo. Este teste falha se
+    alguém voltar a declarar o caminho num segundo lugar.
+    """
+    from src import cli
+    from src.agent import bench, bench_tabela, perguntas_doc
+
+    assert bench_tabela.FONTE_PADRAO is bench.SAIDA_PADRAO
+    assert perguntas_doc.FONTE_PADRAO is bench.SAIDA_PADRAO
+    assert cli.BENCH_SAIDA_PADRAO is bench.SAIDA_PADRAO
+
+
+def test_publicar_sem_argumento_nao_le_a_bateria_anterior():
+    """O caminho feliz do defeito: `publicar()` cru, sem nenhum argumento.
+
+    É a chamada que um script de conveniência faria, e era a que reescrevia a página
+    com a bateria errada.
+    """
+    import inspect
+
+    from src.agent import bench, bench_tabela
+
+    padrao = inspect.signature(bench_tabela.publicar).parameters["fonte"].default
+    assert padrao == bench.SAIDA_PADRAO
+    assert "roster-v2" in padrao, "voltou a apontar para a bateria anterior"

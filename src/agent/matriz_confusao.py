@@ -32,6 +32,7 @@ import json
 from pathlib import Path
 
 from src.agent import tools
+from src.agent.bench import SAIDA_PADRAO
 
 FERRAMENTAS: tuple[str, ...] = tuple(f["name"] for f in tools.ESPECIFICACOES)
 NENHUMA = "(nenhuma)"
@@ -142,7 +143,7 @@ def em_markdown(m: dict, titulo: str) -> str:
     return "\n".join(linhas)
 
 
-def publicar(entrada: str = "reports/benchmark-roster-v2.json",
+def publicar(entrada: str = SAIDA_PADRAO,
              saida: str = "reports/matriz_confusao.json",
              markdown: str = "") -> int:
     """Deriva a matriz de confusão do JSON do bench e grava `saida` (+ opcional md)."""
