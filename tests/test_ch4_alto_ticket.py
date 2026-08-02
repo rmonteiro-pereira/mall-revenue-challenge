@@ -35,7 +35,13 @@ from src.ch4.facts import (
 from src.ch4.render import RenderIncompleto, render_text
 from src.ch4.sources import REPO_ROOT
 
-MODULOS = ["facts.py", "charts_dash.py", "conferir_contrato.py", "dashboard.py"]
+# `pbip_report.py` entrou nesta lista porque tinha o mesmo defeito com outra roupa: o título do
+# gráfico de dispersão da página 2 nomeava a loja de alto ticket em literal Python, e esse literal
+# vira texto dentro do JSON do Power BI. O gerador é determinístico por contrato
+# (`test_gerador_reemite_exatamente_o_que_esta_commitado`), então nem cabia trocar o nome cravado
+# por uma consulta ao dado: o título passou a descrever a forma do gráfico, e quem é a loja o
+# próprio visual escreve, lendo do modelo.
+MODULOS = ["facts.py", "charts_dash.py", "conferir_contrato.py", "dashboard.py", "pbip_report.py"]
 
 
 def _linha(loja: str, aluguel: float, vendas: float, fluxo: float, pct: float = 8.5) -> dict:

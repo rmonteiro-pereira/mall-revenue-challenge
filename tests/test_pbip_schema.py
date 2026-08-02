@@ -43,7 +43,7 @@ def test_todo_arquivo_de_metadata_foi_coberto():
     achados = {p.name for p in pbip_schema.arquivos()}
     assert {"MallRevenue.pbip", "definition.pbir", "definition.pbism",
             "report.json", "version.json", "pages.json"} <= achados
-    assert len(pbip_schema.arquivos()) == 27, "27 = 3 ponteiros + report + version + pages + 3 páginas + 18 visuais"
+    assert len(pbip_schema.arquivos()) == 48, "48 = 3 ponteiros + report + version + pages + 3 páginas + 39 visuais"
 
 
 # ------------------------------------------------------- o gate sabe reprovar
