@@ -63,7 +63,21 @@ table fato_loja_mes
 	measure 'Aluguel por m2 medio' = AVERAGE ( fato_loja_mes[aluguel_m2] )
 		formatString: \R\$ #,##0.00
 
+	/// A âncora do teste de importação para o fluxo, e NADA ALÉM DISSO. Esta soma não pode
+	/// ir para visual nenhum: 'Fluxo de Visitantes (mil)' é medido por loja, e somar as 10
+	/// conta a mesma pessoa várias vezes — quem entra no shopping visita mais de uma loja.
+	/// O agente RECUSA essa pergunta (src/agent/policy.py, regra `fluxo_total_shopping`) e
+	/// a ontologia a declara proibida (src/agent/tools.py, `_SEM_SOMA["fluxo_mil"]`). Este
+	/// cartão publicava exatamente esse número, com o título "Visitantes do ano (mil)" — o
+	/// projeto afirmava numa tela o que recusava na outra. `tests/test_pbip_semantica.py`
+	/// existe para isso não voltar.
 	measure 'Fluxo mil' = SUM ( fato_loja_mes[fluxo_mil] )
+		formatString: #,##0.00
+
+	/// O que o cartão da visão executiva mostra no lugar da soma. Média entre lojas e meses,
+	/// sem ponderar por área — é a mesma leitura de 'Vendas por m2 media', e o título carrega
+	/// a palavra "média" porque o número sozinho não se defende.
+	measure 'Fluxo por loja medio' = AVERAGE ( fato_loja_mes[fluxo_mil] )
 		formatString: #,##0.00
 
 	/// Premissa de área. Estas são as ÚNICAS medidas em R$ absoluto do modelo; todas as outras

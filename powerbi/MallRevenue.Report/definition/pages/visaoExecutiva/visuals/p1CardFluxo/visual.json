@@ -22,11 +22,11 @@
                       "Entity": "fato_loja_mes"
                     }
                   },
-                  "Property": "Fluxo mil"
+                  "Property": "Fluxo por loja medio"
                 }
               },
-              "queryRef": "fato_loja_mes.Fluxo mil",
-              "nativeQueryRef": "Fluxo mil"
+              "queryRef": "fato_loja_mes.Fluxo por loja medio",
+              "nativeQueryRef": "Fluxo por loja medio"
             }
           ]
         }
@@ -81,7 +81,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Visitantes do ano (mil)'"
+                  "Value": "'Fluxo por loja (mil, média)'"
                 }
               }
             },

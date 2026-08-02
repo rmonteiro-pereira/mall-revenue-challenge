@@ -299,8 +299,13 @@ def pagina_1() -> tuple[dict, list[dict]]:
 
         cartao("p1CardVendas", COL_X, 52, 205, 88,
                "fato_loja_mes", "Vendas por m2 media", "Vendas R$/m² (média)"),
+        # NÃO voltar para `Fluxo mil`, que é `SUM(fato_loja_mes[fluxo_mil])`. Somar as 10
+        # lojas conta a mesma pessoa várias vezes, `_SEM_SOMA["fluxo_mil"]` declara isso
+        # proibido, e `policy.py` RECUSA a pergunta — este cartão publicava o número
+        # recusado, com o título "Visitantes do ano (mil)". `tests/test_pbip_semantica.py`
+        # reprova se ele voltar.
         cartao("p1CardFluxo", COL_X + 215, 52, 205, 88,
-               "fato_loja_mes", "Fluxo mil", "Visitantes do ano (mil)"),
+               "fato_loja_mes", "Fluxo por loja medio", "Fluxo por loja (mil, média)"),
         cartao("p1CardAluguel", COL_X + 430, 52, 205, 88,
                "dim_loja", "Aluguel pct das vendas", "Aluguel % das vendas"),
         cartao("p1CardPior", COL_X + 645, 52, 205, 88,
