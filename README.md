@@ -40,7 +40,7 @@ da anterior:
 uv sync --all-extras                                       # 1. ambiente
 uv run --no-sync python -m src.pipeline --source auto      # 2. os 3 CSVs + data/processed/_fonte.json
 uv run --no-sync python -m src.eda.verify_contract_facts   # 3. re-deriva os fatos de docs/CONTRATO.md
-uv run --no-sync python -m src.ch2.run_all                 # 4. PCA, modelos, validação, SHAP -> reports/*.json
+uv run --no-sync python -m src.analysis.run_all                 # 4. PCA, modelos, validação, SHAP -> reports/*.json
 uv run --no-sync python -m src.ch4 dashboard               # 5. powerbi/dados_apoio/*.csv + VALORES-ESPERADOS.md
 uv run --no-sync python -m src.ch4 build                   # 6. RELATORIO.md, slide.html, dashboard/index.html, BUILD.md
 uv run --no-sync python -m src.ch4 painel                  # 7. web/src/{painel,operacao}/dados.json
@@ -144,7 +144,7 @@ versionado**. Regenerar é barato; publicar dado do cliente não tem desfazer.
 | `data/raw/` | **nunca** versionado | o empregador | CI reprova se aparecer no índice |
 | `data/synthetic/` | **versionado** | `src/pipeline/generate_synthetic.py` | — |
 | `data/processed/*.csv`, `_fonte.json` | gerado | `python -m src.pipeline` | CI exige `rotulo=sintetico` no runner |
-| `reports/*.json` | gerado | `python -m src.ch2.run_all` | CI exige `fonte_dos_dados.rotulo` + `origem` em cada um |
+| `reports/*.json` | gerado | `python -m src.analysis.run_all` | CI exige `fonte_dos_dados.rotulo` + `origem` em cada um |
 | `reports/benchmark-roster.json` | **versionado** (exceção) | `python -m src.agent.bench` | rótulo esperado `fixture-agente` |
 | `reports/RELATORIO.{md,html,pdf}` | gerado | `src.ch4 build` + `src.ch4 exportar` | CI exige a palavra "sintétic" no `.md` |
 | `slides/slide.{html,pdf,png}` | gerado | `src.ch4 build` + `exportar` | idem |
@@ -154,8 +154,8 @@ versionado**. Regenerar é barato; publicar dado do cliente não tem desfazer.
 | `powerbi/MallRevenue.*/**` (PBIP/TMDL/PBIR) | **versionado** | `src/ch4/pbip_report.py` | `make pbip` valida contra os schemas da Microsoft, **antes** do `make all` |
 | `web/src/{painel,operacao}/dados.json` | **versionado** | `src.ch4 painel` | — |
 | `web/dist/` | gerado | `npm run build` | CI reprova se o build não produzir `dist/index.html` |
-| `docs/model_card.md`, `docs/CH2-ANALISE.md` | **versionado** | `src.ch2.run_all` | **`git diff --exit-code` na CI** |
-| `entrega/` | **nunca** versionado | `src.ch2.run_all` sobre base não-sintética | — |
+| `docs/model_card.md`, `docs/CH2-ANALISE.md` | **versionado** | `src.analysis.run_all` | **`git diff --exit-code` na CI** |
+| `entrega/` | **nunca** versionado | `src.analysis.run_all` sobre base não-sintética | — |
 | `notebooks/eda.ipynb` | **versionado, sem saídas** | `notebooks/build_eda.py` | **CI reprova qualquer `outputs` ou `metadata.execution` commitado** |
 | `.bench/` | **nunca** versionado | `src.agent.bench` | — |
 
@@ -163,7 +163,7 @@ versionado**. Regenerar é barato; publicar dado do cliente não tem desfazer.
 
 **`docs/model_card.md` e `docs/CH2-ANALISE.md`.** A versão versionada é **sempre** a renderizada
 sobre o sintético — a única que qualquer clone reproduz. A CI roda `make all` num runner sem
-`data/raw/` e depois `git diff --exit-code` nos dois arquivos. Se você rodar `src.ch2.run_all` com
+`data/raw/` e depois `git diff --exit-code` nos dois arquivos. Se você rodar `src.analysis.run_all` com
 `data/raw/` presente, o roteamento manda os renders para `entrega/` (gitignored) e **não** toca em
 `docs/` — a condição é "só o que é comprovadamente sintético toca `docs/`", e a dúvida vai para a
 entrega (CONTRATO-ISSUES #23). Mas se você regenerar sobre o sintético e commitar junto de outra
@@ -224,7 +224,7 @@ uv run --no-sync python -m src.pipeline --source raw          # ou --source synt
 uv run --no-sync python -m src.eda.verify_contract_facts      # 36/36 sobre a real; divergir sobre o sintético é o certo
 
 # 2. refaz TODOS os artefatos de modelo — o agente e a comunicação leem daqui
-uv run --no-sync python -m src.ch2.run_all
+uv run --no-sync python -m src.analysis.run_all
 
 # 3. refaz TODOS os entregáveis. make all NÃO faz os passos 3b, 3c e 3d.
 uv run --no-sync python -m src.ch4 dashboard    # 3a: powerbi/dados_apoio/*.csv + VALORES-ESPERADOS.md
@@ -523,7 +523,7 @@ Cada linha aconteceu nesta árvore. Sintoma → conserto.
 |---|---|---|
 | `ModuleNotFoundError: httpx` e a demo nem inicia | `uv sync --extra analysis` — **não é aditivo**, remove o extra `agent` | `uv sync --all-extras` |
 | `sklearn`/`numpy` com metadados faltando, `ImportError` no que estava instalado | `uv sync` interrompido no meio deixa o venv corrompido | `rm -rf .venv && uv sync --all-extras` |
-| perguntas do agente respondem com **fixture** | `reports/*.json` é gerado e não existe no clone | rode `src.ch2.run_all` (é o passo `analysis` do `make all`) |
+| perguntas do agente respondem com **fixture** | `reports/*.json` é gerado e não existe no clone | rode `src.analysis.run_all` (é o passo `analysis` do `make all`) |
 | `ImportError: _lazywhere` — toda a regressão da análise morta | `statsmodels 0.14.4` importa um privado que o `scipy 1.18` removeu, e declara `scipy>=1.8` sem teto | `statsmodels==0.14.6`, pinado no `pyproject.toml` |
 | `UnicodeEncodeError: '▸'` — a demo morria na 1ª pergunta | console do Windows abre em cp1252 e o traço usa `▸`, `✓` e acentos | `reconfigure(encoding="utf-8", errors="replace")` na CLI |
 | relatório do Power BI **abre vazio**, sem erro e com as 6 tabelas no painel | `definition/version.json` com `"1.0.0"`; o Desktop testa **igualdade exata** contra `"2.0.0"` para decidir se `definition/` é PBIR — com `1.0.0` classifica como PBIR-Legacy e não acha nada. E a regex do schema da Microsoft aceita **os dois**, então o gate jamais pegaria | `"version": "2.0.0"` no gerador |
@@ -569,7 +569,7 @@ idêntica byte a byte.
 
 **Suíte de testes** — `uv run --no-sync python -m pytest tests -q`. Medido nesta árvore:
 **556 passed em 179 s**. Leva ~3 minutos porque a grade de ablação do SHAP é varrida duas vezes
-(medição e calibração de potência); os controles são `ORCAMENTOS` e `N_BOOTSTRAP` em `src/ch2/`.
+(medição e calibração de potência); os controles são `ORCAMENTOS` e `N_BOOTSTRAP` em `src/analysis/`.
 
 ## O agente de IA roda sem chave de API
 
@@ -694,7 +694,7 @@ por mês.
 ```
 src/pipeline/     config, ingest, clean, validate, features, io, provenance, __main__, generate_synthetic
 src/eda/          estimators, verify_contract_facts
-src/ch2/          PCA, modelos, validação, SHAP exato, diagnósticos -> reports/*.json e docs/
+src/analysis/          PCA, modelos, validação, SHAP exato, diagnósticos -> reports/*.json e docs/
 src/ch3 (agent/)  agente, grafo (LangGraph), guardrail, tools, provedores/, bench, api, cli, app
 src/ch4/          livro de fatos, render dos templates, dashboard, painel, PBIP/PBIR, exportar
 notebooks/        build_eda.py (fonte)  ->  eda.ipynb (gerado; commitado SEM saídas)

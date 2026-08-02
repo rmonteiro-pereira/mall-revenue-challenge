@@ -2,9 +2,9 @@
 
 **Proveniência:** sintetico — Apurado sobre o SUBSTITUTO SINTÉTICO, não sobre a base do empregador. O gerador reproduz a estrutura do problema, nunca os valores: os números aqui ficam próximos dos da base real, não idênticos.  
 **Arquivo lido:** `data/processed/fato_loja_mes.csv` · **hash:** `sha256:c2f99debf3cd…`  
-**Gerado por:** `src/ch2/analise_md.py` a partir de `reports/`.
+**Gerado por:** `src/analysis/analise_md.py` a partir de `reports/`.
 
-Nenhum número deste documento foi digitado à mão. Todos vêm dos JSONs em `reports/`, regeneráveis com `python -m src.ch2.run_all` e conferíveis com `python -m src.ch2.verify`.
+Nenhum número deste documento foi digitado à mão. Todos vêm dos JSONs em `reports/`, regeneráveis com `python -m src.analysis.run_all` e conferíveis com `python -m src.analysis.verify`.
 
 ## Resumo em cinco linhas
 
@@ -163,6 +163,6 @@ O que é defensável são os erros fora da loja retida (4.25% e 3.38%), com o n�
 | `reports/model_card.json` · `docs/model_card.md` | o que pode e o que não pode ser afirmado |
 
 ```
-python -m src.ch2.run_all    # regenera tudo
-python -m src.ch2.verify     # confere contra docs/CONTRATO.md
+python -m src.analysis.run_all    # regenera tudo
+python -m src.analysis.verify     # confere contra docs/CONTRATO.md
 ```

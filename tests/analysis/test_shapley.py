@@ -41,9 +41,9 @@ import statsmodels.formula.api as smf
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.linear_model import LinearRegression
 
-from src.ch2 import shapley as sh
-from src.ch2.io import MESES, com_logs
-from src.ch2.models import FORMULA_ELASTICIDADE, FORMULA_SATURADA
+from src.analysis import shapley as sh
+from src.analysis.io import MESES, com_logs
+from src.analysis.models import FORMULA_ELASTICIDADE, FORMULA_SATURADA
 
 LOJAS = [f"Loja {i:02d}" for i in range(1, 11)]
 SAZONAL = np.array([0.85, 0.9, 0.8, 0.95, 1.0, 0.98, 1.02, 1.0, 1.05, 1.1, 1.25, 1.45])

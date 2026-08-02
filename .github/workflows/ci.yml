@@ -89,7 +89,7 @@ jobs:
           # do que este runner renderiza, o arquivo ficou obsoleto (ou alguém
           # commitou um render sobre o dado do empregador) e este gate morde.
           if ! git diff --exit-code -- docs/model_card.md docs/CH2-ANALISE.md; then
-            echo "::error::docs/model_card.md ou docs/CH2-ANALISE.md commitado diverge do render sintético do clone limpo. Rode 'python -m src.pipeline --source synthetic && python -m src.ch2.run_all' e commite o resultado."
+            echo "::error::docs/model_card.md ou docs/CH2-ANALISE.md commitado diverge do render sintético do clone limpo. Rode 'python -m src.pipeline --source synthetic && python -m src.analysis.run_all' e commite o resultado."
             exit 1
           fi
           echo "ok  docs/ == render sintético do clone limpo"

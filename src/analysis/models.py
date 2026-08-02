@@ -35,8 +35,8 @@ def vif_do_fluxo(fit) -> float:
 
     Lives here, next to the specifications, because `por_que_nao_empilhar` is a
     claim about collinearity and a claim about collinearity that publishes no VIF
-    is prose. `src/ch2/diagnostics.py` computes the whole VIF table
-    independently; `tests/ch2/test_diagnosticos.py` pins the two to agree, so the
+    is prose. `src/analysis/diagnostics.py` computes the whole VIF table
+    independently; `tests/analysis/test_diagnosticos.py` pins the two to agree, so the
     duplication cannot drift into two different numbers for one quantity.
     """
     i = list(fit.model.exog_names).index("log_fluxo")
@@ -163,7 +163,7 @@ def modelo_elasticidade(df: pd.DataFrame) -> tuple[dict, object]:
         # A versão anterior desta frase dizia que a dependência dominante era
         # transversal dentro do mês, "não serial dentro da loja". A segunda metade era
         # falsa, e o próprio repositório a media: o teste de Wooldridge em
-        # `src/ch2/diagnostics.py` rejeita ausência de correlação serial. O bloco
+        # `src/analysis/diagnostics.py` rejeita ausência de correlação serial. O bloco
         # `autocorrelacao` de reports/diagnosticos.json chegou a publicar a
         # contradição num campo à parte — ou seja, o projeto sabia, e o arquivo que o
         # leitor abre primeiro continuava afirmando o contrário.

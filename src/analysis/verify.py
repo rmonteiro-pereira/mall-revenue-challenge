@@ -1,6 +1,6 @@
 """Check the CH-2 outputs against docs/CONTRATO.md — facts and schema.
 
-    python -m src.ch2.verify
+    python -m src.analysis.verify
 
 Two things are checked, and a failure in either exits non-zero:
 
@@ -11,7 +11,7 @@ Two things are checked, and a failure in either exits non-zero:
    `modelo_sazonal.json`, `modelo_elasticidade.json` and `model_card.json` is
    present in the file actually on disk.
 
-Run it after `python -m src.ch2.run_all`. A divergence is a finding, not a typo:
+Run it after `python -m src.analysis.run_all`. A divergence is a finding, not a typo:
 it means the data moved under the analysis, and it should be reported rather
 than silently absorbed.
 """

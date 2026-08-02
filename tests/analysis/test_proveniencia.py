@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from src.ch2 import proveniencia as prov
+from src.analysis import proveniencia as prov
 
 FONTE_PROCESSED = "data/processed/fato_loja_mes.csv"
 FONTE_RAW = "data/raw/base_shopping.csv (fallback, CH-1 ainda não entregou)"

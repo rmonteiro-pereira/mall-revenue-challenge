@@ -271,7 +271,7 @@ def renderizar_md(card: dict[str, Any]) -> str:
         a("")
     a(f"**Escopo:** {card['escopo']}")
     a("")
-    a("Este documento é gerado por `src/ch2/model_card.py`. Cada número vem de um "
+    a("Este documento é gerado por `src/analysis/model_card.py`. Cada número vem de um "
       "resultado ajustado, nenhum é digitado à mão. A versão de máquina é "
       "`reports/model_card.json`.")
     a("")

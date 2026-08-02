@@ -45,13 +45,13 @@ def renderizar(
     a(f"**Proveniência:** {fonte['rotulo']} — {fonte['descricao']}  ")
     a(f"**Arquivo lido:** `{fonte['arquivo_lido']}` · **hash:** "
       f"`{(fonte.get('hash_tabela_analitica') or 'indisponível')[:19]}…`  ")
-    a("**Gerado por:** `src/ch2/analise_md.py` a partir de `reports/`.")
+    a("**Gerado por:** `src/analysis/analise_md.py` a partir de `reports/`.")
     a("")
     if "problema" in fonte:
         a(f"> **Atenção.** {fonte['problema']}")
         a("")
     a("Nenhum número deste documento foi digitado à mão. Todos vêm dos JSONs em `reports/`, "
-      "regeneráveis com `python -m src.ch2.run_all` e conferíveis com `python -m src.ch2.verify`.")
+      "regeneráveis com `python -m src.analysis.run_all` e conferíveis com `python -m src.analysis.verify`.")
     a("")
 
     a("## Resumo em cinco linhas")
@@ -298,8 +298,8 @@ def renderizar(
     a("| `reports/model_card.json` · `docs/model_card.md` | o que pode e o que não pode ser afirmado |")
     a("")
     a("```")
-    a("python -m src.ch2.run_all    # regenera tudo")
-    a("python -m src.ch2.verify     # confere contra docs/CONTRATO.md")
+    a("python -m src.analysis.run_all    # regenera tudo")
+    a("python -m src.analysis.verify     # confere contra docs/CONTRATO.md")
     a("```")
     a("")
     return "\n".join(L)

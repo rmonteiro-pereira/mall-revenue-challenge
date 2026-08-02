@@ -30,7 +30,7 @@ analysis = [
     # `shap_interaction_values` recusa o modo intervencional e só entrega
     # `tree_path_dependent`, que é outro estimando. Conferido: os φ desta implementação
     # batem com os da biblioteca em 2.3e-09, e a forma fechada do linear bate com
-    # `shap.LinearExplainer` em 0.0 exato. Ver src/ch2/shapley.py e reports/shap.json.
+    # `shap.LinearExplainer` em 0.0 exato. Ver src/analysis/shapley.py e reports/shap.json.
     "matplotlib==3.9.2",
     "jupyter==1.1.1",
     "nbformat==5.10.4",

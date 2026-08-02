@@ -24,7 +24,7 @@ make every rendered artefact differ on each run for no reason.
 
 KEY NAMES ARE LOAD-BEARING
 --------------------------
-`src/ch2/proveniencia.py` reads this file and accepts a fixed set of spellings
+`src/analysis/proveniencia.py` reads this file and accepts a fixed set of spellings
 per field, falling through silently when none match. The path field is read from
 ("caminho", "caminho_origem", "origem", "arquivo", "path", "source") - and the
 name this module used first, `arquivo_origem`, was on none of them. Nothing

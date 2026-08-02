@@ -1,9 +1,9 @@
 """Run the whole CH-2 lane and write every artifact the contract promises.
 
-    python -m ch2.run_all
+    python -m src.analysis.run_all
 
 Reads `data/processed/fato_loja_mes.csv` when CH-1 has delivered it, otherwise
-falls back to the raw CSV (see ch2.io). Writes to `reports/` and `docs/`.
+falls back to the raw CSV (see analysis.io). Writes to `reports/` and `docs/`.
 """
 
 from __future__ import annotations

@@ -1275,7 +1275,7 @@ def analisar(df: pd.DataFrame, n_bootstrap: int = N_BOOTSTRAP) -> dict:
                 "número. Calcular pela definição é mais barato, é exato, e deixa "
                 "auditável o que a ferramenta faria. A enumeração de coalizões usada no "
                 "GBM é model-agnostic e reproduz esta forma fechada até precisão de "
-                "máquina; `tests/ch2/test_shapley.py` prende as duas uma na outra."
+                "máquina; `tests/analysis/test_shapley.py` prende as duas uma na outra."
             ),
             "incondicional_sazonal": dec_sazonal,
             "condicional_elasticidade": dec_condicional,
@@ -1458,7 +1458,7 @@ def analisar(df: pd.DataFrame, n_bootstrap: int = N_BOOTSTRAP) -> dict:
                 "forma_fechada_vs_enumeracao_exata_max_dif": "2.3e-15",
                 "nota": (
                     "a única das três que roda no CI é a última, e ela roda: "
-                    "`tests/ch2/test_shapley.py` prende a forma fechada à enumeração "
+                    "`tests/analysis/test_shapley.py` prende a forma fechada à enumeração "
                     "model-agnostic sobre uma fixture sintética, em qualquer clone. As "
                     "duas primeiras são conferências pontuais e estão citadas como tal — "
                     "número que o CI não reproduz não vira campo numérico deste JSON."

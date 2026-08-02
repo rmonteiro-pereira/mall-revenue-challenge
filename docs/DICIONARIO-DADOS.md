@@ -90,7 +90,7 @@ falha que este arquivo existe para impedir.
 
 ### Os nomes das chaves são carregantes
 
-`src/ch2/proveniencia.py` lê este arquivo aceitando um conjunto fixo de grafias por campo. O campo
+`src/analysis/proveniencia.py` lê este arquivo aceitando um conjunto fixo de grafias por campo. O campo
 de caminho é lido de `("caminho", "caminho_origem", "origem", "arquivo", "path", "source")`.
 
 A primeira versão deste arquivo chamava esse campo de `arquivo_origem`, que **não está nessa lista**.

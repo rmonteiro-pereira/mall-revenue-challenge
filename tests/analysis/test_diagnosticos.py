@@ -29,9 +29,9 @@ import pandas as pd
 import pytest
 import statsmodels.formula.api as smf
 
-from src.ch2 import diagnostics as diag
-from src.ch2.io import MESES, com_logs
-from src.ch2.models import FORMULA_ELASTICIDADE, FORMULA_SATURADA, modelo_elasticidade, vif_do_fluxo
+from src.analysis import diagnostics as diag
+from src.analysis.io import MESES, com_logs
+from src.analysis.models import FORMULA_ELASTICIDADE, FORMULA_SATURADA, modelo_elasticidade, vif_do_fluxo
 
 LOJAS = [f"Loja {i:02d}" for i in range(1, 11)]
 
@@ -413,7 +413,7 @@ def test_kmo_fica_entre_zero_e_um_e_traz_o_rotulo(painel):
 
 def test_scree_reproduz_a_variancia_explicada_que_o_pca_publica(painel):
     """The diagnostics must describe the same decomposition pca.json publishes."""
-    from src.ch2.pca import rodar_pcas
+    from src.analysis.pca import rodar_pcas
 
     publicado = rodar_pcas(painel)
     bloco = diag.diagnosticos_pca(painel)

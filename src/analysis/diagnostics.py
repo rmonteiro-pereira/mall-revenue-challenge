@@ -474,7 +474,7 @@ def autocorrelacao(df: pd.DataFrame) -> dict:
             f"F(1,{n_grupos - 1}): com {n_grupos - 1} graus de liberdade no denominador "
             "o p-valor é aproximado e a estatística é sensível a uma única loja. Pior "
             "que isso, e medido: a simulação em "
-            "tests/ch2/test_diagnosticos.py::test_o_wooldridge_e_super_dimensionado_neste_painel "
+            "tests/analysis/test_diagnosticos.py::test_o_wooldridge_e_super_dimensionado_neste_painel "
             "gera painéis 10×12 SEM correlação serial e mostra que, mesmo sob H0, o "
             "p-valor deste teste é inclinado para baixo — o procedimento de Drukker é "
             "assintótico no NÚMERO de painéis, e 10 lojas é pouco. Leia o p-valor com "
@@ -1180,7 +1180,7 @@ def diagnosticar(df: pd.DataFrame) -> dict:
         )
         # O que a medição enfraquece é o INTERVALO CLÁSSICO, não a ressalva publicada.
         # Enquanto `ic95_ressalva` negava a dependência serial, era ela que aparecia
-        # aqui; a frase foi corrigida na origem (`src/ch2/models.py`) e passou a
+        # aqui; a frase foi corrigida na origem (`src/analysis/models.py`) e passou a
         # distinguir o que está medido do que está argumentado. Apontar para o
         # `ic95_classico` é mais útil e não envelhece com a redação do vizinho.
         enfraquecidas.append(

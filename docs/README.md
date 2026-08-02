@@ -32,5 +32,5 @@ pipeline, contrato entre as fases, as três camadas de defesa do agente e o que 
 | [`_processo/`](_processo/README.md) | diário de obra: mandatos, issues de contrato, achados de clone limpo — histórico, não entrega |
 
 Dois arquivos desta pasta são **gerados e protegidos por CI** — `model_card.md` e
-`CH2-ANALISE.md`. Para alterá-los, edite os templates em `src/ch2/`; editar a saída à mão
+`CH2-ANALISE.md`. Para alterá-los, edite os templates em `src/analysis/`; editar a saída à mão
 faz o CI falhar, por construção.

@@ -31,7 +31,7 @@ flowchart TD
         csvs["data/processed/<br/>fato_loja_mes · dim_loja · serie_mensal"]
     end
 
-    subgraph CH2["Análise — src/ch2"]
+    subgraph CH2["Análise — src/analysis"]
         modelos["PCA ×3 escalas · modelo sazonal · elasticidade<br/>LOSO + janela expansiva · diagnóstico do aluguel<br/>diagnósticos de premissa · SHAP por enumeração"]
         reports["reports/*.json<br/>cada um com fonte_dos_dados propagada"]
         card["docs/model_card.md + reports/model_card.json<br/>o que PODE e o que NÃO PODE ser afirmado"]
@@ -79,7 +79,7 @@ descoberto clonando o repositório do zero.
 |---|---|---|---|
 | 1 | `python -m src.pipeline --source auto` | `data/raw/` **ou** `data/synthetic/` | `data/processed/*.csv` + `_fonte.json` |
 | 2 | `python -m src.eda.verify_contract_facts` | `data/processed/fato_loja_mes.csv` | placar dos 36 fatos do contrato |
-| 3 | `python -m src.ch2.run_all` | os 3 CSVs | `reports/*.json`, `docs/model_card.md`, `docs/CH2-ANALISE.md` |
+| 3 | `python -m src.analysis.run_all` | os 3 CSVs | `reports/*.json`, `docs/model_card.md`, `docs/CH2-ANALISE.md` |
 | 4 | `python notebooks/build_eda.py` + `nbconvert --execute` | `data/processed/` | `notebooks/eda.ipynb` executado |
 | 5 | `python -m src.ch4 build` | CSVs + JSONs | `reports/RELATORIO.md`, `slides/slide.html`, `dashboard/index.html`, `powerbi/BUILD.md` |
 | 6 | `python -m src.ch4 painel` | CSVs + JSONs | `web/src/painel/dados.json` **e** `web/src/operacao/dados.json` |
@@ -205,7 +205,7 @@ aceitável; cair de volta **caladinho** não é*.
    CSVs já tiverem sido gravados (`__main__.py:58-62`): um `_fonte.json` ao lado de um build
    pela metade atestaria números que não existem.
 2. a análise propaga o rótulo para `fonte_dos_dados` em cada `reports/*.json`
-   (`src/ch2/run_all.py:83,92,106,118,124,129`), resolvendo-o em `src/ch2/proveniencia.py:95-199`.
+   (`src/analysis/run_all.py:83,92,106,118,124,129`), resolvendo-o em `src/analysis/proveniencia.py:95-199`.
 3. a comunicação e o model card imprimem a linha de proveniência no cabeçalho — gerada, nunca
    digitada (`src/ch4/sources.py:149-231`, e `docs/CH2-ANALISE.md:3-5` é o resultado disso).
 4. o agente carrega a procedência em **toda** saída de ferramenta
@@ -258,7 +258,7 @@ estatuto dos **agregados derivados**, que passam a poder ser publicados.
 
 ---
 
-## 4. Camada de análise (`src/ch2/`)
+## 4. Camada de análise (`src/analysis/`)
 
 Os números desta seção são o render sintético versionado, `docs/CH2-ANALISE.md`, que a CI
 compara byte a byte contra o que um clone limpo produz (`.github/workflows/ci.yml:117-129`).
@@ -269,7 +269,7 @@ Sobre a base do empregador os dígitos são outros; as conclusões, as mesmas.
 O enunciado pede PCA "para determinar quais colunas mais aumentam as vendas". O problema é
 de altitude, não de execução: **PCA é decomposição de variância não supervisionada** — ordena
 eixos por variância, não por efeito sobre as vendas, e a pergunta é supervisionada e quase
-causal (`src/ch2/pca.py:1-8`).
+causal (`src/analysis/pca.py:1-8`).
 
 A resposta honesta foi rodar os dois e deixar o segundo expor a armadilha do primeiro
 (`pca.py:59-132`):
@@ -311,7 +311,7 @@ coluna, e a diferença entre as duas é o eixo do projeto inteiro:
 | vendas ~ fluxo | 0,554 | 0,968 | 0,935 |
 
 *(fonte: `reports/diagnostico_aluguel.json`, campo `correlacoes`, gerado por
-`src/ch2/rent_diagnostics.py:43-61`; os valores do contrato sobre a base do empregador estão
+`src/analysis/rent_diagnostics.py:43-61`; os valores do contrato sobre a base do empregador estão
 em `CONTRATO.md:103-104`)*
 
 > **O ponteiro desta tabela mudou de base, e a nota tem que dizer isso.** `reports/` é
@@ -335,7 +335,7 @@ cada loja com ela mesma, a correlação salta para ~0,93–0,97. O sinal não mu
 **aparece**.
 
 A consequência de desenho: **o estimador padrão desta camada é o within**, e o efeito fixo de
-loja é como isso é implementado. `src/ch2/models.py:27-29` fixa as fórmulas
+loja é como isso é implementado. `src/analysis/models.py:27-29` fixa as fórmulas
 (`log_vendas ~ C(loja) + C(mes_num)` e `log_vendas ~ C(loja) + log_fluxo`) e
 `docs/CH2-ANALISE.md:58` registra a alternativa descartada: **modelo misto / efeitos
 aleatórios**. Com 10 grupos, dummies de FE não perdem nada para EA, e a retração dos EA
@@ -382,7 +382,7 @@ metodológico, não indecisão (`models.py:91-105`, `models.py:147-156`):
 
 ### 4.4 Validação: o que dá para testar com um ano de dados
 
-`src/ch2/validation.py:1-24` fixa o que é testável e o que não é.
+`src/analysis/validation.py:1-24` fixa o que é testável e o que não é.
 
 **Leave-one-store-out** testa a afirmação estrutural que importa — *a forma é transferível
 entre lojas?* Ajusta em 9, prevê a 10ª. Os dois modelos e o gradient boosting passam pelo
@@ -435,7 +435,7 @@ com número.
 ### 4.5 O diagnóstico do aluguel: três motivos independentes
 
 A leitura ingênua do PCA agrupado é "o aluguel carrega no PC1 junto com vendas, então suba o
-aluguel". `src/ch2/rent_diagnostics.py:1-18` mata isso três vezes, e cada motivo mata sozinho:
+aluguel". `src/analysis/rent_diagnostics.py:1-18` mata isso três vezes, e cada motivo mata sozinho:
 
 1. **Proxy de qualidade de loja** (`rent_diagnostics.py:64-92`). σ entre lojas 30,53 contra
    σ dentro da loja 2,51 — **12,2× mais variação entre lojas**, e **99,3%** da variância
@@ -472,7 +472,7 @@ sustenta.
 
 ### 4.6 Os diagnósticos de premissa: o que eles confirmaram e o que enfraqueceram
 
-`src/ch2/diagnostics.py:1-40` existe porque a camada publicava estimativa, intervalo e
+`src/analysis/diagnostics.py:1-40` existe porque a camada publicava estimativa, intervalo e
 validação fora da amostra, e **uma única** métrica de resíduo (`residuo_sigma`). Toda
 premissa em que a inferência se apoia estava argumentada em prosa e medida em lugar
 nenhum. São sete blocos, um por premissa que um avaliador testaria: multicolinearidade
@@ -516,7 +516,7 @@ outros; as direções, as mesmas.)*
 2. **`ic95_classico` supõe erros independentes, e a independência não se sustenta.** Com
    Wooldridge **p=3,3e-05** e DW de painel **1,15**, o intervalo clássico é estreito demais
    e não deve ser lido como alternativa à manchete — está publicado como contraste.
-   Este item já foi outro: até o commit que corrigiu `src/ch2/models.py`, o campo
+   Este item já foi outro: até o commit que corrigiu `src/analysis/models.py`, o campo
    `ic95_ressalva` afirmava que a dependência dominante "não é serial dentro da loja", e
    era **essa negativa** que a medição derrubava. O repositório media a contradição e a
    publicava num campo à parte do `diagnosticos.json`, enquanto o arquivo que o leitor abre
@@ -559,7 +559,7 @@ amostral também é medida, não afirmada.
 ### 4.7 SHAP: o que ele acrescenta, onde é ornamental, e a dependência recusada
 
 O objetivo declarado era demonstrar domínio do ferramental padrão de interpretabilidade.
-`src/ch2/shapley.py:1-66` faz isso **pela definição**, não pela biblioteca, e diz em voz
+`src/analysis/shapley.py:1-66` faz isso **pela definição**, não pela biblioteca, e diz em voz
 alta onde o exercício não compra nada.
 
 **Quatro blocos, e eles não valem o mesmo.** (1) A decomposição analítica do linear em forma
@@ -602,7 +602,7 @@ o modo intervencional e só entrega `tree_path_dependent`, que é **outro estima
 teria trocado o objeto em silêncio. A conferência contra a biblioteca foi feita mesmo assim,
 uma vez, fora da CI: os φ do GBM batem em **2,3e-09** e a forma fechada bate com
 `LinearExplainer` em **0,0 exato**. O que roda no CI é a terceira conferência —
-`tests/ch2/test_shapley.py` prende a forma fechada à enumeração model-agnostic sobre fixture.
+`tests/analysis/test_shapley.py` prende a forma fechada à enumeração model-agnostic sobre fixture.
 
 **Onde SHAP é ornamental, dito com número.** No modelo entregue são **2 blocos de regressor**
 e 120 linhas: o resumo global de SHAP tem duas linhas, e a de `log(fluxo)` **é** o
@@ -1613,8 +1613,8 @@ provedor, o esquema estrito e a decodificação de stream; `tests/test_agent_pro
 de fio aos literais pré-migração; `tests/test_agent_guardrail.py` (225) cobre o verificador;
 `tests/test_agent_end_to_end.py` (467) cobre os turnos completos;
 `tests/test_provenance_interop.py` (144) existe especificamente porque um nome de chave errado
-apagou a origem de todos os reports sem nada quebrar; `tests/ch2/test_shapley.py` (484) e
-`tests/ch2/test_diagnosticos.py` (527) guardam as duas seções novas da análise; e
+apagou a origem de todos os reports sem nada quebrar; `tests/analysis/test_shapley.py` (484) e
+`tests/analysis/test_diagnosticos.py` (527) guardam as duas seções novas da análise; e
 `tests/test_pbip_schema.py` (295) e `tests/test_ch4_semantica.py` (223) guardam os dois gates
 da comunicação.
 
@@ -1639,7 +1639,7 @@ API por construção.
 | a demo sobe e responde sem chave | `ci.yml:209` | pergunta de ponta a ponta no modo offline, conferindo que houve passo de ferramenta e que o guardrail rodou |
 
 **A catraca do model card** merece destaque. `docs/model_card.md` e `docs/CH2-ANALISE.md` são
-**saída de programa** (`src/ch2/model_card.py`, `src/ch2/analise_md.py`), e o CI é o dono
+**saída de programa** (`src/analysis/model_card.py`, `src/analysis/analise_md.py`), e o CI é o dono
 deles. O que ela garante:
 
 - a versão versionada é sempre a que *qualquer* clone reproduz — a sintética. E o roteamento

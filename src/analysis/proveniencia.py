@@ -11,7 +11,7 @@ This module answers the right one. It resolves, in order:
 1. `data/processed/_fonte.json`, which CH-1 writes to record which source the
    pipeline chose. Authoritative when present.
 2. Failing that, whether CH-2 read the employer's raw CSV directly — the
-   prototype fallback in `ch2.io`. That is self-evidently `empregador`.
+   prototype fallback in `analysis.io`. That is self-evidently `empregador`.
 3. Failing both, `desconhecido` — stated out loud, never guessed. Claiming
    `empregador` on a run that might be synthetic is the exact failure this file
    exists to prevent.
@@ -95,7 +95,7 @@ def _relativo(caminho) -> str:
 def resolver(fonte_io: str, n_linhas: int | None = None) -> dict:
     """Build the provenance block that every reports/*.json carries.
 
-    `fonte_io` is the string `ch2.io.load_fato` returned, i.e. which file this
+    `fonte_io` is the string `analysis.io.load_fato` returned, i.e. which file this
     lane actually opened. It stays in the output as `arquivo_lido`, because it
     is still true and still useful — it just is not the answer to "where did
     these numbers come from".
@@ -178,7 +178,7 @@ def resolver(fonte_io: str, n_linhas: int | None = None) -> dict:
         bloco["rotulo"] = "empregador"
         bloco["declarado_por"] = (
             "a própria análise: leu data/raw/base_shopping.csv direto, sem passar "
-            "pelo pipeline (fallback de protótipo do ch2.io)"
+            "pelo pipeline (fallback de protótipo do analysis.io)"
         )
         bloco["origem"] = _relativo(RAW_CSV)
 

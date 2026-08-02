@@ -767,10 +767,10 @@ def _linhagem() -> dict:
                       _arquivo("data/processed/dim_loja.csv"),
                       _arquivo("data/processed/serie_mensal.csv"),
                       _arquivo("data/processed/_fonte.json")]},
-        {"id": "ch2", "col": 3, "rotulo": "src/ch2/",
+        {"id": "ch2", "col": 3, "rotulo": "src/analysis/",
          "nota": "PCA em três escalas, modelo sazonal, elasticidade, diagnóstico do "
                  "aluguel e validação fora da loja.",
-         "arquivos": [_arquivo(f"src/ch2/{n}.py")
+         "arquivos": [_arquivo(f"src/analysis/{n}.py")
                       for n in ("pca", "models", "validation", "rent_diagnostics",
                                 "insights", "model_card")]},
         {"id": "reports", "col": 4, "rotulo": "reports/*.json",

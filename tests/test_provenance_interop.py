@@ -30,7 +30,7 @@ from src.pipeline.provenance import (
     write_provenance,
 )
 
-CH2_MODULE = ROOT / "src" / "ch2" / "proveniencia.py"
+CH2_MODULE = ROOT / "src" / "analysis" / "proveniencia.py"
 
 
 def _ch2_key_tuples() -> dict[str, tuple[str, ...]]:
@@ -50,7 +50,7 @@ def _ch2_key_tuples() -> dict[str, tuple[str, ...]]:
 
 requires_ch2 = pytest.mark.skipif(
     not CH2_MODULE.exists(),
-    reason="src/ch2/proveniencia.py not merged yet",
+    reason="src/analysis/proveniencia.py not merged yet",
 )
 
 

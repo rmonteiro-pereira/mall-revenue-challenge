@@ -58,7 +58,7 @@ verify:
 # PCA agrupado + within, os dois modelos, validacao e model card -> reports/*.json.
 # O agente le exatamente estes arquivos; sem eles ele usa fixtures.
 analysis:
-	$(UV) python -m src.ch2.run_all
+	$(UV) python -m src.analysis.run_all
 
 # Relatorio, slide, dashboard web e BUILD.md, renderizados dos templates a partir de
 # data/processed/ e reports/. Os renders NAO sao versionados: contem numeros do
