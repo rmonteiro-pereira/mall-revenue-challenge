@@ -72,3 +72,53 @@ def test_saidas_diferentes_nao_se_atrapalham(tmp_path):
     _tomar_a_trava(tmp_path / "sintetico.json")
     assert (tmp_path / "real.json.lock").exists()
     assert (tmp_path / "sintetico.json.lock").exists()
+
+
+# --------------------------------------------------------------------------- #
+def test_refazer_com_subconjunto_de_modos_e_recusado_antes_de_apagar(tmp_path):
+    """Eu registrei isto como defeito aberto e estava errado. Ele já é impossível.
+
+    O raciocínio do alarme: `--refazer` remove a entrada modelo x base INTEIRA antes de
+    remedir, então uma invocação com `--modos` restrito reconstruiria a entrada só com o
+    modo pedido e o outro sumiria — a quinta variante de "chave grossa demais numa
+    remoção" nesta lane.
+
+    O que eu não tinha visto: o bloco de remoção só roda sob `--continuar`, e ali a
+    comparação de protocolo dispara ANTES dele. `modos` está em `comparaveis`, então
+    medir com um subconjunto é recusado como protocolo divergente. Sem `--continuar`, o
+    arquivo é reescrito inteiro e não existe perda parcial.
+
+    Este teste fixa a propriedade pelo COMPORTAMENTO e não pela implementação: o que
+    importa é que a corrida seja recusada e o arquivo fique intacto, seja qual for a
+    guarda que o consiga. Tirar `modos` de `comparaveis` — que pareceria inofensivo —
+    faz este teste cair.
+    """
+    import json
+    import sys
+
+    from src.agent import bench
+
+    destino = tmp_path / "roster.json"
+    original = {
+        "gerado_em": "2026-08-02T00:00:00+00:00",
+        "bases": [{"base": "real"}],
+        "protocolo": {"num_ctx": 8192, "repeticoes": 3, "modos": ["gramatica", "nativo"],
+                      "casos": 42, "temperatura": 0.0, "max_tokens": 1500, "seed": 0,
+                      "dados_medidos": ["real"]},
+        "modelos": [{"modelo": "m", "base": "real", "modos": {
+            "gramatica": {"execucoes": [{"id": "f01"}]},
+            "nativo": {"execucoes": [{"id": "f01"}]},
+        }}],
+    }
+    destino.write_text(json.dumps(original, ensure_ascii=False), encoding="utf-8")
+
+    argv = ["bench", "-m", "m", "--modos", "gramatica", "--refazer", "--continuar",
+            "-r", "3", "--seed", "0", "-o", str(destino)]
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(sys, "argv", argv)
+        with pytest.raises(SystemExit) as erro:
+            bench.main()
+
+    assert "recusado" in str(erro.value).lower()
+    assert json.loads(destino.read_text(encoding="utf-8")) == original, (
+        "a corrida foi recusada mas o arquivo mudou — a recusa chegou tarde demais")
