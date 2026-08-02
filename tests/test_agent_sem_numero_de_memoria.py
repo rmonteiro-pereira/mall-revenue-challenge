@@ -100,3 +100,81 @@ def test_o_guardrail_ainda_permite_repetir_a_ressalva(repo_fixture):
     medido = round(tools._degrau_de_julho(repo_fixture), 2)
     assert any(abs(p - medido) < 0.01 for p in permitidos), (
         "o degrau medido deixou de entrar na lista de permitidos")
+
+
+# --------------------------------------------------------------------------- #
+# paridade dos dois vocabulários de métrica
+# --------------------------------------------------------------------------- #
+def test_toda_metrica_tem_rotulo_curto():
+    """Métrica nova sem irmã em `METRICAS_CURTAS` degrada em silêncio.
+
+    `METRICAS` traz o rótulo longo ("Vendas por m² (R$)") e `METRICAS_CURTAS` o de meio
+    de frase ("vendas por m²"), porque o longo em minúsculas fica feio. São dois
+    dicionários mantidos à mão, e nada exigia que tivessem as mesmas chaves.
+
+    O modo de falha é o pior: `tools.py` lê `METRICAS_CURTAS[metrica]` na montagem da
+    resposta, e um `KeyError` ali é engolido pelo tratamento genérico de `executar` —
+    a ferramenta devolve erro e o agente diz que não conseguiu responder, sem que nada
+    aponte para a chave que falta. A pessoa que acrescentou a métrica vai procurar o
+    defeito no lugar errado.
+
+    Achado da revisão de ontologia (L7). Um assert de três linhas contra um dia de
+    depuração é a melhor troca do arquivo inteiro.
+    """
+    from src.agent.tools import METRICAS, METRICAS_CURTAS
+
+    faltando = set(METRICAS) - set(METRICAS_CURTAS)
+    sobrando = set(METRICAS_CURTAS) - set(METRICAS)
+    assert not faltando, f"sem rótulo curto: {sorted(faltando)}"
+    assert not sobrando, f"rótulo curto sem métrica: {sorted(sobrando)}"
+
+
+# --------------------------------------------------------------------------- #
+# a média entre lojas, e o estimador que o contrato manda declarar
+# --------------------------------------------------------------------------- #
+def test_media_entre_lojas_declara_que_e_simples(repo_fixture):
+    """`_SEM_SOMA` cobre a soma. A média entre lojas não estava coberta por nada.
+
+    Numa métrica POR M², a média simples faz a loja de 40 m² pesar tanto quanto a de
+    400. O valor ponderado exigiria a GLA, que esta base não tem — e é justamente o
+    erro que um analista comete ANTES de tentar somar. Achado L4 da revisão de ontologia.
+    """
+    saida = tools.query_data(repo_fixture, "vendas_m2", agregacao="media")
+    texto = " ".join(saida.get("ressalvas", []))
+    assert "cada loja pesa igual" in texto
+    assert "GLA" in texto, "a ressalva tem de nomear o dado que falta"
+
+
+def test_a_media_de_uma_loja_so_nao_ganha_a_ressalva(repo_fixture):
+    """Ressalva que aparece onde não se aplica ensina o leitor a ignorá-la."""
+    saida = tools.query_data(repo_fixture, "vendas_m2", agregacao="media",
+                             loja="Tech Center")
+    assert "cada loja pesa igual" not in " ".join(saida.get("ressalvas", []))
+
+
+def test_metrica_de_razao_declara_o_estimador(repo_fixture):
+    """`docs/CONTRATO.md` manda "diga qual estimador você usa".
+
+    Era o único ponto do sistema que desobedecia o próprio contrato: o agente calcula a
+    razão no grão loja-mês e promedia (média das razões); `dim_loja` publica a razão das
+    médias. A divergência é < 0,01 p.p. aqui, mas quem recalcular por outro caminho
+    encontra outro número e não tem como saber por quê. Achado L5.
+    """
+    saida = tools.query_data(repo_fixture, "aluguel_pct_vendas", agregacao="media")
+    texto = " ".join(saida.get("ressalvas", []))
+    assert "média das razões" in texto
+    assert "razão das médias" in texto, "as duas leituras têm de ser nomeadas"
+
+
+def test_a_ressalva_da_soma_nao_diz_por_m2_para_fluxo(repo_fixture):
+    """Fluxo não é medido por m², e a frase genérica dizia que era.
+
+    Pior: o acumulado anual de visitas de UMA loja é leitura legítima, e a frase
+    sugeria o contrário. Achado L6.
+    """
+    saida = tools.query_data(repo_fixture, "fluxo_mil", agregacao="soma",
+                             loja="Tech Center")
+    soma = [r for r in saida.get("ressalvas", []) if "Soma ao longo" in r]
+    assert soma, "a ressalva da soma sumiu"
+    assert "por m²" not in soma[0], "fluxo não é medido por m²"
+    assert "mesma pessoa" in soma[0], "o que não se pode fazer é somar ENTRE lojas"

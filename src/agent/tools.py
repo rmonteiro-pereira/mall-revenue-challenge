@@ -277,7 +277,16 @@ def query_data(repo: Repositorio, metrica: str, agregacao: str = "media",
         if metrica in ("vendas_por_visitante", "aluguel_pct_vendas"):
             return _envelope(repo, "query_data", args, erro=_SEM_SOMA[metrica],
                              ressalvas=[_SEM_SOMA[metrica]])
+        # O texto era o mesmo para as três métricas somáveis, e para `fluxo_mil` estava
+        # errado: fluxo não é medido por m², então "acumulado por m²" descreve a coisa
+        # errada — e o acumulado anual de visitas de UMA loja é leitura legítima, ao
+        # contrário do que a frase sugeria. Ressalva errada gasta a atenção do leitor no
+        # lugar errado e ensina a ignorar as próximas.
         ressalvas.append(
+            "Soma ao longo dos meses de uma única loja: é o total de visitas daquela "
+            "loja no período, e não se soma com o de outra loja — a mesma pessoa aparece "
+            "nas duas."
+            if metrica == "fluxo_mil" else
             "Soma ao longo dos meses de uma única loja: é um acumulado por m², não receita."
         )
 
@@ -310,6 +319,35 @@ def query_data(repo: Repositorio, metrica: str, agregacao: str = "media",
         ressalvas.append(
             "'Fluxo de Visitantes (mil)' é por loja, não do shopping. Não é somável entre lojas."
         )
+
+    # MÉDIA ENTRE LOJAS É SIMPLES, E ISSO PRECISA SER DITO.
+    #
+    # `_SEM_SOMA` cobre a soma proibida. A média não é proibida — mas quando ela cruza
+    # lojas numa métrica POR M², cada loja pesa igual, e a loja de 40 m² conta tanto
+    # quanto a de 400. O "vendas/m² do shopping" ponderado exigiria a GLA de cada ponto,
+    # que esta base não tem. É o erro que um analista comete ANTES de tentar somar, e
+    # ele não tinha ressalva nenhuma.
+    #
+    # E o CONTRATO.md manda "diga qual estimador você usa". Este era o único lugar do
+    # sistema que desobedecia: para as duas métricas de razão, o agente calcula a razão
+    # no grão loja-mês e tira a média (média das razões), enquanto `dim_loja` publica a
+    # razão das médias. A divergência é < 0,01 p.p. nesta base, mas quem recalcular por
+    # outro caminho encontra outro número e não tem como saber por quê.
+    _POR_AREA = ("vendas_m2", "aluguel_m2")
+    _RAZOES = ("vendas_por_visitante", "aluguel_pct_vendas")
+    if agregacao in ("media", "mediana") and loja_r is None and df["loja"].nunique() > 1:
+        if metrica in _POR_AREA:
+            ressalvas.append(
+                f"Média simples entre as {df['loja'].nunique()} lojas: cada loja pesa "
+                f"igual, independente do tamanho. O valor ponderado por área exigiria a "
+                f"GLA de cada loja, que não está nesta base."
+            )
+        if metrica in _RAZOES:
+            ressalvas.append(
+                "Estimador: média das razões — a razão é calculada em cada loja-mês e "
+                "depois promediada, com peso igual por observação. A razão das médias "
+                "dá um número próximo, não idêntico."
+            )
     de_sessao: list[str] = []
     if mes_r:
         # Colinearidade mês/evento: premissa da base, não novidade desta pergunta.
