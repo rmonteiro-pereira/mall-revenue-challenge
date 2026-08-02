@@ -21,12 +21,26 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
+from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 from .io import MESES
 
 FORMULA_SAZONAL = "log_vendas ~ C(loja) + C(mes_num)"
 FORMULA_ELASTICIDADE = "log_vendas ~ C(loja) + log_fluxo"
 FORMULA_SATURADA = "log_vendas ~ C(loja) + C(mes_num) + log_fluxo"
+
+
+def vif_do_fluxo(fit) -> float:
+    """VIF of `log_fluxo` in a fitted design.
+
+    Lives here, next to the specifications, because `por_que_nao_empilhar` is a
+    claim about collinearity and a claim about collinearity that publishes no VIF
+    is prose. `src/ch2/diagnostics.py` computes the whole VIF table
+    independently; `tests/ch2/test_diagnosticos.py` pins the two to agree, so the
+    duplication cannot drift into two different numbers for one quantity.
+    """
+    i = list(fit.model.exog_names).index("log_fluxo")
+    return float(variance_inflation_factor(np.asarray(fit.model.exog, dtype=float), i))
 
 
 def _grade_completa(df: pd.DataFrame) -> pd.DataFrame:
@@ -120,6 +134,8 @@ def modelo_elasticidade(df: pd.DataFrame) -> tuple[dict, object]:
     # in the model card is a measured number and not a claim.
     fit_saturado = smf.ols(FORMULA_SATURADA, data=df).fit()
     elasticidade_saturada = float(fit_saturado.params["log_fluxo"])
+    vif_sem_fe_mes = vif_do_fluxo(fit)
+    vif_com_fe_mes = vif_do_fluxo(fit_saturado)
 
     # Minimum cross-store correlation of footfall — the measure of "footfall is a
     # mall-level signal". Computed here (insights.py computes the same thing for its
@@ -184,6 +200,24 @@ def modelo_elasticidade(df: pd.DataFrame) -> tuple[dict, object]:
             f"coisa; com os dois no modelo o coeficiente do fluxo passa a absorver "
             f"desvio idiossincrático e vai para {elasticidade_saturada:.4f}. O modelo "
             f"saturado ajusta melhor e informa pior."
+        ),
+        # O número que faltava debaixo da frase acima. `por_que_nao_empilhar`
+        # afirmava colinearidade e publicava só o efeito dela (a elasticidade
+        # inflada) — nunca a medida dela. Um revisor que quisesse conferir a
+        # afirmação tinha de refazer a álgebra do desenho por conta própria.
+        # O bloco completo (VIF por regressor, GVIF por termo, número de
+        # condição) está em reports/diagnosticos.json; estes dois campos ficam
+        # aqui porque é aqui que a afirmação mora.
+        "vif_log_fluxo": round(vif_sem_fe_mes, 4),
+        "vif_log_fluxo_com_fe_mes": round(vif_com_fe_mes, 4),
+        "vif_nota": (
+            f"Fator de inflação da variância de log(fluxo). Sozinho no modelo condicional "
+            f"ele é {vif_sem_fe_mes:.2f}; acrescentando FE de mês vai para "
+            f"{vif_com_fe_mes:.2f} — {vif_com_fe_mes / vif_sem_fe_mes:.1f}x, e o "
+            f"erro-padrão do coeficiente é multiplicado por "
+            f"{np.sqrt(vif_com_fe_mes / vif_sem_fe_mes):.1f}. Corte usual: 10. É a "
+            "medida da colinearidade que `por_que_nao_empilhar` afirma. Diagnóstico "
+            "completo em reports/diagnosticos.json."
         ),
     }
     return resumo, fit

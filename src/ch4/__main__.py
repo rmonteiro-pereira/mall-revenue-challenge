@@ -13,7 +13,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from .facts import Livro, conferencias
+from .facts import Livro, PropriedadeAusente, conferencias
 from .render import RenderIncompleto, render_file, relative
 from .sources import REPO_ROOT, FonteAusente, status
 
@@ -51,6 +51,9 @@ def cmd_fatos() -> int:
             ok.append(livro.get(nome))
         except FonteAusente as exc:
             pendentes.append((nome, str(exc)))
+        except PropriedadeAusente as exc:
+            # A fonte está lá; o fenômeno é que não está. Dizer isso é o fato.
+            pendentes.append((nome, f"propriedade não se sustenta nesta base: {exc}"))
         except Exception as exc:  # noqa: BLE001 — um fato quebrado não pode derrubar o inventário
             pendentes.append((nome, f"erro ao calcular: {exc}"))
 

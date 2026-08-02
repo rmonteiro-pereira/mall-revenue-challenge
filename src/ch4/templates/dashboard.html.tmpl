@@ -250,9 +250,9 @@
         <p class="cap">Cada bolha é uma loja. Tamanho = fluxo de visitantes.</p>
         {{grafico_dispersao}}
         <figcaption>
-          <strong>Joias Elegance</strong> é a maior venda por m² do shopping ({{joias_vendas_m2}},
-          {{joias_vendas_posicao}} de 10) e ao mesmo tempo o <strong>menor fluxo</strong>
-          ({{joias_fluxo_mil}}, {{joias_fluxo_posicao}} de 10). Alto ticket, baixo tráfego. Numa nuvem de
+          <strong>{{alto_ticket_loja}}</strong> é a maior venda por m² do shopping ({{alto_ticket_vendas_m2}},
+          {{alto_ticket_vendas_posicao}} de 10) e ao mesmo tempo o <strong>menor fluxo</strong>
+          ({{alto_ticket_fluxo_mil}}, {{alto_ticket_fluxo_posicao}} de 10). Alto ticket, baixo tráfego. Numa nuvem de
           dez pontos ela sozinha sustenta a reta — e o que de fato mostra é que aluguel e vendas medem,
           os dois, <em>que loja é aquela</em>.
         </figcaption>
@@ -364,8 +364,8 @@
         Campanha de baixa temporada em <strong>março</strong> mirando fluxo:
         <strong>{{cenario_fluxo_delta}}</strong> de visitantes ≈ <strong>{{cenario_vendas_delta}}</strong>
         de vendas, ou <strong>{{cenario_ganho_marco_m2}} por m²</strong> no mês, sobre uma base de
-        {{marco_vendas_m2}}/m². Priorizando lojas de alto ticket, Joias Elegance sozinha rende
-        {{cenario_joias_ganho_m2}}/m² no mesmo cenário.
+        {{marco_vendas_m2}}/m². Priorizando lojas de alto ticket, {{alto_ticket_loja}} sozinha rende
+        {{cenario_alto_ticket_ganho_m2}}/m² no mesmo cenário.
       </p>
       <p>
         <strong>Leitura do modelo condicional, não ROI medido</strong> — não há verba de campanha na

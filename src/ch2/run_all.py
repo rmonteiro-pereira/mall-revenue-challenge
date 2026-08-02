@@ -13,6 +13,7 @@ import sys
 
 from . import paths
 from .analise_md import renderizar as renderizar_analise
+from .diagnostics import diagnosticar
 from .insights import gerar_insights
 from .io import com_logs, load_fato
 from .model_card import montar, renderizar_md
@@ -118,6 +119,11 @@ def main() -> int:
     elasticidade["fonte_dos_dados"] = proveniencia
     _escrever_json(paths.MODELO_ELASTICIDADE_JSON, elasticidade)
 
+    print("\ndiagnósticos estatísticos (VIF, BP/White, DW/Wooldridge, JB/SW, Cook, PCA, RESET)")
+    diagnosticos = diagnosticar(df)
+    diagnosticos["fonte_dos_dados"] = proveniencia
+    _escrever_json(paths.DIAGNOSTICOS_JSON, diagnosticos)
+
     print("\ndiagnóstico do aluguel")
     aluguel = diagnosticar_aluguel(df)
     aluguel["fonte_dos_dados"] = proveniencia
@@ -184,6 +190,23 @@ def main() -> int:
           f"{validacao['baseline_sem_sazonalidade']['mae_pct']:.3f}")
     print(f"  GBM vs linear sazonal   {validacao['sazonal']['veredito']}")
     print(f"  GBM vs linear condic.   {validacao['elasticidade']['veredito']}")
+
+    m = diagnosticos["multicolinearidade"]
+    print(f"  VIF log(fluxo)          {m['vif_log_fluxo_sem_fe_mes']:.2f} sem FE de mês, "
+          f"{m['vif_log_fluxo_com_fe_mes']:.2f} com (corte {m['corte_vif']:.0f})")
+    print(f"  Breusch-Pagan p         "
+          f"{diagnosticos['heterocedasticidade']['condicional']['breusch_pagan']['lm_p_valor']:.4f}")
+    print(f"  Wooldridge serial p     "
+          f"{diagnosticos['autocorrelacao']['wooldridge_primeira_diferenca']['p_valor']:.5f}")
+    print(f"  Jarque-Bera p           "
+          f"{diagnosticos['normalidade']['condicional']['jarque_bera']['p_valor']:.5f}")
+    print(f"  RESET p                 "
+          f"{diagnosticos['especificacao_funcional']['condicional']['potencia_2']['p_valor']:.4f}")
+    print(f"  KMO PCA agrupado        {diagnosticos['pca']['agrupado']['kmo_geral']:.3f} "
+          f"({diagnosticos['pca']['agrupado']['kmo_rotulo']})")
+    infl = diagnosticos["influencia"]["reestimativa_sem_as_marcadas_por_cook"]
+    print(f"  elasticidade sem influentes  {infl['elasticidade']:.4f} "
+          f"(Δ {infl['variacao_absoluta']:.4f}, {infl['n_removidas']} obs removidas)")
     return 0
 
 

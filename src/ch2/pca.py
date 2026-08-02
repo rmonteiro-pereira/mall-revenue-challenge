@@ -56,12 +56,35 @@ def _padronizar(matriz: np.ndarray) -> np.ndarray:
     return (matriz - matriz.mean(axis=0)) / matriz.std(axis=0, ddof=1)
 
 
-def rodar_pcas(df: pd.DataFrame) -> dict:
+def matrizes(df: pd.DataFrame) -> dict[str, np.ndarray]:
+    """The three matrices this lane decomposes, keyed by the name in pca.json.
+
+    Extracted so `diagnostics.py` scores exactly the matrices that produced the
+    published loadings. A diagnostic computed on a matrix rebuilt "the same way"
+    is a diagnostic of a different object the day one of the two drifts.
+    """
     colunas = list(NUMERICAS)
     bruto = df[colunas].to_numpy(dtype=float)
 
+    desvios = demean_por_loja(df, colunas)[colunas].to_numpy(dtype=float)
+
+    padronizado = df.copy()
+    padronizado[colunas] = _padronizar(bruto)
+    desvios_z = demean_por_loja(padronizado, colunas)[colunas].to_numpy(dtype=float)
+
+    return {
+        "agrupado": _padronizar(bruto),
+        "within": desvios / desvios.std(axis=0, ddof=1),
+        "within_escala_preservada": desvios_z,
+    }
+
+
+def rodar_pcas(df: pd.DataFrame) -> dict:
+    colunas = list(NUMERICAS)
+    m = matrizes(df)
+
     # --- PCA A: pooled, exactly what the brief asks for -------------------
-    agrupado = _ajustar(_padronizar(bruto), colunas)
+    agrupado = _ajustar(m["agrupado"], colunas)
     agrupado["interpretacao"] = "eixo de qualidade de loja"
     agrupado["leitura_correta"] = (
         "PC1 concentra 71% da variância com as três variáveis carregando no mesmo "
@@ -75,8 +98,7 @@ def rodar_pcas(df: pd.DataFrame) -> dict:
     # --- PCA B: within, correlation scale (the contract's estimator) ------
     # Each store-demeaned column is rescaled to unit variance. This is the
     # standard within-PCA and it is what reports/pca.json["within"] carries.
-    desvios = demean_por_loja(df, colunas)[colunas].to_numpy(dtype=float)
-    within = _ajustar(desvios / desvios.std(axis=0, ddof=1), colunas)
+    within = _ajustar(m["within"], colunas)
     within["interpretacao"] = "eixo de co-movimento sazonal"
     within["escala"] = "desvios da média da loja, cada coluna reescalada para variância 1"
     within["leitura_correta"] = (
@@ -92,10 +114,7 @@ def rodar_pcas(df: pd.DataFrame) -> dict:
     # (sigma 2.67 against 26.57 between stores); rescaling it to unit variance
     # inflates a 2.67-sized wiggle back to the same size as everything else.
     # Without that inflation rent essentially leaves PC1.
-    padronizado = df.copy()
-    padronizado[colunas] = _padronizar(bruto)
-    desvios_z = demean_por_loja(padronizado, colunas)[colunas].to_numpy(dtype=float)
-    within_esc = _ajustar(desvios_z, colunas)
+    within_esc = _ajustar(m["within_escala_preservada"], colunas)
     within_esc["interpretacao"] = "eixo de co-movimento sazonal, escala agrupada preservada"
     within_esc["escala"] = "z-score agrupado e depois centrado na média da loja, sem reescalar"
     within_esc["leitura_correta"] = (

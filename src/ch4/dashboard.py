@@ -19,7 +19,7 @@ from __future__ import annotations
 import csv
 
 from . import fmt
-from .facts import Livro, mean
+from .facts import Livro, loja_alto_ticket, mean
 from .sources import REPO_ROOT, FonteAusente
 
 APOIO = REPO_ROOT / "powerbi" / "dados_apoio"
@@ -130,7 +130,7 @@ def valores_esperados(livro: Livro) -> str:
         ("[premissa de área] ABL total considerada", t("area_total")),
     ]))
 
-    partes.append(_bloco("Página 2 — Entre lojas vs dentro da loja", [
+    pagina2 = [
         ("r  vendas~aluguel  agrupado", t("corr_aluguel_pooled")),
         ("r  vendas~aluguel  dentro da loja", t("corr_aluguel_within_media")),
         ("r  vendas~fluxo    agrupado", t("corr_fluxo_pooled")),
@@ -140,12 +140,33 @@ def valores_esperados(livro: Livro) -> str:
         ("desvio do aluguel DENTRO da loja", t("sd_aluguel_dentro")),
         ("razão entre/dentro", t("sd_aluguel_razao")),
         ("degrau contratual de julho", t("degrau_julho")),
-        ("Joias Elegance — vendas/m² média", t("joias_vendas_m2")),
-        ("Joias Elegance — posição em vendas/m²", t("joias_vendas_posicao") + " de 10 (maior)"),
-        ("Joias Elegance — posição em fluxo", t("joias_fluxo_posicao") + " de 10 (menor)"),
+    ]
+
+    # A loja em destaque na página 2 sai do dado. Quem monta o arquivo precisa do nome para
+    # conferir o rótulo do ponto — e, se a base não sustentar a propriedade, precisa saber que o
+    # ponto não deve ter rótulo nenhum.
+    alto = loja_alto_ticket(livro)
+    if alto.confirmada:
+        pagina2 += [
+            (f"{alto.loja} — vendas/m² média", t("alto_ticket_vendas_m2")),
+            (f"{alto.loja} — posição em vendas/m²",
+             t("alto_ticket_vendas_posicao") + f" de {alto.n_lojas} (maior)"),
+            (f"{alto.loja} — posição em fluxo",
+             t("alto_ticket_fluxo_posicao") + f" de {alto.n_lojas} (menor)"),
+            ("loja de alto ticket — razão vendas/m² por mil visitantes",
+             t("alto_ticket_razao") + f" ({fmt.num(alto.margem, 2)}× a 2ª colocada, {alto.vice})"),
+        ]
+    else:
+        pagina2 += [
+            ("loja de alto ticket em destaque", "NENHUMA — não destaque loja alguma na dispersão"),
+            ("motivo", alto.motivo),
+        ]
+
+    pagina2 += [
         ("aluguel % das vendas — mínimo", f"{t('aluguel_pct_min')} ({t('aluguel_pct_min_loja')})"),
         ("aluguel % das vendas — máximo", f"{t('aluguel_pct_max')} ({t('aluguel_pct_max_loja')})"),
-    ]))
+    ]
+    partes.append(_bloco("Página 2 — Entre lojas vs dentro da loja", pagina2))
 
     pagina3: list[tuple[str, str]] = []
     for rotulo, token in [

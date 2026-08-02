@@ -142,14 +142,39 @@ consegue rodar, e o leitor tem que aceitar cada número por confiança
 valores: 10×12 e o mesmo dialeto CSV, níveis de loja diferindo ~2,5×, pico em novembro e
 dezembro, vale em março, fluxo como sinal do shopping, aluguel quase constante dentro da
 loja com degrau em julho, `evento` como função determinística do mês, e vendas geradas *a
-partir* do fluxo com elasticidade fixa (`generate_synthetic.py:11-26`). O item 8 dessa lista
+partir* do fluxo com elasticidade fixa (`generate_synthetic.py:11-33`). O item 8 dessa lista
 é o mais frágil e o mais importante: **o paradoxo de Simpson**, ou seja, a correlação
 agrupada vendas~fluxo fraca convivendo com a within fortíssima
-(`generate_synthetic.py:23-26`).
+(`generate_synthetic.py:23-28`).
+
+**O mecanismo do item 8 é uma loja, não um embaralhamento.** Nove lojas vendem
+aproximadamente o mesmo por visitante e **uma** vende o dobro disso com o menor fluxo do
+shopping — a joalheria, nos termos do painel real. É esse único ponto que derruba a
+correlação agrupada para ~0,5 enquanto a within fica acima de 0,9
+(`generate_synthetic.py:_profile_levels`). Uma versão anterior comprava a mesma fraqueza
+embaralhando a rampa de fluxo contra a de vendas: segurava a correlação agrupada, mas
+produzia um shopping onde ninguém tinha ticket incomum, e o caso mais informativo da base
+real ficava sem contrapartida.
+
+**Quem é quem sai da seed, nunca do painel real.** Os níveis são construídos num espaço de
+perfis anônimo (0 = menor, 9 = maior e também o outlier de ticket) e distribuídos aos nomes
+por uma permutação determinística derivada da própria seed, rejeitada enquanto correlacionar
+com a ordem alfabética (`generate_synthetic.py:_store_order`). Isso existe porque a versão
+anterior não tinha permutação nenhuma: o perfil *i* ia para o *i*-ésimo nome de `STORES`,
+que está em ordem alfabética, e o ranking sintético saía **perfeitamente alfabético**. O que
+atravessa é a propriedade — "existe uma loja de alto ticket e baixo tráfego", "o ranking não
+segue o nome" —, nunca a identidade.
+
+**As propriedades são asserção, não esperança.** `check_structure` remede as nove no quadro
+gerado e levanta `StructureError` em qualquer desvio; `generate()` a chama sempre, e
+`tests/test_pipeline_sintetico.py` prova que cada portão dispara reintroduzindo o defeito
+correspondente. Duas dessas propriedades já se perderam em silêncio e ficaram commitadas
+(correlação agrupada em 0,97 num caso, ranking alfabético no outro) sem deixar nada
+vermelho.
 
 **A alternativa descartada:** transcrever a base real com ruído. Recusada porque um
 substituto "quase igual" seria uma cópia com perda do dado do empregador — o comentário em
-`generate_synthetic.py:28-32` é explícito ao dizer que os níveis são uma rampa geométrica e
+`generate_synthetic.py:35-49` é explícito ao dizer que os níveis são uma rampa geométrica e
 os índices sazonais são valores redondos, escolhidos à mão, *obviamente autorados em vez de
 medidos*. E remover o confundimento evento≡mês deixaria o sintético mais fácil que a
 realidade, invalidando o model card em silêncio.
@@ -218,9 +243,9 @@ A resposta honesta foi rodar os dois e deixar o segundo expor a armadilha do pri
 
 | escala | var. PC1 | vendas_m2 | aluguel_m2 | fluxo_mil |
 |---|---|---|---|---|
-| agrupada — *o pedido literal* | 70,9% | 0,66 | 0,62 | 0,43 |
-| within, colunas reescaladas | 75,2% | 0,64 | 0,46 | 0,62 |
-| within, escala agrupada preservada | 95,3% | 0,59 | **0,05** | 0,81 |
+| agrupada — *o pedido literal* | 73,1% | 0,65 | 0,60 | 0,46 |
+| within, colunas reescaladas | 75,4% | 0,64 | 0,45 | 0,62 |
+| within, escala agrupada preservada | 96,3% | 0,58 | **0,05** | 0,81 |
 
 *(fonte: `docs/CH2-ANALISE.md:37-41`, gerado de `reports/pca.json`)*
 
@@ -231,8 +256,8 @@ A resposta honesta foi rodar os dois e deixar o segundo expor a armadilha do pri
   o fluxo empata com vendas (`pca.py:80-87`).
 - **A terceira linha é o achado, e é uma decisão de desenho.** Publicar apenas a escala
   reescalada seria escolher a conclusão. O aluguel só permanece no eixo quando sua variação
-  *dentro* da loja (σ 2,52) é artificialmente esticada até o tamanho da variação *entre*
-  lojas (σ 29,97) (`pca.py:89-106`, `pca.py:125-131`). Preservando a escala, ele desaba para
+  *dentro* da loja (σ 2,51) é artificialmente esticada até o tamanho da variação *entre*
+  lojas (σ 30,53) (`pca.py:89-106`, `pca.py:125-131`). Preservando a escala, ele desaba para
   0,05 e o eixo vira vendas+fluxo puro.
 
 `pca.py:118-124` fecha o assunto no próprio JSON: nenhuma das versões é estimativa causal, e
@@ -249,18 +274,21 @@ coluna, e a diferença entre as duas é o eixo do projeto inteiro:
 
 | par | agrupada | within (média por loja) | within (demeanado) |
 |---|---|---|---|
-| vendas ~ aluguel | 0,881 | 0,497 | 0,500 |
-| vendas ~ fluxo | 0,478 | 0,968 | 0,916 |
+| vendas ~ aluguel | 0,874 | 0,497 | 0,481 |
+| vendas ~ fluxo | 0,554 | 0,968 | 0,935 |
 
 *(fonte: `reports/diagnostico_aluguel.json`, campo `correlacoes`, gerado por
 `src/ch2/rent_diagnostics.py:43-61`; os valores do contrato sobre a base do empregador estão
 em `CONTRATO.md:103-104`)*
 
 O paradoxo de Simpson desta base é a **segunda linha**. Agrupando as 120 observações, vendas
-e fluxo mal se correlacionam (0,48): a variação dominante é "qual loja é esta", e o tamanho
-da loja tem pouca relação com o nível de fluxo — o gerador sintético trata isso como a
-propriedade mais fácil de perder (`generate_synthetic.py:26`). Comparando cada loja com
-ela mesma, a correlação salta para ~0,92–0,97. O sinal não muda: ele **aparece**.
+e fluxo mal se correlacionam (0,55): a variação dominante é "qual loja é esta", e o nível de
+vendas de uma loja diz pouco sobre o nível de fluxo dela — porque existe **uma** loja que
+vende o dobro por visitante do que qualquer outra, com o menor fluxo do shopping, e é ela que
+derruba a associação entre lojas. O gerador sintético trata isso como a propriedade mais
+fácil de perder (`generate_synthetic.py:23-28`) e a reproduz pelo mesmo mecanismo. Comparando
+cada loja com ela mesma, a correlação salta para ~0,93–0,97. O sinal não muda: ele
+**aparece**.
 
 A consequência de desenho: **o estimador padrão desta lane é o within**, e o efeito fixo de
 loja é como isso é implementado. `src/ch2/models.py:27-29` fixa as fórmulas
@@ -280,21 +308,21 @@ loja de referência arbitrária vaza para o JSON** que a CH-3 e a CH-4 leem.
 | | incondicional (projeção) | condicional (cenário) |
 |---|---|---|
 | fórmula | `log_vendas ~ C(loja) + C(mes_num)` | `log_vendas ~ C(loja) + log_fluxo` |
-| R² dentro da amostra | 0,9812 | 0,9845 |
+| R² dentro da amostra | 0,9801 | 0,9837 |
 | MAE% leave-one-store-out | 4,25% | 3,38% |
-| vs. gradient boosting | empate (GBM −0,013 p.p.) | linear ganha por 0,295 p.p. |
+| vs. gradient boosting | empate (GBM −0,013 p.p.) | linear ganha por 0,104 p.p. |
 
 *(fonte: `docs/CH2-ANALISE.md:83-88`)*
 
 **Por que separados** (`models.py:12-17`): o fluxo é sinal sazonal do shopping — correlação
-mínima entre lojas 0,856 — então FE de mês e `log(fluxo)` medem quase a mesma coisa. Com os
-dois no modelo a elasticidade infla de **0,9092 para 0,9569** e o R² sobe para 0,996
+mínima entre lojas 0,857 — então FE de mês e `log(fluxo)` medem quase a mesma coisa. Com os
+dois no modelo a elasticidade infla de **0,9091 para 0,9594** e o R² sobe para 0,996
 (`docs/CH2-ANALISE.md:60`). O modelo saturado **ajusta melhor e informa pior**. Ele é
 calculado de propósito (`models.py:119-122`) para que o aviso do model card seja um número
 medido em vez de uma alegação — e o agente cita esse mesmo campo na sua ressalva
 (`src/agent/tools.py:505-510`).
 
-**Elasticidade** = 0,9092, IC95% [0,8783, 0,9401] com erro-padrão agrupado por loja
+**Elasticidade** = 0,9091, IC95% [0,8782, 0,9400] com erro-padrão agrupado por loja
 (`docs/CH2-ANALISE.md:51`). Três intervalos são publicados lado a lado, e o motivo é
 metodológico, não indecisão (`models.py:91-105`, `models.py:147-156`):
 
@@ -340,7 +368,7 @@ escrito. É por isso que a projeção anual é chamada de *extrapolação estrut
 previsão validada (`run_all.py:25-28`).
 
 Como subproduto, a janela expansiva mede **quanta informação um ano realmente tem**
-(`validation.py:259-280`): a elasticidade sai em 0,39 com 3 meses de treino e só se aproxima
+(`validation.py:259-280`): a elasticidade sai em 0,40 com 3 meses de treino e só se aproxima
 do valor de ano cheio a partir do mês 6 (`docs/CH2-ANALISE.md:104`). Quase toda a variação de
 fluxo que identifica o coeficiente está em novembro e dezembro — 120 linhas têm muito menos
 informação independente do que parecem.
@@ -358,25 +386,25 @@ relação praticamente log-linear não há não-linearidade nem interação para
 A leitura ingênua do PCA agrupado é "o aluguel carrega no PC1 junto com vendas, então suba o
 aluguel". `src/ch2/rent_diagnostics.py:1-18` mata isso três vezes, e cada motivo mata sozinho:
 
-1. **Proxy de qualidade de loja** (`rent_diagnostics.py:64-92`). σ entre lojas 29,97 contra
-   σ dentro da loja 2,52 — **11,9× mais variação entre lojas**, e **99,3%** da variância
+1. **Proxy de qualidade de loja** (`rent_diagnostics.py:64-92`). σ entre lojas 30,53 contra
+   σ dentro da loja 2,51 — **12,2× mais variação entre lojas**, e **99,3%** da variância
    total é entre lojas (`docs/CH2-ANALISE.md:64`). O aluguel identifica *qual loja é*, não o
    que ela poderia fazer diferente. A decomposição usa soma de quadrados
    (SS_entre / SS_total) de propósito: dividir a variância das médias pela variância da
    coluna agrupada compara duas quantidades normalizadas de formas diferentes e pode passar
    de 100% (`rent_diagnostics.py:71-73`).
-2. **Causalidade inversa** (`rent_diagnostics.py:95-140`). O aluguel roda entre 7,47% e
-   10,32% das vendas — é **aluguel percentual**, ele segue as vendas por contrato. Regredir
+2. **Causalidade inversa** (`rent_diagnostics.py:95-140`). O aluguel roda entre 7,34% e
+   10,35% das vendas — é **aluguel percentual**, ele segue as vendas por contrato. Regredir
    vendas em aluguel aqui é regredir vendas numa fração das próprias vendas
    (`docs/CH2-ANALISE.md:66`). Dois agregados são publicados com o estimador nomeado (média
-   simples entre lojas 8,80%; agregado Σaluguel/Σvendas 8,51%) porque os dois são chamados de
+   simples entre lojas 8,69%; agregado Σaluguel/Σvendas 8,45%) porque os dois são chamados de
    "aluguel é X% das vendas" e dão números diferentes — issue #8 do contrato.
 3. **Artefato de calendário** (`rent_diagnostics.py:143-179`). O aluguel dá **um degrau único
-   de +3,34% em julho** (H1 0,9836 → H2 1,0164) e fica plano dos dois lados: é reajuste
+   de +3,37% em julho** (H1 0,9834 → H2 1,0166) e fica plano dos dois lados: é reajuste
    contratual, não resposta a nada. Como o segundo semestre também é o mais forte em vendas,
    o degrau **produz correlação sozinho** — e contamina até a correlação *dentro* da loja.
-   Removendo a média por loja **e** por semestre, a correlação within cai de **0,4998 para
-   −0,0187** (`docs/CH2-ANALISE.md:70-73`). O que restava era o calendário.
+   Removendo a média por loja **e** por semestre, a correlação within cai de **0,4807 para
+   0,0142** (`docs/CH2-ANALISE.md:70-73`). O que restava era o calendário.
 
 **Consequência arquitetural, e ela atravessa três camadas.** O aluguel não é alavanca, então:
 `src/agent/policy.py:98-120` recusa determinamente perguntas do tipo "aumentar o aluguel para

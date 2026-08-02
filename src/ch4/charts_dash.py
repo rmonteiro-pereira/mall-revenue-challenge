@@ -9,18 +9,28 @@ from __future__ import annotations
 from html import escape
 
 from .charts import CINZA, EIXO, GRID, INK, INK_2, MUTED, SERIE_1, SERIE_2, SURF, _fmt
-from .facts import Livro, mean
+from .facts import Livro, loja_alto_ticket, mean
 
 
 # ------------------------------------------------------------------ dispersão entre lojas
 
 def dispersao_lojas(livro: Livro) -> str:
     """Ten stores, rent/m² against sales/m². The rising cloud is exactly what produces the pooled
-    r — and Joias Elegance, top-right with the smallest bubble, is why it misleads."""
+    r — and the high-ticket, low-traffic store, top-right with the smallest bubble, is why it
+    misleads.
+
+    Which store that is comes from `loja_alto_ticket`, never from a name typed here: on the
+    employer's base it is one store, on the synthetic substitute the profile→name permutation is
+    drawn from the seed and it is another. When no store holds the property, the chart draws the
+    ten bubbles with no highlight and says so in the corner — an arrow pointing at the wrong store
+    would narrate a finding the data does not contain.
+    """
     lojas = sorted(livro.dim, key=lambda r: r["aluguel_m2_medio"])
     xs = [r["aluguel_m2_medio"] for r in lojas]
     ys = [r["vendas_m2_media"] for r in lojas]
     fs = [r["fluxo_mil_medio"] for r in lojas]
+    achado = loja_alto_ticket(livro)
+    destaque = achado.loja if achado.confirmada else None
 
     W, H = 620, 380
     ml, mr, mt, mb = 64, 20, 16, 48
@@ -38,11 +48,22 @@ def dispersao_lojas(livro: Livro) -> str:
     def raio(v: float) -> float:
         return 7 + (v - f0) / (f1 - f0) * 15
 
+    if destaque:
+        # A frase descreve a posição medida, não uma posição lembrada: a loja é a 1ª em vendas/m²
+        # (logo, o ponto mais alto) e a pos_fluxo-ésima menor em fluxo (logo, uma das bolhas
+        # menores). Dizer "no alto à direita" seria supor que ela também tem o maior aluguel.
+        bolha = "a menor bolha" if achado.pos_fluxo == 1 else f"a {achado.pos_fluxo}ª menor bolha"
+        legenda = (f'{escape(destaque)} está em destaque: é o ponto mais alto, a maior venda por m² '
+                   f'do shopping, e {bolha} de {achado.n_lojas}.')
+    else:
+        legenda = ('Nenhuma loja concentra alto ticket e baixo tráfego nesta base, então nenhuma '
+                   'está destacada.')
+
     out = [
         f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" '
-        f'aria-label="Dispersão das 10 lojas: aluguel por m² na horizontal, vendas por m² na '
-        f'vertical, tamanho da bolha pelo fluxo de visitantes. Joias Elegance aparece no alto à '
-        f'direita com a menor bolha de todas." xmlns="http://www.w3.org/2000/svg">',
+        f'aria-label="Dispersão das {len(lojas)} lojas: aluguel por m² na horizontal, vendas por m² '
+        f'na vertical, tamanho da bolha pelo fluxo de visitantes. {legenda}" '
+        f'xmlns="http://www.w3.org/2000/svg">',
         f'<rect width="{W}" height="{H}" fill="{SURF}"/>',
     ]
     for i in range(5):
@@ -52,13 +73,19 @@ def dispersao_lojas(livro: Livro) -> str:
                    f'style="font-variant-numeric:tabular-nums">{_fmt(y1 - (y1 - y0) * i / 4, 0)}</text>')
 
     for loja, x, y, f in zip([r["loja"] for r in lojas], xs, ys, fs):
-        joias = loja == "Joias Elegance"
+        alvo = loja == destaque
         out.append(f'<circle cx="{px(x):.1f}" cy="{py(y):.1f}" r="{raio(f):.1f}" '
-                   f'fill="{SERIE_2 if joias else SERIE_1}" fill-opacity="{0.95 if joias else 0.5}" '
+                   f'fill="{SERIE_2 if alvo else SERIE_1}" fill-opacity="{0.95 if alvo else 0.5}" '
                    f'stroke="{SURF}" stroke-width="2"/>')
-        if joias:
-            out.append(f'<text x="{px(x) - 14:.1f}" y="{py(y) - raio(f) - 9:.1f}" text-anchor="end" '
-                       f'font-size="12.5" font-weight="700" fill="{INK}">Joias Elegance</text>')
+        if alvo:
+            # O rótulo segue o ponto: a loja não é sempre a mesma nem sempre está no canto direito.
+            # Ancorar sempre à esquerda jogaria o nome para fora da moldura numa base em que ela
+            # tenha aluguel baixo, e prender o y ao topo o esconderia atrás da margem.
+            direita = px(x) > ml + pw / 2
+            tx = px(x) + (-14 if direita else 14)
+            ty = max(py(y) - raio(f) - 9, mt + 12)
+            out.append(f'<text x="{tx:.1f}" y="{ty:.1f}" text-anchor="{"end" if direita else "start"}" '
+                       f'font-size="12.5" font-weight="700" fill="{INK}">{escape(loja)}</text>')
 
     out.append(f'<line x1="{ml}" y1="{mt + ph}" x2="{ml + pw}" y2="{mt + ph}" stroke="{EIXO}" stroke-width="1"/>')
     out.append(f'<text x="{ml + pw / 2:.1f}" y="{H - 10}" text-anchor="middle" font-size="12" fill="{INK_2}">'
@@ -67,6 +94,10 @@ def dispersao_lojas(livro: Livro) -> str:
                f'transform="rotate(-90 16 {mt + ph / 2:.1f})">Vendas por m² →</text>')
     out.append(f'<text x="{ml + 8}" y="{mt + 14}" font-size="11.5" fill="{MUTED}">'
                f'tamanho da bolha = fluxo de visitantes</text>')
+    if not destaque:
+        # Degradação: sem loja de alto ticket, o gráfico diz que não há — não aponta para outra.
+        out.append(f'<text x="{ml + 8}" y="{mt + 30}" font-size="11.5" fill="{MUTED}">'
+                   f'nenhuma loja isola alto ticket e baixo tráfego nesta base</text>')
     out.append("</svg>")
     return "\n".join(out)
 

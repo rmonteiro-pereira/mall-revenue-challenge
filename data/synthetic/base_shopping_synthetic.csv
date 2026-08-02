@@ -1,121 +1,121 @@
 ﻿Mês;Nome da Loja;Vendas/m² (R$);Aluguel/m² (R$);Fluxo de Visitantes (mil);Evento/Feriado
-Janeiro;Beleza Pura;874.48;100.78;6.88;Férias de verão
-Fevereiro;Beleza Pura;809.55;101.09;6.25;Carnaval
-Março;Beleza Pura;895.69;100.48;6.3;Sem evento especial
-Abril;Beleza Pura;960.8;101.4;6.79;Páscoa
-Maio;Beleza Pura;920.64;101.31;6.87;Dia das Mães
-Junho;Beleza Pura;1003.29;101.09;7.09;Dia dos Namorados / Festas Juninas
-Julho;Beleza Pura;963.79;104.55;6.89;Desconto de inverno
-Agosto;Beleza Pura;830.36;104.84;5.95;Dia dos Pais
-Setembro;Beleza Pura;1100.16;104.35;7.8;Setembro de compras
-Outubro;Beleza Pura;954.61;105.05;7.07;Dia das Crianças
-Novembro;Beleza Pura;1228.99;104.83;9.37;Black Friday
-Dezembro;Beleza Pura;1417.21;104.19;11.11;Natal
-Janeiro;Brinquedo Mania;917.16;104.98;8.08;Férias de verão
-Fevereiro;Brinquedo Mania;1007.99;104.92;8.18;Carnaval
-Março;Brinquedo Mania;950.25;104.76;7.54;Sem evento especial
-Abril;Brinquedo Mania;986.48;105.32;8.53;Páscoa
-Maio;Brinquedo Mania;1102.55;104.45;9.22;Dia das Mães
-Junho;Brinquedo Mania;1085.2;105.29;8.61;Dia dos Namorados / Festas Juninas
-Julho;Brinquedo Mania;898.44;108.12;7.24;Desconto de inverno
-Agosto;Brinquedo Mania;1045.17;109.01;8.24;Dia dos Pais
-Setembro;Brinquedo Mania;1133.81;108.73;9.04;Setembro de compras
-Outubro;Brinquedo Mania;1014.14;108.17;8.66;Dia das Crianças
-Novembro;Brinquedo Mania;1502.94;108.6;12.8;Black Friday
-Dezembro;Brinquedo Mania;1447.38;108.94;12.47;Natal
-Janeiro;Calçados Prime;1136.48;120.73;5.52;Férias de verão
-Fevereiro;Calçados Prime;1121.95;120.69;4.98;Carnaval
-Março;Calçados Prime;904.48;120.82;3.95;Sem evento especial
-Abril;Calçados Prime;1123.8;120.39;4.86;Páscoa
-Maio;Calçados Prime;1189.06;120.33;4.97;Dia das Mães
-Junho;Calçados Prime;1183.31;120.36;5.13;Dia dos Namorados / Festas Juninas
-Julho;Calçados Prime;1132.42;124.12;4.81;Desconto de inverno
-Agosto;Calçados Prime;1200.31;124.59;5.07;Dia dos Pais
-Setembro;Calçados Prime;1268.28;123.74;5.11;Setembro de compras
-Outubro;Calçados Prime;1235.31;123.62;5.26;Dia das Crianças
-Novembro;Calçados Prime;1410.45;125.54;6.34;Black Friday
-Dezembro;Calçados Prime;1732.87;124.89;7.78;Natal
-Janeiro;Casa & Estilo;1134.6;120.35;5.23;Férias de verão
-Fevereiro;Casa & Estilo;1104.07;120.6;4.96;Carnaval
-Março;Casa & Estilo;1090.2;120.58;4.58;Sem evento especial
-Abril;Casa & Estilo;1337.45;119.64;5.68;Páscoa
-Maio;Casa & Estilo;1398.17;120.14;5.68;Dia das Mães
-Junho;Casa & Estilo;1395.02;120.93;5.67;Dia dos Namorados / Festas Juninas
-Julho;Casa & Estilo;1398.07;125.32;5.65;Desconto de inverno
-Agosto;Casa & Estilo;1288.85;124.9;5.22;Dia dos Pais
-Setembro;Casa & Estilo;1471.46;124.17;5.8;Setembro de compras
-Outubro;Casa & Estilo;1270.63;123.64;5.54;Dia das Crianças
-Novembro;Casa & Estilo;1625.74;124.34;7.03;Black Friday
-Dezembro;Casa & Estilo;1970.3;124.37;8.54;Natal
-Janeiro;Esporte Total;1198.91;139.07;6.05;Férias de verão
-Fevereiro;Esporte Total;1283.92;138.9;6.01;Carnaval
-Março;Esporte Total;1198.1;138.14;5.2;Sem evento especial
-Abril;Esporte Total;1412.09;138.85;6.28;Páscoa
-Maio;Esporte Total;1530.18;138.45;6.69;Dia das Mães
-Junho;Esporte Total;1510.79;138.44;6.54;Dia dos Namorados / Festas Juninas
-Julho;Esporte Total;1201.89;143.11;5.57;Desconto de inverno
-Agosto;Esporte Total;1329.81;143.1;5.8;Dia dos Pais
-Setembro;Esporte Total;1567.94;143.79;7.0;Setembro de compras
-Outubro;Esporte Total;1441.2;142.82;6.71;Dia das Crianças
-Novembro;Esporte Total;2032.6;143.66;9.36;Black Friday
-Dezembro;Esporte Total;2004.21;142.69;9.49;Natal
-Janeiro;Joias Elegance;1441.3;142.53;5.78;Férias de verão
-Fevereiro;Joias Elegance;1476.02;142.73;5.51;Carnaval
-Março;Joias Elegance;1432.86;143.52;5.09;Sem evento especial
-Abril;Joias Elegance;1590.89;141.52;5.86;Páscoa
-Maio;Joias Elegance;1764.52;142.57;6.39;Dia das Mães
-Junho;Joias Elegance;1834.37;142.66;6.53;Dia dos Namorados / Festas Juninas
-Julho;Joias Elegance;1460.59;147.55;5.55;Desconto de inverno
-Agosto;Joias Elegance;1461.81;148.4;5.25;Dia dos Pais
-Setembro;Joias Elegance;1869.65;147.91;6.61;Setembro de compras
-Outubro;Joias Elegance;1509.23;147.17;5.7;Dia das Crianças
-Novembro;Joias Elegance;2034.55;147.21;7.77;Black Friday
-Dezembro;Joias Elegance;2242.19;148.34;8.54;Natal
-Janeiro;Livraria Horizonte;1698.28;146.41;4.92;Férias de verão
-Fevereiro;Livraria Horizonte;1804.83;147.1;4.72;Carnaval
-Março;Livraria Horizonte;1728.16;147.61;4.43;Sem evento especial
-Abril;Livraria Horizonte;1685.53;146.47;4.63;Páscoa
-Maio;Livraria Horizonte;1859.23;147.02;4.93;Dia das Mães
-Junho;Livraria Horizonte;1988.23;146.73;5.16;Dia dos Namorados / Festas Juninas
-Julho;Livraria Horizonte;1799.84;150.86;4.59;Desconto de inverno
-Agosto;Livraria Horizonte;1690.99;150.95;4.28;Dia dos Pais
-Setembro;Livraria Horizonte;2200.88;152.87;5.54;Setembro de compras
-Outubro;Livraria Horizonte;1906.95;152.44;4.94;Dia das Crianças
-Novembro;Livraria Horizonte;2481.79;151.46;6.59;Black Friday
-Dezembro;Livraria Horizonte;2585.66;150.06;7.57;Natal
-Janeiro;Moda Viva;1800.93;169.74;9.77;Férias de verão
-Fevereiro;Moda Viva;1768.94;169.11;8.89;Carnaval
-Março;Moda Viva;1755.57;169.8;7.71;Sem evento especial
-Abril;Moda Viva;1958.54;168.62;9.32;Páscoa
-Maio;Moda Viva;2242.4;168.81;10.7;Dia das Mães
-Junho;Moda Viva;2169.58;170.73;9.63;Dia dos Namorados / Festas Juninas
-Julho;Moda Viva;1961.56;174.24;9.55;Desconto de inverno
-Agosto;Moda Viva;1898.15;175.29;8.51;Dia dos Pais
-Setembro;Moda Viva;2282.75;175.48;10.37;Setembro de compras
-Outubro;Moda Viva;2148.86;175.6;10.36;Dia das Crianças
-Novembro;Moda Viva;2436.5;176.1;11.9;Black Friday
-Dezembro;Moda Viva;3016.65;174.28;15.36;Natal
-Janeiro;Sabor Gourmet;1950.55;164.94;7.8;Férias de verão
-Fevereiro;Sabor Gourmet;1988.81;164.79;7.72;Carnaval
-Março;Sabor Gourmet;1781.48;165.25;6.41;Sem evento especial
-Abril;Sabor Gourmet;2201.85;166.83;7.73;Páscoa
-Maio;Sabor Gourmet;2226.63;165.92;8.06;Dia das Mães
-Junho;Sabor Gourmet;2090.94;165.75;7.84;Dia dos Namorados / Festas Juninas
-Julho;Sabor Gourmet;2173.98;170.61;7.69;Desconto de inverno
-Agosto;Sabor Gourmet;2156.96;169.99;7.91;Dia dos Pais
-Setembro;Sabor Gourmet;2446.19;172.24;8.75;Setembro de compras
-Outubro;Sabor Gourmet;2095.81;172.59;8.0;Dia das Crianças
-Novembro;Sabor Gourmet;2828.26;170.97;10.38;Black Friday
-Dezembro;Sabor Gourmet;3104.26;170.0;12.02;Natal
-Janeiro;Tech Center;2147.11;192.62;7.47;Férias de verão
-Fevereiro;Tech Center;2243.48;191.57;7.0;Carnaval
-Março;Tech Center;2218.09;192.62;6.64;Sem evento especial
-Abril;Tech Center;2487.88;191.28;7.51;Páscoa
-Maio;Tech Center;2699.57;194.33;7.93;Dia das Mães
-Junho;Tech Center;2471.26;192.82;7.35;Dia dos Namorados / Festas Juninas
-Julho;Tech Center;2506.46;198.89;7.68;Desconto de inverno
-Agosto;Tech Center;2549.64;199.32;8.01;Dia dos Pais
-Setembro;Tech Center;2787.96;199.06;7.98;Setembro de compras
-Outubro;Tech Center;2509.66;197.98;7.82;Dia das Crianças
-Novembro;Tech Center;3311.26;197.61;10.2;Black Friday
-Dezembro;Tech Center;3313.4;199.35;10.88;Natal
+Janeiro;Beleza Pura;1195.97;118.72;5.85;Férias de verão
+Fevereiro;Beleza Pura;1107.16;119.09;5.31;Carnaval
+Março;Beleza Pura;1224.97;118.37;5.35;Sem evento especial
+Abril;Beleza Pura;1314.02;119.46;5.77;Páscoa
+Maio;Beleza Pura;1259.1;119.35;5.83;Dia das Mães
+Junho;Beleza Pura;1372.12;119.09;6.03;Dia dos Namorados / Festas Juninas
+Julho;Beleza Pura;1318.11;123.16;5.85;Desconto de inverno
+Agosto;Beleza Pura;1135.63;123.51;5.05;Dia dos Pais
+Setembro;Beleza Pura;1504.61;122.93;6.62;Setembro de compras
+Outubro;Beleza Pura;1305.55;123.76;6.01;Dia das Crianças
+Novembro;Beleza Pura;1680.81;123.49;7.96;Black Friday
+Dezembro;Beleza Pura;1938.22;122.74;9.44;Natal
+Janeiro;Brinquedo Mania;1715.48;168.21;7.82;Férias de verão
+Fevereiro;Brinquedo Mania;1885.35;168.12;7.92;Carnaval
+Março;Brinquedo Mania;1777.36;167.85;7.3;Sem evento especial
+Abril;Brinquedo Mania;1845.12;168.75;8.26;Páscoa
+Maio;Brinquedo Mania;2062.22;167.36;8.92;Dia das Mães
+Junho;Brinquedo Mania;2029.78;168.71;8.33;Dia dos Namorados / Festas Juninas
+Julho;Brinquedo Mania;1680.46;173.24;7.01;Desconto de inverno
+Agosto;Brinquedo Mania;1954.91;174.67;7.97;Dia dos Pais
+Setembro;Brinquedo Mania;2120.7;174.21;8.75;Setembro de compras
+Outubro;Brinquedo Mania;1896.86;173.32;8.38;Dia das Crianças
+Novembro;Brinquedo Mania;2811.12;174.01;12.39;Black Friday
+Dezembro;Brinquedo Mania;2707.21;174.55;12.07;Natal
+Janeiro;Calçados Prime;1725.26;146.21;7.92;Férias de verão
+Fevereiro;Calçados Prime;1703.2;146.16;7.14;Carnaval
+Março;Calçados Prime;1373.06;146.32;5.67;Sem evento especial
+Abril;Calçados Prime;1706.01;145.8;6.97;Páscoa
+Maio;Calçados Prime;1805.07;145.73;7.14;Dia das Mães
+Junho;Calçados Prime;1796.35;145.76;7.37;Dia dos Namorados / Festas Juninas
+Julho;Calçados Prime;1719.1;150.31;6.91;Desconto de inverno
+Agosto;Calçados Prime;1822.15;150.88;7.27;Dia dos Pais
+Setembro;Calçados Prime;1925.34;149.85;7.34;Setembro de compras
+Outubro;Calçados Prime;1875.28;149.7;7.55;Dia das Crianças
+Novembro;Calçados Prime;2141.16;152.02;9.1;Black Friday
+Dezembro;Calçados Prime;2630.62;151.25;11.16;Natal
+Janeiro;Casa & Estilo;1259.41;136.45;6.46;Férias de verão
+Fevereiro;Casa & Estilo;1225.52;136.73;6.13;Carnaval
+Março;Casa & Estilo;1210.12;136.71;5.66;Sem evento especial
+Abril;Casa & Estilo;1484.57;135.65;7.02;Páscoa
+Maio;Casa & Estilo;1551.97;136.21;7.02;Dia das Mães
+Junho;Casa & Estilo;1548.47;137.11;7.01;Dia dos Namorados / Festas Juninas
+Julho;Casa & Estilo;1551.86;142.08;6.98;Desconto de inverno
+Agosto;Casa & Estilo;1430.62;141.61;6.45;Dia dos Pais
+Setembro;Casa & Estilo;1633.32;140.78;7.17;Setembro de compras
+Outubro;Casa & Estilo;1410.4;140.18;6.85;Dia das Crianças
+Novembro;Casa & Estilo;1804.57;140.98;8.69;Black Friday
+Dezembro;Casa & Estilo;2187.03;141.01;10.56;Natal
+Janeiro;Esporte Total;789.76;99.3;4.8;Férias de verão
+Fevereiro;Esporte Total;845.75;99.18;4.77;Carnaval
+Março;Esporte Total;789.22;98.64;4.13;Sem evento especial
+Abril;Esporte Total;930.19;99.14;4.99;Páscoa
+Maio;Esporte Total;1007.97;98.85;5.31;Dia das Mães
+Junho;Esporte Total;995.21;98.85;5.19;Dia dos Namorados / Festas Juninas
+Julho;Esporte Total;791.72;102.19;4.42;Desconto de inverno
+Agosto;Esporte Total;875.99;102.18;4.61;Dia dos Pais
+Setembro;Esporte Total;1032.85;102.67;5.56;Setembro de compras
+Outubro;Esporte Total;949.36;101.98;5.32;Dia das Crianças
+Novembro;Esporte Total;1338.94;102.58;7.43;Black Friday
+Dezembro;Esporte Total;1320.24;101.88;7.54;Natal
+Janeiro;Joias Elegance;1971.16;165.33;8.85;Férias de verão
+Fevereiro;Joias Elegance;2018.66;165.57;8.43;Carnaval
+Março;Joias Elegance;1959.62;166.48;7.78;Sem evento especial
+Abril;Joias Elegance;2175.75;164.16;8.97;Páscoa
+Maio;Joias Elegance;2413.21;165.38;9.77;Dia das Mães
+Junho;Joias Elegance;2508.73;165.48;9.98;Dia dos Namorados / Festas Juninas
+Julho;Joias Elegance;1997.54;171.15;8.49;Desconto de inverno
+Agosto;Joias Elegance;1999.21;172.14;8.03;Dia dos Pais
+Setembro;Joias Elegance;2556.99;171.57;10.11;Setembro de compras
+Outubro;Joias Elegance;2064.07;170.71;8.72;Dia das Crianças
+Novembro;Joias Elegance;2782.52;170.76;11.89;Black Friday
+Dezembro;Joias Elegance;3066.49;172.07;13.06;Natal
+Janeiro;Livraria Horizonte;1007.84;103.01;5.71;Férias de verão
+Fevereiro;Livraria Horizonte;1071.08;103.5;5.48;Carnaval
+Março;Livraria Horizonte;1025.58;103.86;5.14;Sem evento especial
+Abril;Livraria Horizonte;1000.28;103.05;5.37;Páscoa
+Maio;Livraria Horizonte;1103.36;103.44;5.72;Dia das Mães
+Junho;Livraria Horizonte;1179.92;103.23;5.99;Dia dos Namorados / Festas Juninas
+Julho;Livraria Horizonte;1068.12;106.14;5.33;Desconto de inverno
+Agosto;Livraria Horizonte;1003.52;106.2;4.96;Dia dos Pais
+Setembro;Livraria Horizonte;1306.11;107.55;6.43;Setembro de compras
+Outubro;Livraria Horizonte;1131.68;107.25;5.73;Dia das Crianças
+Novembro;Livraria Horizonte;1472.82;106.56;7.66;Black Friday
+Dezembro;Livraria Horizonte;1534.46;105.58;8.79;Natal
+Janeiro;Moda Viva;2218.93;192.06;5.01;Férias de verão
+Fevereiro;Moda Viva;2179.51;191.35;4.56;Carnaval
+Março;Moda Viva;2163.04;192.13;3.96;Sem evento especial
+Abril;Moda Viva;2413.12;190.8;4.78;Páscoa
+Maio;Moda Viva;2762.86;191.01;5.49;Dia das Mães
+Junho;Moda Viva;2673.14;193.18;4.94;Dia dos Namorados / Festas Juninas
+Julho;Moda Viva;2416.84;197.16;4.9;Desconto de inverno
+Agosto;Moda Viva;2338.7;198.35;4.37;Dia dos Pais
+Setembro;Moda Viva;2812.57;198.56;5.33;Setembro de compras
+Outubro;Moda Viva;2647.61;198.7;5.32;Dia das Crianças
+Novembro;Moda Viva;3002.01;199.26;6.11;Black Friday
+Dezembro;Moda Viva;3716.81;197.2;7.88;Natal
+Janeiro;Sabor Gourmet;1426.22;140.71;7.59;Férias de verão
+Fevereiro;Sabor Gourmet;1454.2;140.58;7.51;Carnaval
+Março;Sabor Gourmet;1302.61;140.97;6.23;Sem evento especial
+Abril;Sabor Gourmet;1609.97;142.31;7.52;Páscoa
+Maio;Sabor Gourmet;1628.09;141.54;7.84;Dia das Mães
+Junho;Sabor Gourmet;1528.88;141.39;7.63;Dia dos Namorados / Festas Juninas
+Julho;Sabor Gourmet;1589.59;145.54;7.48;Desconto de inverno
+Agosto;Sabor Gourmet;1577.15;145.01;7.69;Dia dos Pais
+Setembro;Sabor Gourmet;1788.63;146.93;8.51;Setembro de compras
+Outubro;Sabor Gourmet;1532.44;147.23;7.78;Dia das Crianças
+Novembro;Sabor Gourmet;2068.0;145.84;10.09;Black Friday
+Dezembro;Sabor Gourmet;2269.81;145.02;11.69;Natal
+Janeiro;Tech Center;1034.17;118.4;6.31;Férias de verão
+Fevereiro;Tech Center;1080.59;117.76;5.92;Carnaval
+Março;Tech Center;1068.36;118.41;5.62;Sem evento especial
+Abril;Tech Center;1198.31;117.58;6.35;Páscoa
+Maio;Tech Center;1300.27;119.45;6.7;Dia das Mães
+Junho;Tech Center;1190.3;118.53;6.21;Dia dos Namorados / Festas Juninas
+Julho;Tech Center;1207.26;122.26;6.49;Desconto de inverno
+Agosto;Tech Center;1228.05;122.52;6.77;Dia dos Pais
+Setembro;Tech Center;1342.84;122.36;6.75;Setembro de compras
+Outubro;Tech Center;1208.8;121.7;6.61;Dia das Crianças
+Novembro;Tech Center;1594.9;121.47;8.62;Black Friday
+Dezembro;Tech Center;1595.93;122.54;9.2;Natal

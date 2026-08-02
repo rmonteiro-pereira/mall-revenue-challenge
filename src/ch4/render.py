@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .facts import Fato, Livro
+from .facts import Fato, Livro, PropriedadeAusente
 from .sources import REPO_ROOT, FonteAusente
 
 TOKEN = re.compile(r"\{\{\s*([a-z0-9_]+)\s*\}\}")
@@ -32,6 +32,7 @@ def render_text(template: str, livro: Livro) -> tuple[str, list[Fato]]:
     usados: dict[str, Fato] = {}
     faltantes: list[str] = []
     desconhecidos: list[str] = []
+    insustentaveis: list[str] = []
 
     def substitute(match: re.Match) -> str:
         nome = match.group(1)
@@ -43,12 +44,15 @@ def render_text(template: str, livro: Livro) -> tuple[str, list[Fato]]:
         except FonteAusente as exc:
             faltantes.append(f"{nome}: {exc}")
             return match.group(0)
+        except PropriedadeAusente as exc:
+            insustentaveis.append(f"{nome}: {exc}")
+            return match.group(0)
         usados[nome] = f
         return f.texto
 
     saida = TOKEN.sub(substitute, template)
 
-    if desconhecidos or faltantes:
+    if desconhecidos or faltantes or insustentaveis:
         partes = []
         if desconhecidos:
             partes.append(
@@ -58,6 +62,13 @@ def render_text(template: str, livro: Livro) -> tuple[str, list[Fato]]:
             )
         if faltantes:
             partes.append("tokens cuja fonte ainda não existe:\n  - " + "\n  - ".join(sorted(set(faltantes))))
+        if insustentaveis:
+            partes.append(
+                "tokens cuja propriedade não se sustenta sobre esta base — a fonte existe, o que "
+                "não existe é o fenômeno que a frase afirma. Reescreva o trecho sem nomear a loja, "
+                "ou rode sobre a base em que a propriedade vale:\n  - "
+                + "\n  - ".join(sorted(set(insustentaveis)))
+            )
         raise RenderIncompleto("\n\n".join(partes))
 
     return saida, [usados[k] for k in sorted(usados)]

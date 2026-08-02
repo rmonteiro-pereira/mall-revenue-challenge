@@ -34,7 +34,7 @@ A seção 6 lista, item a item, o que este dado não permite afirmar.
 | ação | efeito esperado | de onde sai |
 |---|---|---|
 | Campanha de baixa temporada em **março**, mirando fluxo | {{cenario_vendas_delta}} em vendas no mês, **{{cenario_ganho_marco_m2}}/m²** | modelo condicional, elasticidade {{elasticidade}} |
-| Priorizar lojas de alto ticket na campanha | Joias Elegance rende **{{cenario_joias_ganho_m2}}/m²** no mesmo cenário | mesmo modelo, por loja |
+| Priorizar lojas de alto ticket na campanha | {{alto_ticket_loja}} rende **{{cenario_alto_ticket_ganho_m2}}/m²** no mesmo cenário | mesmo modelo, por loja |
 | **Não** mexer em aluguel esperando efeito em vendas | — | seção 2, três motivos independentes |
 
 Março é o alvo por eliminação, não por preferência: é o **único mês sem evento** — o rótulo na base
@@ -78,9 +78,9 @@ operação, e a única acionável.
 > {{corr_fluxo_within_demean}}. Mesma conclusão, números diferentes. Este relatório usa a primeira
 > e reporta as duas, porque quem recomputar vai encontrar uma delas.
 
-**Joias Elegance é o caso que torna isso visível.** É a loja com a **maior venda por m² do shopping**
-({{joias_vendas_m2}}, {{joias_vendas_posicao}} de 10) e, ao mesmo tempo, o **menor fluxo**
-({{joias_fluxo_posicao}} de 10). Alto ticket, baixo tráfego. Numa nuvem de dez pontos ela puxa
+**{{alto_ticket_loja}} é o caso que torna isso visível.** É a loja com a **maior venda por m² do shopping**
+({{alto_ticket_vendas_m2}}, {{alto_ticket_vendas_posicao}} de 10) e, ao mesmo tempo, o **menor fluxo**
+({{alto_ticket_fluxo_posicao}} de 10). Alto ticket, baixo tráfego. Numa nuvem de dez pontos ela puxa
 sozinha a reta de "aluguel alto = vendas altas" — e o que ela de fato mostra é que aluguel e vendas
 medem, os dois, *que loja é aquela*.
 

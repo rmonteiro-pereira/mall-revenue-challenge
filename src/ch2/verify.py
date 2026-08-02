@@ -153,6 +153,11 @@ def checar_schema() -> Checador:
         paths.MODEL_CARD_JSON: [
             "pode_afirmar", "nao_pode_afirmar", "dados_que_eu_pediria",
         ],
+        paths.DIAGNOSTICOS_JSON: [
+            "regime_amostral", "multicolinearidade", "heterocedasticidade",
+            "autocorrelacao", "normalidade", "influencia", "pca",
+            "especificacao_funcional", "o_que_muda_nas_conclusoes",
+        ],
     }
 
     for caminho, chaves in exigido.items():
@@ -199,6 +204,31 @@ def checar_schema() -> Checador:
             len(distintos) == 1,
             f"{len(distintos)} combinação(ões) rótulo+hash",
             "1",
+        )
+
+    # The diagnostics are structural, not numeric: the VIF of log(fluxo) has to
+    # cross the cut-off between the two specifications on ANY base where the
+    # `por_que_nao_empilhar` claim is true. Checked as `cond`, so a synthetic run
+    # is held to it too — a value check would be waived there and this is exactly
+    # the claim that must not be waived.
+    if paths.DIAGNOSTICOS_JSON.exists():
+        d = json.loads(paths.DIAGNOSTICOS_JSON.read_text(encoding="utf-8"))
+        m = d["multicolinearidade"]
+        c.cond(
+            "VIF do fluxo abaixo do corte sem FE de mes",
+            m["vif_log_fluxo_sem_fe_mes"] < m["corte_vif"],
+            f"{m['vif_log_fluxo_sem_fe_mes']:.2f}",
+            f"< {m['corte_vif']:.0f}",
+        )
+        c.cond(
+            "VIF do fluxo acima do corte com FE de mes",
+            m["vif_log_fluxo_com_fe_mes"] > m["corte_vif"],
+            f"{m['vif_log_fluxo_com_fe_mes']:.2f}",
+            f"> {m['corte_vif']:.0f}",
+        )
+        c.cond(
+            "balanco de conclusoes foi calculado",
+            bool(d["o_que_muda_nas_conclusoes"]["fortalecidas"]),
         )
 
     if paths.MODELO_SAZONAL_JSON.exists():

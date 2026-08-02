@@ -300,6 +300,165 @@ def _(l):
 
 # ---------------------------------------------------------------- B. lojas
 
+class PropriedadeAusente(Exception):
+    """A propriedade que o fato afirma não se sustenta sobre a base montada.
+
+    Não é fonte faltando nem defeito de código: é a base dizendo que aquela frase não pode ser
+    escrita. Quem renderiza trata como token irresolvível — um entregável que não sai é melhor que
+    um entregável que nomeia a loja errada com confiança.
+    """
+
+
+@dataclass(frozen=True)
+class AltoTicket:
+    """A loja de alto ticket e baixo tráfego, descoberta no dado, com os números que a sustentam.
+
+    `confirmada` é o campo que importa: `loja` guarda sempre a melhor candidata (útil para
+    diagnóstico), mas só pode ser **nomeada** num entregável quando `confirmada` é verdadeiro.
+    """
+
+    loja: str | None
+    vendas_m2_media: float
+    fluxo_mil_medio: float
+    aluguel_m2_medio: float
+    razao: float
+    pos_vendas: int
+    pos_fluxo: int
+    n_lojas: int
+    vice: str | None
+    vice_razao: float
+    margem: float
+    confirmada: bool
+    motivo: str
+
+
+#: Até que posição no ranking de menor fluxo ainda conta como "baixo tráfego" ("o menor ou quase
+#: menor" — 1º ou 2º de dez).
+POS_FLUXO_MAX = 2
+#: Quanto a campeã precisa liderar a segunda colocada em razão para haver "uma loja que puxa a reta
+#: sozinha". Nas duas bases montadas a folga real é de ~2,0×; um ranking apertado não é o fenômeno.
+MARGEM_MIN = 1.25
+
+
+def _sem_alto_ticket(n: int, motivo: str) -> AltoTicket:
+    nan = float("nan")
+    return AltoTicket(None, nan, nan, nan, nan, 0, 0, n, None, nan, nan, False, motivo)
+
+
+def loja_alto_ticket(livro: "Livro") -> AltoTicket:
+    """Descobre no dado a loja de alto ticket e baixo tráfego. Nenhum nome de loja aparece aqui.
+
+    A loja "de alto ticket e baixo tráfego" é uma **propriedade do dado**, não um nome: é a que
+    vende muito por m² recebendo pouca gente. Na base do empregador ela se chama Joias Elegance; no
+    substituto sintético a permutação perfil→nome é sorteada da seed, de propósito, e o nome é
+    outro. Cravar o nome em código faz o entregável narrar a loja errada com confiança — que é
+    exatamente o defeito que esta função existe para impedir.
+
+    **Critério de escolha.** Vence a maior razão ``vendas_m2_media / fluxo_mil_medio`` — reais de
+    venda por m² por mil visitantes. É a única grandeza que junta as duas metades da afirmação
+    ("vende muito", "recebe pouca gente") num número só, e é ela que separa a joalheria do resto:
+    nas duas bases montadas a campeã fica em ~500 enquanto as outras nove formam um pelotão entre
+    180 e 250. Ordenar só por vendas/m² escolheria uma loja movimentada de ticket alto; ordenar só
+    por fluxo escolheria a loja pequena e fraca. A razão é o que exige as duas coisas ao mesmo tempo.
+
+    **Critério de confirmação.** A escolha só vira afirmação publicável se as três condições valerem:
+
+    1. a campeã é a **1ª em vendas/m²** — "a maior venda por m² do shopping" é literalmente o que os
+       entregáveis dizem sobre ela;
+    2. está entre as ``POS_FLUXO_MAX`` de **menor fluxo** — "o menor, ou quase menor";
+    3. a razão dela é pelo menos ``MARGEM_MIN``× a da segunda colocada — sem essa folga não existe
+       "uma loja que puxa a reta sozinha", existe um ranking apertado.
+
+    **Quando não vale**, ``confirmada`` é falso e ``motivo`` diz qual condição falhou e com que
+    número. O gráfico degrada para anotação genérica, as conferências viram achado e os fatos que
+    nomeariam a loja levantam `PropriedadeAusente`. Em nenhum caminho a seta aponta para outra loja.
+
+    Fonte: ``data/processed/dim_loja.csv`` (CH-1) — colunas vendas_m2_media, fluxo_mil_medio,
+    aluguel_m2_medio.
+    """
+    todas = list(livro.dim)
+    n = len(todas)
+    lojas = [
+        r for r in todas
+        if isinstance(r.get("vendas_m2_media"), (int, float))
+        and isinstance(r.get("fluxo_mil_medio"), (int, float))
+        and r["fluxo_mil_medio"] > 0
+    ]
+    if len(lojas) < 2:
+        return _sem_alto_ticket(
+            n,
+            f"dim_loja.csv tem {len(lojas)} loja(s) com vendas/m² e fluxo positivo utilizáveis — "
+            "não há ranking a comparar, então não há loja de alto ticket a nomear",
+        )
+
+    razoes = sorted(
+        ((r["vendas_m2_media"] / r["fluxo_mil_medio"], r) for r in lojas),
+        key=lambda par: -par[0],
+    )
+    razao, row = razoes[0]
+    vice_razao, vice_row = razoes[1]
+    loja, vice = row["loja"], vice_row["loja"]
+
+    ordem_vendas = [r["loja"] for r in sorted(todas, key=lambda r: -r["vendas_m2_media"])]
+    ordem_fluxo = [r["loja"] for r in sorted(todas, key=lambda r: r["fluxo_mil_medio"])]
+    pos_vendas = ordem_vendas.index(loja) + 1
+    pos_fluxo = ordem_fluxo.index(loja) + 1
+    margem = razao / vice_razao if vice_razao > 0 else float("inf")
+
+    falhas: list[str] = []
+    if pos_vendas != 1:
+        falhas.append(
+            f"não tem a maior venda/m² (é a {pos_vendas}ª de {n}; a maior é {ordem_vendas[0]})"
+        )
+    if pos_fluxo > POS_FLUXO_MAX:
+        falhas.append(
+            f"não está entre os {POS_FLUXO_MAX} menores fluxos (é o {pos_fluxo}º menor de {n})"
+        )
+    if margem < MARGEM_MIN:
+        falhas.append(
+            f"lidera a razão por apenas {margem:.2f}×, abaixo do mínimo de {MARGEM_MIN:.2f}× — "
+            f"a segunda colocada ({vice}, {vice_razao:.0f}) está perto demais para alguém dizer "
+            "que uma loja sozinha puxa a reta"
+        )
+
+    if falhas:
+        motivo = (
+            "nenhuma loja concentra alto ticket e baixo tráfego nesta base: a de maior razão "
+            f"vendas/m² por mil visitantes ({loja}, {razao:.0f}) " + "; ".join(falhas)
+        )
+    else:
+        motivo = (
+            f"{loja} tem a maior venda/m² do shopping ({row['vendas_m2_media']:.2f}/m²) e o "
+            f"{pos_fluxo}º menor fluxo de {n} ({row['fluxo_mil_medio']:.2f} mil), razão de "
+            f"{razao:.0f} R$/m² por mil visitantes — {margem:.2f}× a da segunda colocada "
+            f"({vice}, {vice_razao:.0f})"
+        )
+
+    return AltoTicket(
+        loja=loja,
+        vendas_m2_media=row["vendas_m2_media"],
+        fluxo_mil_medio=row["fluxo_mil_medio"],
+        aluguel_m2_medio=row["aluguel_m2_medio"],
+        razao=razao,
+        pos_vendas=pos_vendas,
+        pos_fluxo=pos_fluxo,
+        n_lojas=n,
+        vice=vice,
+        vice_razao=vice_razao,
+        margem=margem,
+        confirmada=not falhas,
+        motivo=motivo,
+    )
+
+
+def alto_ticket_confirmado(livro: "Livro") -> AltoTicket:
+    """`loja_alto_ticket`, mas levanta `PropriedadeAusente` em vez de devolver uma loja inominável."""
+    achado = loja_alto_ticket(livro)
+    if not achado.confirmada:
+        raise PropriedadeAusente(achado.motivo)
+    return achado
+
+
 @fato("aluguel_pct_min")
 def _(l):
     row = min(l.dim, key=lambda r: r["aluguel_pct_vendas"])
@@ -356,30 +515,51 @@ def _(l):
     return Fato("fluxo_total", v, fmt.num(v, 2) + " mil", f"{F1}, soma de fluxo_mil nas 120 linhas")
 
 
-@fato("joias_fluxo_mil")
+#: Como todo fato de alto ticket descreve a sua fonte: a loja é achada, não sabida.
+F2_AT = (f"{F2}, loja descoberta pela maior razão vendas_m2_media/fluxo_mil_medio "
+         f"(ver loja_alto_ticket)")
+
+
+@fato("alto_ticket_loja")
 def _(l):
-    v = l.loja("Joias Elegance")["fluxo_mil_medio"]
-    return Fato("joias_fluxo_mil", v, fmt.num(v, 2) + " mil", f"{F2}, fluxo_mil_medio de Joias Elegance")
+    a = alto_ticket_confirmado(l)
+    return Fato("alto_ticket_loja", a.loja, a.loja, F2_AT)
 
 
-@fato("joias_vendas_m2")
+@fato("alto_ticket_fluxo_mil")
 def _(l):
-    v = l.loja("Joias Elegance")["vendas_m2_media"]
-    return Fato("joias_vendas_m2", v, fmt.brl(v), f"{F2}, vendas_m2_media de Joias Elegance")
+    a = alto_ticket_confirmado(l)
+    return Fato("alto_ticket_fluxo_mil", a.fluxo_mil_medio, fmt.num(a.fluxo_mil_medio, 2) + " mil",
+                f"{F2_AT} — fluxo_mil_medio")
 
 
-@fato("joias_fluxo_posicao")
+@fato("alto_ticket_vendas_m2")
 def _(l):
-    ordenado = sorted(l.dim, key=lambda r: r["fluxo_mil_medio"])
-    pos = [r["loja"] for r in ordenado].index("Joias Elegance") + 1
-    return Fato("joias_fluxo_posicao", pos, f"{pos}º", f"{F2}, posição de Joias Elegance em fluxo_mil_medio (menor para maior)")
+    a = alto_ticket_confirmado(l)
+    return Fato("alto_ticket_vendas_m2", a.vendas_m2_media, fmt.brl(a.vendas_m2_media),
+                f"{F2_AT} — vendas_m2_media")
 
 
-@fato("joias_vendas_posicao")
+@fato("alto_ticket_razao")
 def _(l):
-    ordenado = sorted(l.dim, key=lambda r: -r["vendas_m2_media"])
-    pos = [r["loja"] for r in ordenado].index("Joias Elegance") + 1
-    return Fato("joias_vendas_posicao", pos, f"{pos}º", f"{F2}, posição de Joias Elegance em vendas_m2_media (maior para menor)")
+    a = alto_ticket_confirmado(l)
+    return Fato("alto_ticket_razao", a.razao, fmt.num(a.razao, 0),
+                f"{F2_AT} — vendas_m2_media dividida por fluxo_mil_medio",
+                "R$/m² por mil visitantes")
+
+
+@fato("alto_ticket_fluxo_posicao")
+def _(l):
+    a = alto_ticket_confirmado(l)
+    return Fato("alto_ticket_fluxo_posicao", a.pos_fluxo, f"{a.pos_fluxo}º",
+                f"{F2_AT} — posição em fluxo_mil_medio (menor para maior)")
+
+
+@fato("alto_ticket_vendas_posicao")
+def _(l):
+    a = alto_ticket_confirmado(l)
+    return Fato("alto_ticket_vendas_posicao", a.pos_vendas, f"{a.pos_vendas}º",
+                f"{F2_AT} — posição em vendas_m2_media (maior para menor)")
 
 
 # ---------------------------------------------------------------- C. correlações (CH-4 recomputa, nomeando o estimador)
@@ -589,11 +769,19 @@ def _(l):
                 f"— medida em R$/m², não depende da premissa de área")
 
 
-@fato("cenario_joias_ganho_m2")
+@fato("cenario_alto_ticket_ganho_m2")
 def _(l):
-    v = float(l.insights["cenario_marco"]["ganho_r$_por_m2_por_loja_lift10"]["Joias Elegance"])
-    return Fato("cenario_joias_ganho_m2", v, fmt.brl(v),
-                f"{J_IN}, cenario_marco.ganho_r$_por_m2_por_loja_lift10, Joias Elegance")
+    a = alto_ticket_confirmado(l)
+    por_loja = l.insights["cenario_marco"]["ganho_r$_por_m2_por_loja_lift10"]
+    if a.loja not in por_loja:
+        raise PropriedadeAusente(
+            f"{J_IN} não traz {a.loja!r} em cenario_marco.ganho_r$_por_m2_por_loja_lift10 — "
+            f"a CH-2 rodou sobre outra base que a CH-1 (lojas publicadas: {sorted(por_loja)})"
+        )
+    v = float(por_loja[a.loja])
+    return Fato("cenario_alto_ticket_ganho_m2", v, fmt.brl(v),
+                f"{J_IN}, cenario_marco.ganho_r$_por_m2_por_loja_lift10 da loja de alto ticket "
+                f"descoberta em {F2}")
 
 
 # ---------------------------------------------------------------- G. o aluguel não é alavanca
