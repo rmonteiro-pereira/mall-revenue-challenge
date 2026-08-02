@@ -14,13 +14,13 @@ está errada**, também na seção 5.
 | item | valor | como conferi |
 |---|---|---|
 | branch | `ch1/fundacao`, no worktree `.worktrees/ch1` | `git rev-parse --abbrev-ref HEAD` |
-| commits não empurrados | **42** | `git rev-list --count origin/main..HEAD` |
+| commits não empurrados | **45** ao fechar este arquivo — o comando é a autoridade, não o número | `git rev-list --count origin/main..HEAD` |
 | atraso em relação à `origin/main` | **0** — nada a integrar | `git rev-list --left-right --count` |
 | gate de ancestralidade | **passa** | `git merge-base --is-ancestor origin/main HEAD` |
-| suíte | **597 passed** (antes das duas últimas adições deste turno) | `pytest tests/ -q` |
+| suíte | **599 passed**, 0 skipped | `pytest tests/ -q` |
 | visibilidade do repositório | **privado** | `gh repo view --json isPrivate` |
 
-**Nada foi empurrado, de propósito.** Os 42 commits estão só nesta máquina. O motivo não é
+**Nada foi empurrado, de propósito.** Os commits estão só nesta máquina. O motivo não é
 o gate de ancestralidade, que passa: é que **dois gates do CI só se provam no runner** — "O
 runner não tem `data/raw`" e "A procedência diz sintético, e chegou nos entregáveis" —, e
 esta máquina *tem* `data/raw/` e rodou o pipeline sobre a base real. Localmente eles não
@@ -74,8 +74,8 @@ consertados e conferidos um a um.
 | **#17** | tarefa do to-do | `docs/BASE-REAL-VS-SINTETICA.md` (41,7 KB, **não rastreado**) mediu uma base sintética que não existe mais — o `sha` do snapshot é `342c9f4c`, o do disco é `d5be8c8f`. **Recomendo aposentar**, não regerar: a comparação real-vs-sintético que interessa já está publicada no `BENCHMARK-ROSTER.md`, medida sobre a base atual. Como está fora do git, nada errado foi publicado. |
 | **FH-30** | fila humana | publicar ou não os renders sobre a base real. **Corrigi a premissa deste item hoje:** eu tinha escrito "repositório público" e ele é **privado**. Some o risco de exposição irreversível; sobra a decisão de deixar o histórico permanentemente incompatível com abrir o repo depois. |
 | **FH-31** | fila humana | `reports/benchmark-roster-v2.json` (6,8 MB) sustenta o documento inteiro do benchmark e **está no `.gitignore`** — o link publicado não abre num clone. Quatro saídas, medidas, no item. `gzip -9` dá 546 KB. |
-| **push** | — | os 42 commits. Ver seção 1. |
-| **idioma dos commits** | processo | a instrução da run diz "código e commits em inglês"; o histórico inteiro deste repo é PT-BR, inclusive os 42 desta lane. Sinalizei duas vezes sem resposta e mantive PT-BR por consistência. Se a regra vale, ela vale a partir do próximo commit — reescrever histórico está fora de questão. |
+| **push** | — | a fila inteira de commits. Ver seção 1. |
+| **idioma dos commits** | processo | a instrução da run diz "código e commits em inglês"; o histórico inteiro deste repo é PT-BR, inclusive os desta lane. Sinalizei duas vezes sem resposta e mantive PT-BR por consistência. Se a regra vale, ela vale a partir do próximo commit — reescrever histórico está fora de questão. |
 
 ### 3.2 Aberto mas não bloqueado (dá para fazer sozinho, em ordem de retorno)
 

@@ -3,7 +3,7 @@
 > **Instantâneo de quando as quatro lanes rodavam em paralelo. Duas linhas dele já não
 > descrevem o repositório**, e são justamente as que alguém lendo hoje tomaria por estado
 > corrente: *"commit bloqueado"* e *"nada foi commitado"*. A colisão de worktree que as
-> causou foi resolvida; a `ch1/fundacao` tem **42 commits** à frente da `origin/main`
+> causou foi resolvida; a `ch1/fundacao` tem dezenas de commits à frente da `origin/main`
 > (conferido em 02/08). O estado corrente está em
 > [`HANDOFF-CH1-p14.md`](HANDOFF-CH1-p14.md). O resto deste arquivo — contrato dos CSVs,
 > unidades, armadilha de ordenação, aviso do Power BI — continua correto e é o motivo de
