@@ -509,10 +509,31 @@ def _(l):
                 f"{F1}, soma de vendas_m2 nas 120 linhas — é a âncora do teste de importação")
 
 
+# A SOMA de `fluxo_mil` continua existindo como fato — ela é aritmética válida das 120
+# linhas e é âncora de conferência. O que ela NÃO pode é sair rotulada como público do
+# shopping: 'Fluxo de Visitantes (mil)' é medido por loja, e somar as 10 conta a mesma
+# pessoa várias vezes. `_SEM_SOMA["fluxo_mil"]` declara isso proibido, `policy.py` recusa
+# a pergunta, e `fato_loja_mes.tmdl` diz que a soma "não pode ir para visual nenhum".
+#
+# O dashboard HTML publicava exatamente esse número como KPI acima da dobra, com o
+# rótulo "visitantes" — terceira vez que este mesmo defeito apareceu na camada de
+# comunicação, depois do cartão do Power BI e da coluna de segmento. O rótulo passa a
+# dizer o que o número é, e o KPI passa a mostrar a média por loja-mês, que responde à
+# mesma curiosidade sem afirmar um público que a base não mede.
 @fato("fluxo_total")
 def _(l):
     v = sum(r["fluxo_mil"] for r in l.fato_rows)
-    return Fato("fluxo_total", v, fmt.num(v, 2) + " mil", f"{F1}, soma de fluxo_mil nas 120 linhas")
+    return Fato("fluxo_total", v, fmt.num(v, 2) + " mil",
+                f"{F1}, soma de fluxo_mil nas 120 linhas — NÃO é público do shopping, "
+                f"e não deve ser publicado como tal")
+
+
+@fato("fluxo_medio_loja_mes")
+def _(l):
+    linhas = l.fato_rows
+    v = sum(r["fluxo_mil"] for r in linhas) / len(linhas)
+    return Fato("fluxo_medio_loja_mes", v, fmt.num(v, 2) + " mil",
+                f"{F1}, média de fluxo_mil por loja-mês nas 120 linhas")
 
 
 #: Como todo fato de alto ticket descreve a sua fonte: a loja é achada, não sabida.

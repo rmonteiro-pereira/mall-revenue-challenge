@@ -186,10 +186,14 @@
         <p class="v">{{vendas_m2_media_mensal}}</p>
         <p class="n">nas 120 observações</p>
       </div>
+      <!-- NÃO voltar para `fluxo_total` rotulado "visitantes". A soma das 10 lojas conta
+           a mesma pessoa várias vezes, `_SEM_SOMA["fluxo_mil"]` a declara proibida e o
+           agente RECUSA a pergunta. Este KPI publicava a soma como público do shopping,
+           acima da dobra — o mesmo defeito do cartão do Power BI, numa tela diferente. -->
       <div class="kpi">
-        <p class="k">Fluxo anual das 10 lojas</p>
-        <p class="v">{{fluxo_total}}</p>
-        <p class="n">visitantes</p>
+        <p class="k">Fluxo por loja</p>
+        <p class="v">{{fluxo_medio_loja_mes}}</p>
+        <p class="n">média por loja-mês — não é público do shopping</p>
       </div>
       <div class="kpi">
         <p class="k">Aluguel como % das vendas</p>

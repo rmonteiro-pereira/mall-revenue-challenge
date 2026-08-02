@@ -253,3 +253,39 @@ def test_o_placar_do_contrato_degrada_dizendo_que_nao_sabe(monkeypatch):
 
 def test_operacao_serializa_sem_perder_nada(operacao):
     assert json.loads(json.dumps(operacao, ensure_ascii=False)) == operacao
+
+
+# --------------------------------------------------------------------------- #
+# a soma de fluxo não pode se apresentar como público do shopping
+# --------------------------------------------------------------------------- #
+def test_nenhum_entregavel_rotula_a_soma_de_fluxo_como_visitantes():
+    """Terceira ocorrência do mesmo defeito, em três telas diferentes.
+
+    `_SEM_SOMA["fluxo_mil"]` declara proibido somar o fluxo das 10 lojas — a mesma
+    pessoa entra em várias, então a soma conta gente repetida — e `policy.py` RECUSA a
+    pergunta. Mesmo assim a soma saiu publicada três vezes: no cartão "Visitantes do
+    ano (mil)" do Power BI, na coluna de segmento da página 2, e como KPI acima da
+    dobra do dashboard HTML, rotulado "visitantes".
+
+    O guarda é sobre o RÓTULO, não sobre o número. A soma continua sendo um fato
+    legítimo do livro (é âncora de conferência); o que ela não pode é sair prometendo
+    um público que a base não mede.
+    """
+    import re
+    from pathlib import Path
+
+    alvos = [Path("src/ch4/templates/dashboard.html.tmpl"),
+             Path("src/ch4/templates/RELATORIO.md.tmpl")]
+    # `fluxo_total` perto da palavra "visitante" é a assinatura do defeito. Comentário
+    # de template não conta — é justamente onde a proibição está escrita.
+    perto = re.compile(r"\{\{\s*fluxo_total\s*\}\}[^<\n]{0,120}visitante", re.IGNORECASE)
+
+    for alvo in alvos:
+        if not alvo.exists():                       # pragma: no cover
+            continue
+        texto = alvo.read_text(encoding="utf-8")
+        sem_comentarios = re.sub(r"<!--.*?-->", "", texto, flags=re.S)
+        achado = perto.search(sem_comentarios)
+        assert achado is None, (
+            f"{alvo}: a soma de fluxo aparece rotulada como visitantes "
+            f"({achado.group(0)[:80]!r}) — é o número que policy.py recusa responder")
