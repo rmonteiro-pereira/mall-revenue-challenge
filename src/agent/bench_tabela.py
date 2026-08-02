@@ -344,6 +344,48 @@ def tabela_descartes(rel: dict) -> str:
                    linhas)
 
 
+def _uma_matriz(m: dict, titulo: str) -> str:
+    """Uma matriz de confusão em tabela, com a diagonal em negrito e zero como `·`."""
+    colunas = m["colunas"]
+    linhas = []
+    for nome in m["linhas"]:
+        celulas = []
+        for coluna in colunas:
+            n = m["contagem"][nome][coluna]
+            celulas.append(f"**{n}**" if nome == coluna and n else (str(n) if n else "·"))
+        linhas.append([f"`{nome}`"] + celulas)
+    p = m["pertinencia_vs_primeira"]
+    rodape = (f"\n\npertinência {p['pertinencia_pct']}% · primeira escolha "
+              f"{p['primeira_escolha_pct']}% · n={p['n']} · "
+              f"multi-ferramenta {m['multi_ferramenta']} · "
+              f"nomes inventados {m['nomes_inventados']}")
+    return (f"**{titulo}**\n\n"
+            + _tabela(["esperada \\ escolhida"] + [f"`{c}`" for c in colunas], linhas)
+            + rodape)
+
+
+def tabela_matriz_confusao(rel: dict) -> str:
+    """Para onde foi a decisão errada, que a taxa única de `tool selection` esconde.
+
+    Duas ressalvas ficam explícitas na própria tabela porque mudam a leitura:
+    a linha `(nenhuma)` reúne os casos que NÃO deviam chamar ferramenta — e por
+    isso ficam fora do denominador de `tool selection` —, e o rodapé separa
+    pertinência (o critério de `bench.py`, a ferramenta certa entre as chamadas)
+    de primeira escolha (a decisão que o modelo tomou olhando só a pergunta).
+    """
+    from src.agent.matriz_confusao import de_relatorio
+
+    dados = de_relatorio(rel)
+    if not dados["por_modelo"]:
+        return "_Nenhum modelo concluído nesta bateria._"
+    partes = [_uma_matriz(m, f"Todos os modelos — modo `{modo}`")
+              for modo, m in sorted(dados["por_modo"].items())]
+    for modelo, modos in dados["por_modelo"].items():
+        partes += [_uma_matriz(m, f"`{modelo}` — modo `{modo}`")
+                   for modo, m in sorted(modos.items())]
+    return "\n\n".join(partes)
+
+
 # --------------------------------------------------------------------------- #
 def montar(rel: dict) -> str:
     p = rel["protocolo"]
@@ -370,6 +412,8 @@ def montar(rel: dict) -> str:
         "### Resultado por modelo e modo\n\n" + tabela_principal(rel),
         "### Gramática versus tool calling nativo\n\n"
         + tabela_gramatica_vs_nativo(rel),
+        "### Matriz de confusão da escolha de ferramenta\n\n"
+        + tabela_matriz_confusao(rel),
         "### `schema validity` não é comparável entre modos\n\n"
         + tabela_esquema_nao_e_comparavel(rel),
         "### Chamadas descartadas em silêncio\n\n" + tabela_descartes(rel),
