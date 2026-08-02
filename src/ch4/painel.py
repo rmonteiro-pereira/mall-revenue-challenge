@@ -53,25 +53,29 @@ from .semantica import ORIGEM as ORIGEM_SEMANTICA
 from .semantica import SemanticaAusente, _constantes, modelo_semantico
 from .sources import REPO_ROOT, FonteAusente, detectar_fonte, read_csv, read_json
 
-# DOIS destinos, e a escolha é do DADO, não de quem roda.
+# UM destino. O painel publica a base que estiver montada, e o rótulo dela viaja junto.
 #
-# `dados.json` é versionado de propósito: o painel renderizado sobre o substituto
-# sintético é entregável, e mantê-lo fora do repositório é o defeito que a lista de
-# pendências chama de "o dashboard é invisível no GitHub" — a proteção existe para o
-# dado do empregador e não se aplica ao render sintético.
+# Havia dois aqui, com a fonte real indo para um caminho gitignored. Estava errado, e o
+# erro era de premissa: eu tratei a base do desafio como confidencial sem que ninguém
+# tivesse dito isso. O dono do projeto foi explícito — o dado é público, não tem
+# restrição, e é ELE que deve aparecer. Um dashboard que mostra o substituto quando o
+# dado real está no disco não protege ninguém; só entrega o número errado.
 #
-# Só que o gerador não sabe sozinho quem vai rodá-lo. Escrevendo sempre no caminho
-# rastreado, basta alguém com `data/raw/` presente rodar `make all` e commitar para
-# a base do empregador entrar no repositório dentro de um JSON de interface. Por isso
-# a fonte real vai para um caminho IGNORADO: o painel continua funcionando na máquina
-# de quem tem o dado, e publicá-lo passa a exigir um ato deliberado em vez de um
-# `git add` distraído.
-DESTINO_SINTETICO = REPO_ROOT / "web" / "src" / "painel" / "dados.json"
-DESTINO_REAL = REPO_ROOT / "web" / "src" / "painel" / "dados.real.json"
+# O que sobrevive daquele desenho é a parte que continua valendo: a tela ANUNCIA de qual
+# base os números saíram, em faixa no topo. Isso não existe para esconder o real —
+# existe para que ninguém leia número sintético achando que é do cliente no dia em que
+# o pipeline cair no substituto por falta de `data/raw/`.
+DESTINO = REPO_ROOT / "web" / "src" / "painel" / "dados.json"
 
 
 def destino_para(rotulo: str):
-    return DESTINO_REAL if rotulo == "real" else DESTINO_SINTETICO
+    """O destino não depende do rótulo. A assinatura fica porque há chamador e teste.
+
+    Se um dia a base voltar a ser restrita, o lugar de decidir isso é aqui — e vai
+    exigir mudar a função, não descobrir tarde que um caminho gitignored engoliu o
+    entregável.
+    """
+    return DESTINO
 
 # Métricas que o painel deixa o usuário escolher. A chave é a coluna da tabela
 # analítica; o resto é o que a interface precisa para rotular e formatar sem embutir
@@ -246,13 +250,17 @@ def construir() -> dict:
 # Segunda tela: `web/src/operacao/` — descritiva, com o pipeline à mostra.
 # ===========================================================================
 
-DESTINO_OP_SINTETICO = REPO_ROOT / "web" / "src" / "operacao" / "dados.json"
-DESTINO_OP_REAL = REPO_ROOT / "web" / "src" / "operacao" / "dados.real.json"
+DESTINO_OP = REPO_ROOT / "web" / "src" / "operacao" / "dados.json"
 
 
 def destino_operacao_para(rotulo: str) -> Path:
-    """Mesma regra dos dois destinos do painel narrativo — ver o comentário lá em cima."""
-    return DESTINO_OP_REAL if rotulo == "real" else DESTINO_OP_SINTETICO
+    """Mesma regra do painel narrativo — ver o comentário lá em cima.
+
+    Esta tela mostra as 120 linhas cruas, observação a observação. Era o argumento que
+    eu usava para escondê-la com mais zelo ainda; virou o argumento contrário assim que
+    a premissa caiu. Se o dado é o entregável, o detalhe dele é o que prova a entrega.
+    """
+    return DESTINO_OP
 
 
 CONFIG_PIPELINE = REPO_ROOT / "src" / "pipeline" / "config.py"
@@ -865,10 +873,11 @@ def main() -> int:
             if not c_["ok"]:
                 print(f"painel: QUALIDADE FALHOU — {c_['nome']}: {c_['detalhe']}")
 
-    if rotulo == "real":
-        # Em voz alta, como o resto do projeto faz com a fonte: silêncio aqui seria
-        # a pessoa achar que gerou o entregável publicável e ter gerado outra coisa.
-        print("painel: fonte REAL — gravado no caminho ignorado pelo git. O "
-              "`dados.json` versionado continua sendo o do substituto sintético; "
-              "para publicar este, é preciso decidir isso explicitamente.")
+    if rotulo != "real":
+        # O aviso mudou de lado junto com a premissa. Antes ele alertava por ter gerado
+        # sobre a base real; agora alerta por NÃO ter — porque o substituto só entra
+        # quando `data/raw/` está ausente, e quem esperava o dado do cliente precisa
+        # saber que recebeu outra coisa.
+        print("painel: fonte SINTÉTICA — `data/raw/` não está presente, então as telas "
+              "publicam o substituto. Os números ficam próximos dos reais, não iguais.")
     return 0

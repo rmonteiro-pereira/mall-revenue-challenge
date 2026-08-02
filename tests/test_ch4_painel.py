@@ -108,24 +108,32 @@ def test_serializa_sem_perder_nada(dados):
     assert json.loads(json.dumps(dados, ensure_ascii=False)) == dados
 
 
-def test_a_fonte_real_nao_cai_no_caminho_versionado():
-    """Publicar a base do empregador tem que exigir um ato deliberado.
+def test_o_painel_publica_a_base_montada_seja_qual_for():
+    """A base do desafio é PÚBLICA, e o painel publica o que estiver montado.
 
-    Sem esta separação, bastaria alguém com `data/raw/` presente rodar
-    `python -m src.ch4 painel` e dar `git add` para a base real entrar no
-    repositório dentro de um JSON de interface — o caminho mais silencioso possível
-    para o vazamento, porque ninguém revisa um arquivo de dados de front-end.
+    Este teste substitui um que afirmava o contrário. A versão anterior exigia que a
+    fonte real fosse para um caminho gitignored, e travava uma premissa que eu tinha
+    inventado: tratei o dado do empregador como confidencial sem que ninguém tivesse
+    dito isso. O dono do projeto foi explícito — o dado não tem restrição, e é ELE
+    que deve aparecer.
+
+    O estrago do desenho antigo não era teórico: com `data/raw/` presente, o gerador
+    escrevia o painel real num arquivo ignorado e deixava o `dados.json` versionado
+    com o substituto. O dashboard publicado mostrava o número errado, e o teste
+    chamava isso de proteção.
+
+    O que sobrevive daquele desenho está no teste `test_a_fonte_e_anunciada`: a tela
+    diz de qual base os números saíram. Isso continua valendo — não para esconder o
+    real, mas para ninguém ler número sintético achando que é do cliente no dia em
+    que `data/raw/` não estiver lá.
     """
-    sintetico = painel.destino_para("sintetico")
-    real = painel.destino_para("real")
-    assert sintetico != real
-    assert sintetico.name == "dados.json"
-    assert real.name == "dados.real.json"
+    assert painel.destino_para("real") == painel.destino_para("sintetico")
+    assert painel.destino_para("real").name == "dados.json"
 
     ignorados = (painel.REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
-    assert "web/src/painel/dados.real.json" in ignorados, (
-        "o caminho da fonte real precisa estar no .gitignore, senão a separação "
-        "só existe no nome do arquivo")
+    assert "dados.real.json" not in ignorados, (
+        "sobrou regra de ignore do desenho antigo: ela faria o entregável publicado "
+        "divergir em silêncio do dado montado")
 
 
 # ---------------------------------------------------------------- tela de operação
@@ -136,21 +144,18 @@ def test_a_fonte_real_nao_cai_no_caminho_versionado():
 # ela tem: **o que a tela chama de qualidade é medição de agora, não selo**.
 
 
-def test_a_fonte_real_da_operacao_nao_cai_no_caminho_versionado():
-    """Mesma separação da narrativa, e aqui ela pesa mais.
+def test_a_operacao_publica_a_base_montada_seja_qual_for():
+    """Mesma regra da narrativa, e aqui ela inverteu com mais força.
 
-    Esta tela carrega as 120 linhas OBSERVAÇÃO A OBSERVAÇÃO, não agregados. Sobre a
-    base do empregador, o JSON dela é a base do empregador — publicá-lo por descuido
-    seria vazar o dado inteiro dentro de um arquivo de interface.
+    Esta tela carrega as 120 linhas OBSERVAÇÃO A OBSERVAÇÃO. Era o argumento que eu
+    usava para escondê-la com mais zelo ainda — e virou o argumento contrário assim
+    que a premissa caiu. Se o dado é o entregável, o detalhe dele é o que prova a
+    entrega: um revisor técnico consegue conferir cada agregado contra a linha que o
+    produziu, e é isso que separa esta tela de uma captura de tela bonita.
     """
-    sintetico = painel.destino_operacao_para("sintetico")
-    real = painel.destino_operacao_para("real")
-    assert sintetico != real
-    assert sintetico.name == "dados.json"
-    assert real.name == "dados.real.json"
-
-    ignorados = (painel.REPO_ROOT / ".gitignore").read_text(encoding="utf-8")
-    assert "web/src/operacao/dados.real.json" in ignorados
+    assert (painel.destino_operacao_para("real")
+            == painel.destino_operacao_para("sintetico"))
+    assert painel.destino_operacao_para("real").name == "dados.json"
 
 
 def test_o_dicionario_e_o_modelo_semantico_do_agente(operacao):
