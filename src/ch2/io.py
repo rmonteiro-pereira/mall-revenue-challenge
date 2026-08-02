@@ -96,7 +96,7 @@ def load_fato() -> tuple[pd.DataFrame, str]:
         df = df[FATO_COLUNAS]
     else:
         df = _read_raw()
-        fonte = "data/raw/base_shopping.csv (fallback, CH-1 ainda não entregou)"
+        fonte = "data/raw/base_shopping.csv (fallback, fundação ainda não entregou)"
 
     df = df.sort_values(["loja", "mes_num"]).reset_index(drop=True)
     validar_fato(df)

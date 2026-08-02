@@ -211,7 +211,7 @@ def repl(agente: Agente, traco: bool, completo: bool) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="python -m src.agent.cli",
-        description="Agente analítico do shopping — CH-3.")
+        description="Agente analítico do shopping — agente.")
     ap.add_argument("-p", "--pergunta", help="responde uma pergunta e sai")
     ap.add_argument("--offline", action="store_true",
                     help="não usa LLM nem rede (modo à prova de queda de internet)")
@@ -240,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
         print(VERMELHO(f"Falha ao iniciar: {type(e).__name__}: {e}"))
         return 2
 
-    print(NEGRITO("Agente do shopping — CH-3"))
+    print(NEGRITO("Agente do shopping — agente"))
     print(CINZA(f"  modo: {agente.descricao_modo}"))
     if agente.aviso_modo:
         print(AMARELO(f"  {agente.aviso_modo}"))

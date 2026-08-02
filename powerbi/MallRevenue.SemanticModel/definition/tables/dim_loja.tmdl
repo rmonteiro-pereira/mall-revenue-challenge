@@ -1,4 +1,4 @@
-/// Atributos por loja (CH-1), com a área suposta (CH-4) juntada na própria consulta.
+/// Atributos por loja (fundação), com a área suposta (comunicação) juntada na própria consulta.
 /// A junção acontece aqui, e não como segunda tabela ligada a fato_loja_mes, porque dois
 /// relacionamentos 1-* na mesma coluna forçam um deles a ficar inativo e RELATED() passaria a
 /// devolver o caminho errado em silêncio. Com a junção há um caminho só.

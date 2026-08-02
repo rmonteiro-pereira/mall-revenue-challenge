@@ -33,7 +33,7 @@ FONTE_JSON = DATA_PROCESSED / "_fonte.json"
 
 DESCRICOES = {
     "empregador": "apurado sobre a base fornecida pelo empregador",
-    "sintetico": "apurado sobre o substituto sintético gerado pela CH-1",
+    "sintetico": "apurado sobre o substituto sintético gerado pelo pipeline",
     "desconhecido": (
         "origem não declarada — data/processed/_fonte.json ainda não existe, "
         "então não é possível dizer se estes números vieram da base do "
@@ -113,7 +113,7 @@ def resolver(fonte_io: str, n_linhas: int | None = None) -> dict:
         "arquivo_lido": _relativo(arquivo_lido),
         "hash_tabela_analitica": _sha256(arquivo_lido),
         "hash_nota": (
-            "sha256 do arquivo que esta lane leu. Distingue execuções mesmo sem "
+            "sha256 do arquivo que esta camada leu. Distingue execuções mesmo sem "
             "o rótulo: base do empregador e substituto sintético geram tabelas "
             "diferentes, logo hashes diferentes."
         ),
@@ -136,7 +136,7 @@ def resolver(fonte_io: str, n_linhas: int | None = None) -> dict:
 
             if rotulo in DESCRICOES and rotulo != "desconhecido":
                 bloco["rotulo"] = rotulo
-                bloco["declarado_por"] = f"{_relativo(FONTE_JSON)} (CH-1), chave '{chave}'"
+                bloco["declarado_por"] = f"{_relativo(FONTE_JSON)} (fundação), chave '{chave}'"
                 if caminho:
                     bloco["origem"] = caminho
                 if hash_origem:
@@ -148,14 +148,14 @@ def resolver(fonte_io: str, n_linhas: int | None = None) -> dict:
                 nota, _ = _primeira(dados, _CHAVES_NOTA)
                 if nota:
                     bloco["descricao"] = nota
-                    bloco["descricao_por"] = "CH-1, campo 'nota'"
+                    bloco["descricao_por"] = "fundação, campo 'nota'"
 
                 declaradas, _ = _primeira(dados, _CHAVES_LINHAS)
                 if declaradas and n_linhas is not None:
                     if int(declaradas) != int(n_linhas):
                         bloco["problema"] = (
-                            f"a CH-1 declara {declaradas} linhas na fonte, mas esta "
-                            f"lane leu {n_linhas}. O rótulo descreve uma execução "
+                            f"a fundação declara {declaradas} linhas na fonte, mas esta "
+                            f"camada leu {n_linhas}. O rótulo descreve uma execução "
                             "diferente dos números — não use os dois juntos."
                         )
                     else:
@@ -177,14 +177,14 @@ def resolver(fonte_io: str, n_linhas: int | None = None) -> dict:
         # answer is not in doubt.
         bloco["rotulo"] = "empregador"
         bloco["declarado_por"] = (
-            "a própria CH-2: leu data/raw/base_shopping.csv direto, sem passar "
+            "a própria análise: leu data/raw/base_shopping.csv direto, sem passar "
             "pelo pipeline (fallback de protótipo do ch2.io)"
         )
         bloco["origem"] = _relativo(RAW_CSV)
 
     else:
         bloco["problema"] = (
-            f"{_relativo(FONTE_JSON)} não existe. A CH-1 ainda não gravou o "
+            f"{_relativo(FONTE_JSON)} não existe. A fundação ainda não gravou o "
             "rótulo da fonte, então esta execução não pode ser atribuída à base "
             "do empregador nem ao substituto sintético. Ver "
             "docs/_processo/PROVENIENCIA-PENDENTE.md."
@@ -193,7 +193,7 @@ def resolver(fonte_io: str, n_linhas: int | None = None) -> dict:
     # Only fall back to this lane's wording when CH-1 did not supply its own.
     if "descricao" not in bloco:
         bloco["descricao"] = DESCRICOES[bloco["rotulo"]]
-        bloco["descricao_por"] = "CH-2 (a CH-1 não declarou uma nota)"
+        bloco["descricao_por"] = "análise (a fundação não declarou uma nota)"
     if bloco["rotulo"] == "empregador":
         bloco["aviso_reproducao"] = AVISO_REPRODUCAO
     return bloco

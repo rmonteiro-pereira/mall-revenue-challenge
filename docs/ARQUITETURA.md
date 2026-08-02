@@ -25,26 +25,26 @@ flowchart TD
         synth["data/synthetic/base_shopping_synthetic.csv<br/>substituto sintético — versionado"]
     end
 
-    subgraph CH1["CH-1 · Fundação — src/pipeline"]
+    subgraph CH1["Fundação — src/pipeline"]
         pipe["ingest → clean → validate → features → write<br/>validação falha alto: 120 linhas, 10×12, zero nulos"]
         fonte["data/processed/_fonte.json<br/>rótulo empregador|sintetico + sha256"]
         csvs["data/processed/<br/>fato_loja_mes · dim_loja · serie_mensal"]
     end
 
-    subgraph CH2["CH-2 · Análise — src/ch2"]
+    subgraph CH2["Análise — src/ch2"]
         modelos["PCA ×3 escalas · modelo sazonal · elasticidade<br/>LOSO + janela expansiva · diagnóstico do aluguel<br/>diagnósticos de premissa · SHAP por enumeração"]
         reports["reports/*.json<br/>cada um com fonte_dos_dados propagada"]
         card["docs/model_card.md + reports/model_card.json<br/>o que PODE e o que NÃO PODE ser afirmado"]
     end
 
-    subgraph CH3["CH-3 · Agente — src/agent"]
+    subgraph CH3["Agente — src/agent"]
         tools["5 ferramentas determinísticas<br/>a ressalva viaja no payload"]
         rot["roteador de provedores<br/>3 famílias · 8 fornecedores · 3 modos"]
         grafo["grafo de estado (LangGraph)<br/>5 nós, e a refação é aresta de volta"]
         guard["guardrail: verificador de<br/>proveniência numérica — é um NÓ"]
     end
 
-    subgraph CH4["CH-4 · Comunicação — src/ch4"]
+    subgraph CH4["Comunicação — src/ch4"]
         facts["livro de fatos: cada marcador declara<br/>arquivo e campo de origem — ou o build quebra"]
         entrega["relatório · slide · 3 telas web · PBIP<br/>com linha de proveniência gerada"]
     end
@@ -90,7 +90,7 @@ um comando por tela — foi descartada porque seria um segundo jeito de uma dela
 velha sem ninguém perceber. Ele **não** está dentro de `make all`: `all` é
 `pipeline verify analysis eda report` (Makefile:34) e `report` chama `src.ch4 build`
 (Makefile:67-68). Os dois `dados.json` são versionados, então um clone limpo abre as telas
-sem rodar nada — o custo é que regerá-los é um passo manual, e é a razão de a CH-4 emitir os
+sem rodar nada — o custo é que regerá-los é um passo manual, e é a razão de a comunicação emitir os
 dois de uma vez.
 
 Fora de `make all`, porque exigem GPU e horas: `make bench` (Makefile:111-114), o benchmark
@@ -98,30 +98,30 @@ do roster de LLMs. E fora da CI por construção: `make demo`, que constrói o S
 o FastAPI (Makefile:91-95).
 
 O agente não entra nessa cadeia — ele a **lê**. `src/agent/loader.py:23-33` declara os sete
-artefatos que consome (3 CSVs da CH-1, 4 JSONs da CH-2) e `loader.py:100-111` resolve cada
+artefatos que consome (3 CSVs da fundação, 4 JSONs da análise) e `loader.py:100-111` resolve cada
 um preferindo produção, caindo para fixture só quando o arquivo real não existe.
 
 ---
 
-## 2. O contrato entre as lanes, e por que ele existe
+## 2. O contrato entre as camadas, e por que ele existe
 
-O trabalho foi dividido em quatro lanes que rodaram **em paralelo**. O que permitiu isso foi
+O trabalho foi dividido em quatro camadas que rodaram **em paralelo**. O que permitiu isso foi
 fixar a **interface antes da implementação**: `docs/CONTRATO.md` define o esquema exato dos
-3 CSVs que a CH-1 produz (`CONTRATO.md:19-41`), dos JSONs que a CH-2 produz
-(`CONTRATO.md:43-91`), e os "Fatos medidos" que toda lane deve **conferir — não
+3 CSVs que a fundação produz (`CONTRATO.md:19-41`), dos JSONs que a análise produz
+(`CONTRATO.md:43-91`), e os "Fatos medidos" que toda camada deve **conferir — não
 redescobrir** — no dia 1 (`CONTRATO.md:93-110`).
 
 | camada | produz | consome | doc |
 |---|---|---|---|
-| **CH-1** fundação | `data/processed/*.csv` + `_fonte.json`, EDA, gerador sintético | `data/raw/` ou `data/synthetic/` | `README.md`, `docs/DICIONARIO-DADOS.md` |
-| **CH-2** análise | `reports/*.json`, model card | os CSVs da CH-1 | `docs/CH2-ANALISE.md`, `docs/model_card.md` |
-| **CH-3** agente | CLI, API HTTP + SPA, demo Streamlit | CSVs da CH-1 + JSONs da CH-2 (fixtures como fallback declarado) | `docs/AGENTE.md`, `docs/DEMO.md` |
-| **CH-4** comunicação | relatório, slide, dashboard, projeto Power BI | CSVs da CH-1 + JSONs da CH-2 | `docs/COMUNICACAO.md`, `docs/ENTREGA.md` |
+| **fundação** | `data/processed/*.csv` + `_fonte.json`, EDA, gerador sintético | `data/raw/` ou `data/synthetic/` | `README.md`, `docs/DICIONARIO-DADOS.md` |
+| **análise** | `reports/*.json`, model card | os CSVs da fundação | `docs/CH2-ANALISE.md`, `docs/model_card.md` |
+| **agente** | CLI, API HTTP + SPA, demo Streamlit | CSVs da fundação + JSONs da análise (fixtures como fallback declarado) | `docs/AGENTE.md`, `docs/DEMO.md` |
+| **comunicação** | relatório, slide, dashboard, projeto Power BI | CSVs da fundação + JSONs da análise | `docs/COMUNICACAO.md`, `docs/ENTREGA.md` |
 
 Três propriedades do contrato importam mais que o resto:
 
 1. **Ninguém muda o contrato sozinho** (`CONTRATO.md:6-8`). Divergência vira issue
-   registrada em `docs/_processo/CONTRATO-ISSUES.md`, e a lane segue no formato vigente até
+   registrada em `docs/_processo/CONTRATO-ISSUES.md`, e a camada segue no formato vigente até
    haver acordo. Foi esse protocolo que pegou, por exemplo, um ranking errado de fluxo
    (issue #7, `CONTRATO-ISSUES.md:369`) e três números de mandato que mudavam conforme o
    estimador (issue #8, `CONTRATO-ISSUES.md:401`) — registrados, decididos, e só então
@@ -130,7 +130,7 @@ Três propriedades do contrato importam mais que o resto:
 2. **Consumidor confere produtor, mas não o substitui.** `src/ch4/facts.py:967-1036`
    recomputa as 10 correlações por loja, as 6 correlações agregadas estimador a estimador, e
    o cenário de março a partir da elasticidade publicada; divergência acima da tolerância
-   **falha o build** (`src/ch4/__main__.py:103-108`). Quando bate, o valor da CH-2 vale —
+   **falha o build** (`src/ch4/__main__.py:103-108`). Quando bate, o valor da análise vale —
    `facts.py:6-8` diz isso explicitamente. Do outro lado, `src/eda/verify_contract_facts.py`
    re-deriva os 36 fatos do contrato do zero. São verificações cruzadas, não cópias.
 
@@ -204,9 +204,9 @@ aceitável; cair de volta **caladinho** não é*.
    impressão (`src/pipeline/provenance.py:96-113`). É escrito **por último**, e só se os três
    CSVs já tiverem sido gravados (`__main__.py:58-62`): um `_fonte.json` ao lado de um build
    pela metade atestaria números que não existem.
-2. a CH-2 propaga o rótulo para `fonte_dos_dados` em cada `reports/*.json`
+2. a análise propaga o rótulo para `fonte_dos_dados` em cada `reports/*.json`
    (`src/ch2/run_all.py:83,92,106,118,124,129`), resolvendo-o em `src/ch2/proveniencia.py:95-199`.
-3. a CH-4 e o model card imprimem a linha de proveniência no cabeçalho — gerada, nunca
+3. a comunicação e o model card imprimem a linha de proveniência no cabeçalho — gerada, nunca
    digitada (`src/ch4/sources.py:149-231`, e `docs/CH2-ANALISE.md:3-5` é o resultado disso).
 4. o agente carrega a procedência em **toda** saída de ferramenta
    (`src/agent/tools.py:121-139`) e avisa quando está sobre fixture
@@ -220,7 +220,7 @@ Três detalhes de desenho que valem a pena:
   afirmação de procedência não merecida num entregável renderizado, que é exatamente a falha
   que o módulo existe para impedir.
 - **Os nomes das chaves são estruturais.** `provenance.py:25-43` registra um defeito real: o
-  campo de caminho foi emitido primeiro como `arquivo_origem`, nome que o leitor da CH-2 não
+  campo de caminho foi emitido primeiro como `arquivo_origem`, nome que o leitor da análise não
   conhecia. Nada quebrou — o caminho simplesmente **sumiu** de todos os `reports/*.json`.
   Hoje `tests/test_provenance_interop.py` falha nisso.
 - **`gerado_em` não é propagado** (`provenance.py:109-112`, `ch2/proveniencia.py:67-71`):
@@ -334,7 +334,7 @@ fácil de perder (`generate_synthetic.py:23-28`) e a reproduz pelo mesmo mecanis
 cada loja com ela mesma, a correlação salta para ~0,93–0,97. O sinal não muda: ele
 **aparece**.
 
-A consequência de desenho: **o estimador padrão desta lane é o within**, e o efeito fixo de
+A consequência de desenho: **o estimador padrão desta camada é o within**, e o efeito fixo de
 loja é como isso é implementado. `src/ch2/models.py:27-29` fixa as fórmulas
 (`log_vendas ~ C(loja) + C(mes_num)` e `log_vendas ~ C(loja) + log_fluxo`) e
 `docs/CH2-ANALISE.md:58` registra a alternativa descartada: **modelo misto / efeitos
@@ -345,7 +345,7 @@ com ela mesma*.
 Um detalhe que evita um vazamento de arbitrariedade: os efeitos de loja e de mês são lidos
 de uma **grade de predição**, não dos coeficientes de dummy (`models.py:44-58`). O desenho é
 balanceado e aditivo em log, então cada efeito sai como desvio da média geral e **nenhuma
-loja de referência arbitrária vaza para o JSON** que a CH-3 e a CH-4 leem.
+loja de referência arbitrária vaza para o JSON** que o agente e a comunicação leem.
 
 ### 4.3 Os dois modelos, nunca empilhados
 
@@ -394,7 +394,7 @@ fixo estimado, então o nível vem da média geométrica anual dela própria. O 
 saída (`validation.py:314-318`) em vez de enterrado, porque um MAE que caladamente usasse a
 resposta para calibrar o próprio nível não significaria nada.
 
-E aí vem a peça mais defensável da lane. A objeção óbvia ao protocolo é que a média anual da
+E aí vem a peça mais defensável da camada. A objeção óbvia ao protocolo é que a média anual da
 loja retida **inclui o mês previsto**: `y_it` entra na própria previsão com peso 1/12. Em vez
 de argumentar contra a objeção, ela foi **medida**: `loso_sem_vazamento`
 (`validation.py:149-192`) e `baseline_sem_vazamento` (`validation.py:195-204`) refazem tudo
@@ -472,7 +472,7 @@ sustenta.
 
 ### 4.6 Os diagnósticos de premissa: o que eles confirmaram e o que enfraqueceram
 
-`src/ch2/diagnostics.py:1-40` existe porque a lane publicava estimativa, intervalo e
+`src/ch2/diagnostics.py:1-40` existe porque a camada publicava estimativa, intervalo e
 validação fora da amostra, e **uma única** métrica de resíduo (`residuo_sigma`). Toda
 premissa em que a inferência se apoia estava argumentada em prosa e medida em lugar
 nenhum. São sete blocos, um por premissa que um avaliador testaria: multicolinearidade
@@ -519,7 +519,7 @@ outros; as direções, as mesmas.)*
    demais — com p=0,00003 a dependência serial **existe** e é mensurável. O correto é "a
    dominante é transversal, **e** a serial também está presente". Consequência prática:
    `ic95_classico` é estreito demais e não deve ser lido como alternativa à manchete.
-3. **`residuo_sigma` não sustenta faixa simétrica, e isso atravessa para a CH-3.**
+3. **`residuo_sigma` não sustenta faixa simétrica, e isso atravessa para o agente.**
    Shapiro-Wilk rejeita normalidade dos resíduos (**p=0,0267**) enquanto Jarque-Bera fica no
    limite e não rejeita (**p=0,0645**); com n=120 Shapiro-Wilk é o mais potente dos dois, e
    a assimetria é **−0,46**. `src/agent/tools.py:453-454` monta o intervalo de 95% da
@@ -590,7 +590,7 @@ barata e não distingue as duas coisas.
 **`shap` foi avaliado e RECUSADO, com medição.** A biblioteca foi resolvida e instalada num
 venv isolado — o mesmo procedimento que promoveu o statsmodels. Custo: **18 pacotes**, entre
 eles numba e llvmlite, e a resolução puxa **scipy 1.18**, a mesma faixa que já derrubou toda
-a regressão da CH-2 no episódio do statsmodels. Em troca de **zero número novo**: com k=3
+a regressão da análise no episódio do statsmodels. Em troca de **zero número novo**: com k=3
 regressores existem **8 coalizões**, e tanto o valor de Shapley quanto o índice de interação
 **exatos** cabem numa enumeração direta. Pior que empatar — `shap_interaction_values` recusa
 o modo intervencional e só entrega `tree_path_dependent`, que é **outro estimando**: adotá-la
@@ -630,7 +630,7 @@ potência. Os controles são `ORCAMENTOS` e `N_BOOTSTRAP`.
 ### 5.1 Ferramentas determinísticas em mundo fechado
 
 O agente **não escreve código nem SQL**. Ele tem cinco ferramentas nomeadas, funções Python
-determinísticas sobre os artefatos da CH-1/CH-2, registradas em
+determinísticas sobre os artefatos da fundação/análise, registradas em
 `src/agent/tools.py:827-833`:
 
 | ferramenta | o que faz | linha |
@@ -668,9 +668,9 @@ O mundo do agente é uma ontologia declarada, não uma inferência sobre o CSV:
 
 Essa é a peça que faz a recusa ser explicável em vez de dogmática: a operação ilegal está
 declarada na ontologia, então a explicação vem do modelo semântico e não de o LLM ter
-lembrado do prompt. E a CH-4 lê essas três constantes **direto do código-fonte por AST**
+lembrado do prompt. E a comunicação lê essas três constantes **direto do código-fonte por AST**
 (`src/ch4/semantica.py:1-21`), sem importar `tools.py` — que puxaria pandas e quebraria a
-regra de a CH-4 ser stdlib pura. Se `_SEM_SOMA` mudar, ou o relatório acompanha ou o build
+regra de a comunicação ser stdlib pura. Se `_SEM_SOMA` mudar, ou o relatório acompanha ou o build
 quebra com uma frase que diz o que fazer (`semantica.py:82-106`).
 
 Há também um limite numérico que a gramática não consegue expressar:
@@ -715,7 +715,7 @@ ao do primeiro, e entregá-lo seria vender distância como conteúdo. O gate
 `RESSALVAS_DE_INSTRUCAO` e foi ajustado com justificativa escrita — o portão mordeu, que é o
 que ele existe para fazer. `src/agent/offline.py` entrou junto: sem ele o caminho sem chave
 continuaria escrevendo "Para Janeiro, a projeção é…", reintroduzindo o defeito na única
-superfície que roda sem LLM. E na CH-4, `gerar_projecao` virou `gerar_ajuste_no_periodo`
+superfície que roda sem LLM. E na comunicação, `gerar_projecao` virou `gerar_ajuste_no_periodo`
 (`src/ch4/dashboard.py:82`) — o arquivo e as 5 colunas **não** mudaram, porque
 `projecao.tmdl` fixa os nomes e renomear quebraria um relatório que ninguém pode reabrir
 agora.
@@ -958,14 +958,14 @@ Três detalhes de compatibilidade que são decisões, não acidentes, e que fora
 da versão anterior porque o código antigo documenta por que existe:
 
 - **`temperature` só é enviado onde é aceito** (`anthropic.py:15-22`, `anthropic.py:88-96`).
-  Ele é aceito no `claude-haiku-4-5`, o padrão desta lane, e **rejeitado com 400** nas
+  Ele é aceito no `claude-haiku-4-5`, o padrão desta camada, e **rejeitado com 400** nas
   famílias mais novas onde os parâmetros de amostragem foram removidos. Como `LLM_MODEL` é
   variável de ambiente, um avaliador apontando para um modelo novo tomava 400 na primeira
   chamada.
 - **`esquema_estrito`** (`esquemas.py:117-154`) remove do `input_schema` as restrições que o
   strict tool use do Claude não aceita — numéricas, de comprimento, de array, recursão. As
   ferramentas determinísticas re-validam e devolvem erro corrigível de qualquer forma. A
-  lista `_SEM_SUPORTE_ESTRITO` inclui `minItems`/`maxItems` que **nenhum schema desta lane
+  lista `_SEM_SUPORTE_ESTRITO` inclui `minItems`/`maxItems` que **nenhum schema desta camada
   usa hoje**, e é justamente por isso que valia incluir: a lista existe para fechar a classe.
 - **`esquema_openai`** (`esquemas.py:157-206`) é uma **segunda** função e não um parâmetro da
   primeira, porque os dois dialetos de `strict` se contradizem: o da OpenAI recusa `oneOf`,
@@ -1173,7 +1173,7 @@ Quatro superfícies, todas lendo o mesmo `Agente`:
   vira stack trace na tela**, cada falha conhecida tem código, título e o que fazer, em
   português.
 - `web/src/` — SPA React (App, Traco, Resposta, Markdown), com o painel de traço. É **uma**
-  das três telas que `web/dist/` publica; as outras duas são da CH-4 e respondem a outras
+  das três telas que `web/dist/` publica; as outras duas são da comunicação e respondem a outras
   perguntas (§6.4).
 - `src/agent/app.py` — demo Streamlit. O painel da direita não é enfeite, é o entregável: o
   avaliador precisa *ver* que cada número saiu de uma chamada de ferramenta (`app.py:1-9`).
@@ -1214,7 +1214,7 @@ projeto não exercita seria promessa sem verificação.
 `src/ch4/render.py:1-10` define a regra: um entregável é um template com marcadores
 `{{token}}`, e **não existe "deixe em branco" nem valor padrão**. Token desconhecido é erro —
 alguém inventou um número e lhe deu nome. Token cuja fonte não existe é erro **nomeando a
-lane que deve o arquivo** (`sources.py:42-53`), porque enquanto as lanes rodam em paralelo um
+camada que deve o arquivo** (`sources.py:42-53`), porque enquanto as camadas rodam em paralelo um
 arquivo faltando é o estado normal, não um bug. Assim, um relatório renderizado é, por
 construção, um relatório em que todo número veio de um arquivo.
 
@@ -1232,7 +1232,7 @@ provar que todo número tem fonte, sem nenhum gate ver.
 `src/ch4/__main__.py:20-28` lista os quatro alvos: `reports/RELATORIO.md`,
 `slides/slide.html`, `powerbi/BUILD.md` e `dashboard/index.html`. O guia do Power BI é
 renderizado pelo mesmo motivo que a prosa: *um guia com número digitado à mão envelhece
-calado no dia em que a CH-1 regerar os CSVs*.
+calado no dia em que a fundação regerar os CSVs*.
 
 ### 6.2 Gráficos e exportação
 
@@ -1592,7 +1592,7 @@ Nenhuma das duas foi feita, e por isso nenhuma das duas é afirmada aqui.
 
 `python -m pytest tests -q` neste worktree: **556 passaram em 182,05 s**, executado por mim.
 Nenhum teste usa rede nem depende do Ollama estar no ar. O salto de tempo — eram 14 s — é
-quase todo da CH-2: a grade de ablação da §4.7 é varrida duas vezes, uma para medir e outra
+quase todo da análise: a grade de ablação da §4.7 é varrida duas vezes, uma para medir e outra
 para calibrar a potência dos detectores.
 
 > `docs/AGENTE.md:537` diz "383 testes". O número está defasado na outra direção agora, e
@@ -1609,9 +1609,9 @@ de fio aos literais pré-migração; `tests/test_agent_guardrail.py` (225) cobre
 `tests/test_agent_end_to_end.py` (467) cobre os turnos completos;
 `tests/test_provenance_interop.py` (144) existe especificamente porque um nome de chave errado
 apagou a origem de todos os reports sem nada quebrar; `tests/ch2/test_shapley.py` (484) e
-`tests/ch2/test_diagnosticos.py` (527) guardam as duas seções novas da CH-2; e
+`tests/ch2/test_diagnosticos.py` (527) guardam as duas seções novas da análise; e
 `tests/test_pbip_schema.py` (295) e `tests/test_ch4_semantica.py` (223) guardam os dois gates
-da CH-4.
+da comunicação.
 
 ### 7.4 CI: a catraca
 
@@ -1758,8 +1758,8 @@ Esta seção existe porque a alternativa — descobrirem sozinhos — é pior.
 
 ## 9. Como foi construído — o processo em um parágrafo
 
-Quatro lanes paralelas partiram de mandatos escritos (`docs/_processo/MANDATE-CH*.md`) com a
-interface fixada antes em `docs/CONTRATO.md`. Divergências entre lane e contrato viraram
+Quatro camadas paralelas partiram de mandatos escritos (`docs/_processo/MANDATE-CH*.md`) com a
+interface fixada antes em `docs/CONTRATO.md`. Divergências entre camada e contrato viraram
 issues numeradas com resolução registrada (`docs/_processo/CONTRATO-ISSUES.md`, 27 issues até
 agora), em vez de correções silenciosas. A entrega foi testada como o avaliador a recebe —
 clone limpo, seguindo o README ao pé da letra (`docs/_processo/ACHADOS-CLONE-LIMPO.md`) — e

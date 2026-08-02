@@ -89,7 +89,7 @@ def main() -> int:
         print(_linha_registro(rotulo, obtido, esperado, casas))
 
     print("Conferência da seção 'Fatos medidos' de docs/CONTRATO.md")
-    print("Fonte: data/processed/*.csv (CH-1)")
+    print("Fonte: data/processed/*.csv (fundação)")
     print(f"Base montada: {rotulo_base}.")
     if not contratual:
         print("  Os números do contrato foram medidos sobre a base do empregador. Aqui só se")
@@ -183,7 +183,7 @@ def main() -> int:
     try:
         num = sum(r["aluguel_m2"] * livro.area(r["loja"]) for r in rows)
         den = sum(r["vendas_m2"] * livro.area(r["loja"]) for r in rows)
-        print(_linha("agregado ponderado pela área suposta (CH-4)", 100 * num / den, None, 2))
+        print(_linha("agregado ponderado pela área suposta (comunicação)", 100 * num / den, None, 2))
     except Exception as exc:  # noqa: BLE001
         print(f"      ponderado por área indisponível: {exc}")
 

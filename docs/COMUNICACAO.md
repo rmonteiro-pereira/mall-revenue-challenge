@@ -1,8 +1,8 @@
-# CH-4 — como os entregáveis são gerados e conferidos
+# Comunicação — como os entregáveis são gerados e conferidos
 
 Relatório, slide e dashboard. Nada aqui é escrito à mão com número dentro.
 
-## A regra que a lane implementa em código
+## A regra que a camada implementa em código
 
 O contrato diz: *"Todo número em relatório, slide ou resposta do agente sai de um arquivo em
 `reports/` ou `data/processed/`. Se não existe arquivo, o número não existe."*
@@ -13,7 +13,7 @@ marcadores `{{token}}`; renderizar resolve cada marcador contra o **livro de fat
 valor padrão e não existe "deixa em branco":
 
 - marcador sem fato correspondente → **erro**, com o nome do marcador (alguém inventou um número);
-- fato cuja fonte ainda não existe → **erro**, nomeando a lane que deve o arquivo.
+- fato cuja fonte ainda não existe → **erro**, nomeando a camada que deve o arquivo.
 
 O relatório renderizado termina com uma **tabela de procedência**: os 52 números, o valor, o
 estimador quando há mais de um, e o arquivo de origem de cada um.
@@ -21,31 +21,31 @@ estimador quando há mais de um, e o arquivo de origem de cada um.
 ## Comandos
 
 ```bash
-uv run --no-sync python -m src.ch4 status      # que fontes das outras lanes já existem
+uv run --no-sync python -m src.ch4 status      # que fontes das outras camadas já existem
 uv run --no-sync python -m src.ch4 fatos       # todo fato resolvível agora, com valor e fonte
 uv run --no-sync python -m src.ch4 build       # renderiza relatório e slide
 uv run --no-sync python -m src.ch4 exportar    # PDF do relatório, PDF e PNG do slide
 uv run --no-sync python -m src.ch4 dashboard   # tabelas de apoio + valores esperados no Power BI
-uv run --no-sync python -m src.ch4 conferir    # recomputa o que a CH-2 publica e acusa divergência
+uv run --no-sync python -m src.ch4 conferir    # recomputa o que a análise publica e acusa divergência
 uv run --no-sync python -m src.ch4.conferir_contrato   # re-deriva os "Fatos medidos" do contrato
 ```
 
-Tudo em `src/ch4/` usa **só a biblioteca padrão**. O `.venv` da raiz é da CH-1 e é reescrito
-enquanto as outras lanes trabalham; esta lane não podia depender dele. `exportar` é a única exceção
+Tudo em `src/ch4/` usa **só a biblioteca padrão**. O `.venv` da raiz é da fundação e é reescrito
+enquanto as outras camadas trabalham; esta camada não podia depender dele. `exportar` é a única exceção
 e chama binários externos (pandoc, Chrome), degradando com mensagem clara se faltarem.
 
 ## A cadeia de conferência
 
 Três verificações independentes, todas rodáveis:
 
-1. **CH-4 × contrato** (`conferir_contrato`) — re-deriva os "Fatos medidos" de `docs/CONTRATO.md`
+1. **comunicação × contrato** (`conferir_contrato`) — re-deriva os "Fatos medidos" de `docs/CONTRATO.md`
    direto dos CSVs, com tolerância de meia unidade da **última casa que o contrato publicou**
    (comparar 0.856 e −17.1 com a mesma tolerância ou deixa passar divergência de verdade ou acusa
    arredondamento como achado).
-2. **CH-4 × CH-2** (`conferir`) — recomputa da tabela base as 10 correlações por loja, as 6
+2. **comunicação × análise** (`conferir`) — recomputa da tabela base as 10 correlações por loja, as 6
    correlações agregadas nos três estimadores e as 4 linhas da grade de cenário, e falha se alguma
-   divergir do que a CH-2 publicou. Quando a CH-2 publica um número, **o valor da CH-2 vale**; a
-   CH-4 recomputa para checar, nunca para substituir.
+   divergir do que a análise publicou. Quando a análise publica um número, **o valor da análise vale**; a
+   comunicação recomputa para checar, nunca para substituir.
 3. **Dashboard × arquivos** (`dashboard`) — imprime o valor esperado de cada número de cada página,
    para conferir contra o `.pbix` montado.
 
@@ -70,7 +70,7 @@ dashboard/index.html
 
 O que **é** versionado é a fonte: templates, livro de fatos, geradores de gráfico, e o projeto
 Power BI em TMDL/PBIR — que é metadata e não carrega uma linha de dado. Quem clonar o repo público
-regenera tudo sobre o sintético da CH-1:
+regenera tudo sobre o sintético da fundação:
 
 ```bash
 uv run --no-sync python -m src.pipeline.generate_synthetic
@@ -90,7 +90,7 @@ como `Bin 0 -> 812345 bytes` e não se revisa, não se gera por código, e embut
 
 - as medidas DAX vivem no `.tmdl` da tabela a que pertencem;
 - as consultas M vivem nas **partições**, com `Encoding = 65001` e cultura `"en-US"` fixados — é o
-  que impede a corrupção silenciosa em ambiente pt-BR (diagnóstico da CH-1 em `docs/POWERBI-IMPORT.md`);
+  que impede a corrupção silenciosa em ambiente pt-BR (diagnóstico da fundação em `docs/POWERBI-IMPORT.md`);
 - os antigos `consultas.m` e `medidas.dax` foram **removidos**, não mantidos em paralelo: duas cópias
   da mesma medida são duas chances de divergir;
 - `src/ch4/pbip_report.py` emite os 20 JSON do PBIR e confere que **toda referência de campo do
@@ -113,7 +113,7 @@ tema da página, então trocar o modo troca os gráficos junto.
 Três seções, as mesmas três páginas do Power BI: visão executiva; o que o agrupado esconde, com
 Joias Elegance destacada na dispersão; e projeção com a premissa impressa no topo, não em rodapé.
 
-## Seção para o README (CH-1 pode colar)
+## Seção para colar no README
 
 ```markdown
 ## Visualização

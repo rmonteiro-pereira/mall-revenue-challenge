@@ -5,9 +5,9 @@ Desafio técnico para **Lead Data Scientist / AI Engineer**. Enunciado em `docs/
 Base: 10 lojas × 12 meses = 120 observações, com vendas/m², aluguel/m², fluxo de visitantes e um
 rótulo de evento por mês.
 
-> **Este README cobre a lane CH-1 (fundação) e a operação do repositório inteiro.** O trabalho está
-> dividido em quatro lanes paralelas — CH-1 fundação, CH-2 análise e modelos, CH-3 agente de IA,
-> CH-4 Power BI e relatório. A interface entre elas está em `docs/CONTRATO.md`.
+> **Este README cobre a camada de fundação e a operação do repositório inteiro.** O trabalho está
+> dividido em quatro camadas que rodaram em paralelo — fundação, análise e modelos, agente de IA, e
+> comunicação (Power BI e relatório). A interface entre elas está em `docs/CONTRATO.md`.
 
 ## Por onde começar
 
@@ -63,7 +63,7 @@ número sintético achando que é do empregador seria pior do que falhar.
 
 ## A armadilha do `uv sync` — leia antes de rodar qualquer coisa
 
-As quatro lanes dividem **um** `.venv/` e **um** `pyproject.toml`. Três consequências, e as três já
+As quatro camadas dividem **um** `.venv/` e **um** `pyproject.toml`. Três consequências, e as três já
 custaram tempo nesta árvore:
 
 **1. `uv sync` não é aditivo.** As dependências estão em quatro grupos opcionais — `analysis`,
@@ -189,8 +189,8 @@ lido é velho** — a não ser os detectores abaixo, que existem exatamente por 
 
 | como perceber | comando |
 |---|---|
-| falta alguma fonte da CH-4 | `python -m src.ch4 status` — lista cada arquivo com `[ok]` ou `[FALTA]` |
-| a CH-4 e a CH-2 discordam de um número | `python -m src.ch4 conferir` — recomputa e acusa divergência; sai 1 |
+| falta alguma fonte da comunicação | `python -m src.ch4 status` — lista cada arquivo com `[ok]` ou `[FALTA]` |
+| a comunicação e a análise discordam de um número | `python -m src.ch4 conferir` — recomputa e acusa divergência; sai 1 |
 | qual base gerou o que está no disco | `data/processed/_fonte.json` → `rotulo`, e `fonte_dos_dados` em cada `reports/*.json` |
 | o entregável cita a base errada | a linha de procedência no topo do `RELATORIO.md` e no rodapé do slide |
 | o PBIP não abre no Desktop | `make pbip` — 48 arquivos validados contra o schema que cada um declara |
@@ -223,7 +223,7 @@ A sequência completa, do jeito que se faz:
 uv run --no-sync python -m src.pipeline --source raw          # ou --source synthetic
 uv run --no-sync python -m src.eda.verify_contract_facts      # 36/36 sobre a real; divergir sobre o sintético é o certo
 
-# 2. refaz TODOS os artefatos de modelo — o agente e a CH-4 leem daqui
+# 2. refaz TODOS os artefatos de modelo — o agente e a comunicação leem daqui
 uv run --no-sync python -m src.ch2.run_all
 
 # 3. refaz TODOS os entregáveis. make all NÃO faz os passos 3b, 3c e 3d.
@@ -524,7 +524,7 @@ Cada linha aconteceu nesta árvore. Sintoma → conserto.
 | `ModuleNotFoundError: httpx` e a demo nem inicia | `uv sync --extra analysis` — **não é aditivo**, remove o extra `agent` | `uv sync --all-extras` |
 | `sklearn`/`numpy` com metadados faltando, `ImportError` no que estava instalado | `uv sync` interrompido no meio deixa o venv corrompido | `rm -rf .venv && uv sync --all-extras` |
 | perguntas do agente respondem com **fixture** | `reports/*.json` é gerado e não existe no clone | rode `src.ch2.run_all` (é o passo `analysis` do `make all`) |
-| `ImportError: _lazywhere` — toda a regressão da CH-2 morta | `statsmodels 0.14.4` importa um privado que o `scipy 1.18` removeu, e declara `scipy>=1.8` sem teto | `statsmodels==0.14.6`, pinado no `pyproject.toml` |
+| `ImportError: _lazywhere` — toda a regressão da análise morta | `statsmodels 0.14.4` importa um privado que o `scipy 1.18` removeu, e declara `scipy>=1.8` sem teto | `statsmodels==0.14.6`, pinado no `pyproject.toml` |
 | `UnicodeEncodeError: '▸'` — a demo morria na 1ª pergunta | console do Windows abre em cp1252 e o traço usa `▸`, `✓` e acentos | `reconfigure(encoding="utf-8", errors="replace")` na CLI |
 | relatório do Power BI **abre vazio**, sem erro e com as 6 tabelas no painel | `definition/version.json` com `"1.0.0"`; o Desktop testa **igualdade exata** contra `"2.0.0"` para decidir se `definition/` é PBIR — com `1.0.0` classifica como PBIR-Legacy e não acha nada. E a regex do schema da Microsoft aceita **os dois**, então o gate jamais pegaria | `"version": "2.0.0"` no gerador |
 | Desktop **recusa abrir** o projeto inteiro, sem dizer qual visual quebrou | `report.json` commitado sem `layoutOptimization` e sem `themeCollection.baseTheme.reportVersionAtImport`, ambos `required` no schema que o próprio arquivo declara | emitidos pelo gerador; `make pbip` é o gate |
@@ -544,7 +544,7 @@ Cada linha aconteceu nesta árvore. Sintoma → conserto.
 
 ## Os três CSVs do contrato
 
-`data/processed/`, consumidos pelas outras três lanes.
+`data/processed/`, consumidos pelas outras três camadas.
 
 | arquivo | grão | linhas |
 |---|---|---|

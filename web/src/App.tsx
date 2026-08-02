@@ -118,7 +118,7 @@ export default function App() {
     <div className="app">
       <nav className="lateral">
         <h1>🛍️ Agente do Shopping</h1>
-        <p className="legenda">Lane CH-3 · ferramentas determinísticas em mundo fechado</p>
+        <p className="legenda">Ferramentas determinísticas em mundo fechado</p>
 
         <fieldset>
           <legend>Modo</legend>

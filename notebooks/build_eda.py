@@ -29,7 +29,7 @@ def code(text: str) -> None:
 # ---------------------------------------------------------------------------
 md(
     """
-# EDA — Fundação (CH-1)
+# EDA — Fundação
 
 Desafio técnico: modelo preditivo de receita para um shopping center.
 10 lojas × 12 meses = 120 observações, um único ciclo sazonal.
@@ -39,7 +39,7 @@ Desafio técnico: modelo preditivo de receita para um shopping center.
 ela é recalculada a partir do dado e comparada. Uma divergência é um achado, e vai para
 `docs/CONTRATO-ISSUES.md` — foi assim que o problema do estimador de `vendas_por_visitante` apareceu.
 
-**O que ele não faz.** Modelagem, validação e PCA definitivo são da CH-2. O que está aqui de PCA e
+**O que ele não faz.** Modelagem, validação e PCA definitivo são da análise. O que está aqui de PCA e
 de regressão existe para sustentar as afirmações da EDA e para delimitar o que o dado **não**
 suporta.
 
@@ -190,7 +190,7 @@ invertida, não uma estimativa.
 | "Março, único mês sem evento, é o vale do ano" | "A ausência de evento causou a queda de Março" |
 
 Testar a segunda coluna exigiria pelo menos um novembro **sem** Black Friday. O dado tem um ciclo de
-12 meses. Isso vai para o `model_card.json` da CH-2 e precisa aparecer no relatório da CH-4 — é
+12 meses. Isso vai para o `model_card.json` da análise e precisa aparecer no relatório da comunicação — é
 provavelmente o ponto mais avaliado do desafio.
 
 ## 4. Aluguel é atributo de loja, não sinal de mês
@@ -318,7 +318,7 @@ O caso do fluxo é um Simpson prático: agrupado, ele parece o pior preditor dos
 muito por m² com pouca gente, uma praça de alimentação vende menos por m² com muita. Controlando a
 loja, a relação aparece limpa.
 
-**Consequência para a modelagem (CH-2):** o preditor acionável é o **fluxo**, e ele só se comporta
+**Consequência para a modelagem:** o preditor acionável é o **fluxo**, e ele só se comporta
 com efeito fixo de loja.
 """
 )
@@ -383,7 +383,7 @@ está sendo medido é o fluxo **do shopping**, apenas escalado pelo tamanho de c
 shopping levanta todas as lojas ao mesmo tempo. O investimento em tráfego é um bem comum da
 operação, e o retorno deve ser avaliado no agregado, não loja a loja.
 
-**Implicação para a CH-3 (agente):** um cenário do tipo "e se o fluxo subir 10%?" é legítimo — o
+**Implicação para o agente:** um cenário do tipo "e se o fluxo subir 10%?" é legítimo — o
 fluxo tem variação real e uma elasticidade estimável. Já "e se a Black Friday for maior?" não é,
 porque esbarra na seção 3.
 
@@ -472,7 +472,7 @@ justamente no ranking dos meses. A coluna usa a **média das razões por loja**;
 dos cinco estimadores está em `docs/CONTRATO-ISSUES.md` #4. Por isso `vendas_por_visitante` **não
 é** `vendas_m2_media / fluxo_mil_medio` das colunas ao lado.
 
-## 8. PCA — prévia (a CH-2 é dona)
+## 8. PCA — prévia
 
 O enunciado pede PCA para achar "as colunas mais relevantes". Rodar PCA direto no painel responde
 uma pergunta diferente da que parece.
@@ -519,7 +519,7 @@ de calendário da seção 4 reaparecendo — o PCA a lê como co-movimento, sem 
 contratual. Serve de aviso: nem toda carga alta é uma alavanca.
 
 A resposta útil ao enunciado sai do segundo PCA: **a variável acionável é o fluxo**. O aluguel pesa
-no primeiro eixo por ser etiqueta de loja, não por ser alavanca. A CH-2 fecha isso em `pca.json`.
+no primeiro eixo por ser etiqueta de loja, não por ser alavanca. A análise fecha isso em `pca.json`.
 
 ## 9. Quão determinístico é este dado
 """
@@ -562,7 +562,7 @@ suavizada. Três consequências que precisam constar do relatório:
    ano é extrapolação estruturada, não previsão validada.
 3. Repare no coeficiente do fluxo: **0,93 sem efeito fixo de mês, mas infla para ~1,36 com ele**.
    Mês e fluxo são quase colineares (o fluxo *é* a sazonalidade), e a elasticidade estoura. O modelo
-   de cenário da CH-2 precisa ser o **sem** FE de mês — está no `modelo_elasticidade.json`.
+   de cenário da análise precisa ser o **sem** FE de mês — está no `modelo_elasticidade.json`.
 
 A validação honesta possível é *leave-one-store-out*: segura-se uma loja fora, ajusta-se nas outras
 nove e mede-se o erro na que ficou de fora. Isso testa se a estrutura generaliza **entre lojas** —

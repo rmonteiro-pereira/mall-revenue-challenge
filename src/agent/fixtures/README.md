@@ -1,14 +1,14 @@
-# Fixtures da CH-3 — NÃO são medições
+# Fixtures do agente — NÃO são medições
 
-Estes arquivos existem para que a lane CH-3 (agente) possa ser construída e testada **antes**
-de a CH-1 e a CH-2 entregarem. Eles imitam o formato fechado em `docs/CONTRATO.md`.
+Estes arquivos existem para que a camada do agente possa ser construída e testada **antes**
+de a fundação e a análise entregarem. Eles imitam o formato fechado em `docs/CONTRATO.md`.
 
 **Nenhum número aqui é uma medição do shopping.** Todo JSON carrega `"_fixture": true` e um
 campo `_aviso`. O carregador (`src/agent/loader.py`) prefere sempre os arquivos reais
 (`data/processed/*.csv`, `reports/*.json`) e só cai para cá quando eles não existem — e quando
 cai, marca a procedência em **toda** saída de ferramenta, que o agente é obrigado a verbalizar.
 
-Assim que a CH-1 e a CH-2 entregarem, esta pasta deixa de ser lida. Ela não é apagada porque os
+Assim que a fundação e a análise entregarem, esta pasta deixa de ser lida. Ela não é apagada porque os
 testes rodam contra ela: é o único jeito de testar o agente sem tocar em dado do empregador.
 
 ## Como foram feitos
@@ -43,13 +43,13 @@ Calibrado por grid search contra as correlações publicadas. O que esta fixture
 
 A elasticidade fica ~0.04 abaixo do alvo porque é consequência do índice de vendas por
 visitante, que está ancorado no contrato e não foi livre para ajustar. É um desvio conhecido e
-aceito: quando a CH-2 entregar, o número real substitui este.
+aceito: quando a análise entregar, o número real substitui este.
 
 ## Desvio conhecido: janeiro
 
 O índice de vendas de janeiro aqui é **0.930**, herdado do exemplo
-`"multiplicadores_mes": {"1": 0.93}` do `CONTRATO.md`. A CH-2 mediu o valor real e ele é
-**0.8426** — ver **#10** em `docs/_processo/CONTRATO-ISSUES.md`, onde a CH-2 mostra que aquele `0.93` do
+`"multiplicadores_mes": {"1": 0.93}` do `CONTRATO.md`. A análise mediu o valor real e ele é
+**0.8426** — ver **#10** em `docs/_processo/CONTRATO-ISSUES.md`, onde a análise mostra que aquele `0.93` do
 exemplo era um placeholder copiado da elasticidade, não uma medição.
 
 Isto não afeta nenhuma resposta do agente sobre dados reais: o `loader.py` prefere sempre

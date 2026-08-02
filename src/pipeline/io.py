@@ -50,5 +50,5 @@ def assert_no_field_separator_in_text(df: pd.DataFrame) -> None:
     if offenders:
         raise ValueError(
             f"text values contain the field separator {OUT_SEP!r}: {offenders}. "
-            "Rename them upstream or change OUT_SEP for every lane at once."
+            "Rename them upstream or change OUT_SEP for every layer at once."
         )

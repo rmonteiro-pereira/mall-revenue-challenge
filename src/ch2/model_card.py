@@ -182,7 +182,7 @@ def montar(
     ]
 
     return {
-        "lane": "CH-2",
+        "camada": "análise",
         "fonte_dos_dados": fonte,
         "escopo": (
             "10 lojas × 12 meses = 120 linhas, um único ciclo sazonal, dados "
@@ -260,7 +260,7 @@ def renderizar_md(card: dict[str, Any]) -> str:
     linhas: list[str] = []
     a = linhas.append
 
-    a("# Model card — CH-2")
+    a("# Model card")
     a("")
     proc = card["fonte_dos_dados"]
     a(f"**Proveniência:** {proc['rotulo']} — {proc['descricao']}  ")
