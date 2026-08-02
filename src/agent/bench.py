@@ -445,7 +445,8 @@ def preparar_bases(rotulos: list[str], forcar_fixture: bool
 def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: int,
                  casos: list[Caso], repo: Repositorio, verboso: bool = True,
                  checkpoint: Callable[[dict], None] | None = None,
-                 semente_base: int = 0, barra: Any = None) -> dict[str, Any]:
+                 semente_base: int = 0, barra: Any = None,
+                 forcar_carga: bool = False) -> dict[str, Any]:
     barra = barra if barra is not None else progresso_cli._Muda()
     entrada = catalogo().get(modelo) or catalogo().get(f"{modelo}:latest")
     tamanho_gb = _bytes_gb((entrada or {}).get("size"))
@@ -474,18 +475,45 @@ def rodar_modelo(modelo: str, modos: tuple[str, ...], repeticoes: int, num_ctx: 
     antes = {"vram": vram_agora(), "commit": commit_agora()}
     saida["memoria"] = {"antes": antes}
 
-    # --- 2. a folga de commit é conferida antes da carga, não depois ---
+    # --- 2. a folga é conferida antes da carga, não depois ---
+    #
+    # A guarda olha COMMIT e não VRAM porque o Ollama no Windows não usa mmap: cada
+    # modelo custa aproximadamente o próprio tamanho em commit ALÉM da VRAM, e dois
+    # residentes travam o host. Isso continua verdadeiro.
+    #
+    # O que estava errado era ela recusar em silêncio sobre o número que NÃO limita a
+    # inferência. Medido: com a VRAM em 2,1 de 24,5 GB — o modelo caberia inteiro — a
+    # carga foi recusada porque o commit livre era 25,2 GB contra 27,1 exigidos, e o
+    # commit estava ocupado por processos que não disputam GPU nenhuma. A recusa é
+    # defensável (o host trava de verdade), mas a mensagem precisa dizer QUAL dos dois
+    # recursos faltou, senão o operador descarrega modelo — como eu fiz — e não resolve.
+    #
+    # Descarregar o residente é a saída quando falta VRAM. Quando falta commit, a saída
+    # é fechar processo, e a mensagem passa a dizer isso.
     commit = antes["commit"]
+    vram = antes["vram"] or {}
+    vram_livre_gb = ((vram.get("total_mib") or 0) - (vram.get("usada_mib") or 0)) / 1024
     if commit and tamanho_gb:
         livre = commit["limite_gb"] - commit["usado_gb"]
         exigido = round(tamanho_gb * FOLGA_FATOR + FOLGA_GB, 2)
-        saida["folga_commit"] = {"livre_gb": round(livre, 2), "exigido_gb": exigido}
+        saida["folga_commit"] = {
+            "livre_gb": round(livre, 2), "exigido_gb": exigido,
+            "vram_livre_gb": round(vram_livre_gb, 2),
+            "vram_bastaria": vram_livre_gb >= tamanho_gb,
+        }
         if livre < exigido:
+            cabe = ("A VRAM BASTARIA" if vram_livre_gb >= tamanho_gb
+                    else "e a VRAM também não basta")
             saida["erro"] = (
                 f"commit insuficiente: {livre:.1f} GB livres de "
                 f"{commit['limite_gb']:.0f} GB, exigido {exigido:.1f} GB para um "
-                f"modelo de {tamanho_gb:.1f} GB. Carga nao tentada.")
-            return saida
+                f"modelo de {tamanho_gb:.1f} GB ({vram_livre_gb:.1f} GB de VRAM livre "
+                f"— {cabe}). Carga nao tentada. Descarregar modelo residente NÃO "
+                f"resolve falta de commit: feche processos, ou use --forcar-carga "
+                f"assumindo o risco de travar o host.")
+            if not forcar_carga:
+                return saida
+            saida["folga_commit"]["forcado"] = True
 
     # --- 3. carga pinada ---
     if verboso:
@@ -649,6 +677,19 @@ def main(argv: list[str] | None = None) -> int:
                          "com '/' é RECUSADO. Sozinha, apenas estima o custo e sai.")
     ap.add_argument("--executar", action="store_true",
                     help="com --api, autoriza de fato as chamadas pagas.")
+    # O teto de saída deixou de ser só protocolo e virou variável do experimento.
+    # Medido: `gpt-oss:20b` produziu 216 gerações com `content` VAZIO em gramática,
+    # porque é modelo de raciocínio e gasta o orçamento no campo `thinking` antes de
+    # emitir a decisão. Com 1500 fixos, a coluna de 9,5% media o MEU teto, não o
+    # modelo — e publicar aquilo como "o gpt-oss não sabe emitir JSON restrito" seria
+    # falso. Quem compara modelo de raciocínio com modelo direto precisa poder mover
+    # isto, e precisa que o número usado apareça no protocolo (ele já aparece).
+    ap.add_argument("--max-tokens", type=int, default=None,
+                    help="teto de num_predict por chamada. Padrão 1500. Modelo de "
+                         "raciocínio pode precisar de mais: o orçamento é gasto em "
+                         "`thinking` antes da resposta, e o que sai é conteúdo vazio.")
+    ap.add_argument("--forcar-carga", action="store_true",
+                    help="carrega mesmo sem a folga de commit exigida. O host PODE travar — a guarda existe porque isso já aconteceu. Use com a máquina limpa.")
     ap.add_argument("--sem-barra", action="store_true",
                     help="desliga a barra de progresso. Útil em CI e em log capturado, "
                          "onde o \\r vira lixo no arquivo.")
@@ -710,6 +751,8 @@ def main(argv: list[str] | None = None) -> int:
     # entre logits quase iguais muda entre corridas e a tabela publicada deixa de ser
     # reproduzível pelo comando que a acompanha.
     os.environ["LLM_SEED"] = str(args.seed)
+    if args.max_tokens:
+        os.environ["LLM_MAX_TOKENS"] = str(args.max_tokens)
 
     relatorio: dict[str, Any] = {
         "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -760,13 +803,27 @@ def main(argv: list[str] | None = None) -> int:
         relatorio["modelos"] = list(anterior["modelos"])
         relatorio["corridas_anteriores"] = (
             anterior.get("corridas_anteriores", []) + [anterior["gerado_em"]])
-        ja_medidos = {m["modelo"] for m in anterior["modelos"]}
+        # ERRO NÃO É MEDIÇÃO, e tratá-lo como tal foi um defeito real desta bateria.
+        # `qwen3.6:27b` e o Nemotron falharam na guarda de commit ("carga nao tentada").
+        # Ao relançar com `--continuar`, os dois foram PULADOS como "já medidos" — e a
+        # corrida terminou com "nada novo a medir" enquanto os dois modelos continuavam
+        # sem número nenhum. Um modelo que não carregou não foi medido; ele é
+        # exatamente o que `--continuar` existe para retomar.
+        ja_medidos = {m["modelo"] for m in anterior["modelos"] if not m.get("erro")}
+        com_erro = {m["modelo"] for m in anterior["modelos"] if m.get("erro")}
         if args.refazer:
             relatorio["modelos"] = [m for m in relatorio["modelos"]
                                     if m["modelo"] not in set(alvos)]
         else:
             pulados = [m for m in alvos if m in ja_medidos]
+            retomados = [m for m in alvos if m in com_erro]
             alvos = [m for m in alvos if m not in ja_medidos]
+            # A entrada de erro sai da lista antes de remedir, senão o modelo apareceria
+            # duas vezes no JSON — uma com a falha antiga, outra com o resultado novo.
+            if retomados:
+                relatorio["modelos"] = [m for m in relatorio["modelos"]
+                                        if m["modelo"] not in set(retomados)]
+                print(f"retomando o que ERROU antes: {retomados}")
             if pulados:
                 print(f"já medidos, pulando: {pulados}  (use --refazer para remedir)")
         if not alvos:
@@ -800,7 +857,8 @@ def main(argv: list[str] | None = None) -> int:
                 resultado = rodar_modelo(modelo, tuple(args.modos), args.repeticoes,
                                          args.num_ctx, casos, repo_base,
                                          checkpoint=checkpoint,
-                                         semente_base=args.seed, barra=barra)
+                                         semente_base=args.seed, barra=barra,
+                                         forcar_carga=args.forcar_carga)
             except Exception as e:               # um modelo não derruba a bateria
                 # O TRACEBACK vai junto, e isso não é excesso de zelo. Uma bateria
                 # inteira caiu com `FileNotFoundError: [Errno 2] No such file or
