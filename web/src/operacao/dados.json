@@ -2244,36 +2244,36 @@
    {
     "id": "ch2",
     "col": 3,
-    "rotulo": "src/ch2/",
+    "rotulo": "src/analysis/",
     "nota": "PCA em três escalas, modelo sazonal, elasticidade, diagnóstico do aluguel e validação fora da loja.",
     "arquivos": [
      {
-      "caminho": "src/ch2/pca.py",
+      "caminho": "src/analysis/pca.py",
       "existe": true,
       "bytes": 7022
      },
      {
-      "caminho": "src/ch2/models.py",
+      "caminho": "src/analysis/models.py",
       "existe": true,
       "bytes": 11415
      },
      {
-      "caminho": "src/ch2/validation.py",
+      "caminho": "src/analysis/validation.py",
       "existe": true,
       "bytes": 17832
      },
      {
-      "caminho": "src/ch2/rent_diagnostics.py",
+      "caminho": "src/analysis/rent_diagnostics.py",
       "existe": true,
       "bytes": 9155
      },
      {
-      "caminho": "src/ch2/insights.py",
+      "caminho": "src/analysis/insights.py",
       "existe": true,
       "bytes": 10141
      },
      {
-      "caminho": "src/ch2/model_card.py",
+      "caminho": "src/analysis/model_card.py",
       "existe": true,
       "bytes": 15881
      }
