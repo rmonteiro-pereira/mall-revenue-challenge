@@ -114,3 +114,37 @@ def test_o_cartao_de_fluxo_nao_promete_visitantes_do_shopping():
     assert "Visitantes do ano" not in texto, (
         "o título afirma público total do shopping, que policy.py recusa responder")
     assert "Fluxo por loja medio" in texto
+
+
+# --------------------------------------------------------------------------- #
+# o TMDL precisa ABRIR, e nada testava isso
+# --------------------------------------------------------------------------- #
+def test_todo_tmdl_do_modelo_esta_em_crlf():
+    """O Power BI Desktop recusa abrir o projeto se um `.tmdl` vier em LF.
+
+    Aconteceu: dos dez arquivos do modelo, nove estavam em CRLF e só
+    `relationships.tmdl` em LF. O projeto inteiro parou de abrir, e a mensagem não
+    aponta o problema — ela diz `Parsing error type InvalidLineType / Unexpected line
+    type: Empty!` e cita o número da **linha em branco**, que é consequência e não
+    causa. Custou uma investigação inteira, e o primeiro diagnóstico (tirar a linha em
+    branco) estava errado: os outros dois arquivos com objetos de topo separados por
+    linha em branco abrem sem reclamar — eles só estão em CRLF.
+
+    Este é o único teste do repositório que protege o projeto Power BI de **não abrir**.
+    `test_pbip_schema.py` valida os `.json` contra os schemas da Microsoft e confere que
+    as referências de campo resolvem, mas o TMDL não é lido por parser nenhum aqui: ele
+    é escrito à mão e commitado. Até este teste existir, quem descobria era o Rodrigo,
+    abrindo o arquivo.
+    """
+    problemas = []
+    for tmdl in sorted(MODELO.parent.rglob("*.tmdl")):
+        bruto = tmdl.read_bytes()
+        if not bruto:
+            continue
+        linhas = bruto.count(b"\n")
+        crlf = bruto.count(b"\r\n")
+        if linhas != crlf:
+            problemas.append(f"{tmdl.name}: {crlf} de {linhas} linhas em CRLF")
+    assert not problemas, (
+        "arquivo(s) TMDL em LF — o Power BI Desktop não vai abrir o projeto: "
+        + "; ".join(problemas))
