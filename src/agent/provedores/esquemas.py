@@ -258,6 +258,65 @@ def ler_decisao(conteudo: str) -> tuple[str, str, dict] | None:
     return ("responder", "", {"resposta": str(decisao.get("resposta") or "")})
 
 
+# Prefixos que os modelos grudam no nome da ferramenta quando emitem a chamada pelo
+# campo nativo. Medidos, não imaginados: `gpt-oss:20b` produziu `tool_query_data` (81x),
+# `tool.get_model_card` (24x) e `tool:scenario_impact` (15x) na bateria de 02/08.
+_PREFIXOS_DE_NOME = ("tool", "tools", "function", "functions", "ferramenta")
+_SEPARADORES = ("_", ".", ":", "-", "/")
+
+
+def nome_canonico(bruto: str, declaradas: set[str]) -> str | None:
+    """O nome de ferramenta que `bruto` designa, ou None se não designa nenhum.
+
+    Só devolve nome que **existe**. Um `tool_query_data` vira `query_data`; um
+    `tool_query` continua None, porque adivinhar qual ferramenta o modelo quis dizer é
+    inventar decisão em nome dele — exatamente o que este projeto não faz.
+    """
+    nome = (bruto or "").strip()
+    if nome in declaradas:
+        return nome
+    for prefixo in _PREFIXOS_DE_NOME:
+        for sep in _SEPARADORES:
+            marca = f"{prefixo}{sep}"
+            if nome.lower().startswith(marca) and nome[len(marca):] in declaradas:
+                return nome[len(marca):]
+    return None
+
+
+def recuperar_de_tool_calls(mensagem: dict,
+                            ferramentas: list[dict]) -> tuple[str, dict] | None:
+    """A decisão que veio em `message.tool_calls` quando `content` veio vazio.
+
+    **Este é o descarte silencioso acontecendo do nosso lado.** O documento do
+    benchmark afirmava que o modo de falha "o modelo pede a ferramenta e o parser joga
+    fora" não existia no caminho da gramática, porque ali não há parser de
+    `<tool_call>`. Existe, e é pior: não é o parser do backend que descarta, é o nosso
+    leitor, que olhava só `content`. Medido em 02/08: **189 das 252 medidas** do
+    `gpt-oss:20b` em gramática tinham `content` vazio E `tool_calls` preenchido, com a
+    chamada certa dentro. O benchmark contou as 189 como "o modelo não escolheu
+    ferramenta nenhuma".
+
+    Recuperar aqui não afrouxa a garantia da gramática: o nome tem de resolver para uma
+    ferramenta declarada, e os argumentos continuam sendo validados pela ferramenta.
+    O que muda é que uma decisão que o modelo tomou deixa de ser descartada por causa
+    do campo em que ele a entregou.
+    """
+    declaradas = {f["name"] for f in ferramentas}
+    for tc in (mensagem.get("tool_calls") or []):
+        fn = tc.get("function") or {}
+        nome = nome_canonico(fn.get("name", ""), declaradas)
+        if nome is None:
+            continue
+        args = fn.get("arguments")
+        if isinstance(args, str):
+            try:
+                args = json.loads(args or "{}")
+            except json.JSONDecodeError:
+                args = {}
+        return nome, (args if isinstance(args, dict) else {})
+    return None
+
+
 class _ExtratorDeCampo:
     """Deixa passar só o conteúdo de um campo string, de um JSON que chega em pedaços.
 

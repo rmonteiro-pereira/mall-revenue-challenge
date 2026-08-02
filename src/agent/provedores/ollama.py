@@ -16,7 +16,8 @@ import uuid
 
 from ..contratos import Capacidades, ChamadaFerramenta, Config, RespostaLLM
 from .base import AoToken, Provedor
-from .esquemas import _ExtratorDeCampo, esquema_de_decisao, ler_decisao, protocolo_de_decisao
+from .esquemas import (_ExtratorDeCampo, esquema_de_decisao, ler_decisao,
+                       protocolo_de_decisao, recuperar_de_tool_calls)
 
 BASE_URL_PADRAO = "http://localhost:11434"
 
@@ -115,9 +116,17 @@ class ProvedorOllama(Provedor):
 
         O Ollama converte o schema em gramática (GBNF no llama.cpp) e restringe o
         sampler — a resposta é sempre um objeto que casa com esquema_de_decisao().
-        Nenhum parser de <tool_call> envolvido, então o modo de falha 'chamada
-        descartada em silêncio' não existe neste caminho. Funciona inclusive com
-        modelos sem suporte nativo a ferramentas.
+        Funciona inclusive com modelos sem suporte nativo a ferramentas.
+
+        **Este docstring afirmou o contrário do que a medição mostrou, e a afirmação
+        era a tese do documento do benchmark.** Ele dizia: "nenhum parser de
+        <tool_call> envolvido, então o modo de falha 'chamada descartada em silêncio'
+        não existe neste caminho". Existe. Não é o parser do backend que descarta — é
+        este método, que lia só `content`. O modelo entregava a decisão em
+        `message.tool_calls`, e ela ia para o lixo sem nada acusar: 189 das 252 medidas
+        do `gpt-oss:20b` na bateria de 02/08, contadas como "não escolheu ferramenta".
+
+        Ausência de parser não é ausência de descarte. O descarte só mudou de dono.
         """
         msgs = mensagens_como_texto(mensagens)
         if ferramentas:
@@ -139,15 +148,27 @@ class ProvedorOllama(Provedor):
             extrator = _ExtratorDeCampo("resposta")
             dados = self._acumular(corpo, lambda d: extrator.alimentar(d, ao_token))
 
-        conteudo = (dados.get("message", {}) or {}).get("content") or ""
+        mensagem = dados.get("message", {}) or {}
+        conteudo = mensagem.get("content") or ""
         decisao = ler_decisao(conteudo)
         if decisao is None:
             # NÃO é "só alcançável se o backend ignorar `format`", como esta linha
             # afirmou por um tempo: a bateria de 02/08 mediu 308 ocorrências deste
-            # caminho em quatro modelos, todos de raciocínio. A causa segue em
-            # aberto — duas explicações já foram publicadas e derrubadas. Degradar
-            # para texto continua certo; o que não vale é o comentário garantir que
-            # isto quase nunca acontece.
+            # caminho em quatro modelos, todos de raciocínio.
+            #
+            # A causa da MAIORIA delas era nossa. O modelo entregava a decisão em
+            # `message.tool_calls` e deixava `content` vazio; este leitor olhava só
+            # `content` e descartava a chamada — 189 das 252 medidas do `gpt-oss:20b`.
+            # Antes de degradar para texto, a decisão é resgatada do campo em que ela
+            # de fato chegou.
+            if (resgate := recuperar_de_tool_calls(mensagem, ferramentas)):
+                nome, args = resgate
+                return RespostaLLM("", [ChamadaFerramenta(
+                    f"gram_{uuid.uuid4().hex[:8]}", nome, args)], dados)
+            # O que sobra depois do resgate é o teto de saída consumido pelo
+            # raciocínio: no `qwen3.6:27b` e no Nemotron, TODA falha restante tem
+            # `saida_tokens` exatamente no teto, com 5 a 7 mil caracteres de
+            # `thinking`. Degradar para texto continua certo aqui.
             return RespostaLLM(conteudo, [], dados)
         acao, nome, args = decisao
         if acao == "chamar_ferramenta":

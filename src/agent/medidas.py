@@ -328,6 +328,26 @@ class ClienteInstrumentado(ClienteLLM):
                 medida.tool_calls_ignorados = len(perdidas)
                 medida.nomes_ignorados = [
                     (tc.get("function") or {}).get("name", "") for tc in perdidas]
+
+                # `descarte_silencioso` só era calculado no ramo NATIVO, a partir de
+                # marca sintática no texto. No caminho da gramática ele ficava sempre
+                # False — não por medição, por omissão —, e foi assim que o documento
+                # publicou "zero descartes silenciosos em 1.260 execuções" tendo 189
+                # medidas com `tool_calls` preenchido e jogado fora. O detector textual
+                # nunca teve como ver: o descarte não estava no texto, estava na
+                # estrutura.
+                #
+                # Com o resgate em `ollama._gramatica`, uma chamada cujo nome resolve
+                # deixa de ser descarte — ela é usada. Descarte é o que sobra: a chamada
+                # que veio e que nem o resgate consegue aproveitar.
+                if not resp.chamadas:
+                    if perdidas:
+                        medida.descarte_silencioso = True
+                        medida.marca_descarte = (
+                            f"tool_calls={medida.nomes_ignorados}")
+                    elif (marca := marca_de_chamada(conteudo)):
+                        medida.descarte_silencioso = True
+                        medida.marca_descarte = marca
         else:
             problemas = []
             for c in resp.chamadas:
