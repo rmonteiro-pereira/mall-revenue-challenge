@@ -7,6 +7,6 @@ código. Ver `docs/AGENTE.md` para a decisão de arquitetura e o roteiro da demo
 from .agent import Agente
 from .guardrail import VerificadorProveniencia
 from .loader import Repositorio
-from .tipos import Passo, Turno
+from .contratos import Passo, Turno
 
 __all__ = ["Agente", "Repositorio", "VerificadorProveniencia", "Passo", "Turno"]

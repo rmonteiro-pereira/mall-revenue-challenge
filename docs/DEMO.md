@@ -241,8 +241,8 @@ que não muda entre os dois é de onde vêm os números.
 ## Gravar o vídeo de novo
 
 ```bash
-python -m src.agent.gravar_demo --online      # local, sobre fixtures -> docs/
-python -m src.agent.gravar_demo --producao    # dado real -> reports/ (fora do git)
+mall gravar-demo --online                     # local, sobre fixtures -> docs/
+mall gravar-demo --producao                   # dado real -> reports/ (fora do git)
 ```
 
 O vídeo é **renderizado**, não capturado: determinístico, roda sem sessão gráfica e não

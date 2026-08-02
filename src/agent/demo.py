@@ -1,17 +1,11 @@
-"""Gera o vídeo de backup da demo, renderizando o roteiro quadro a quadro.
+"""A evidência da demo: o vídeo de backup (.mp4) e as capturas de tela.
 
-    python -m src.agent.gravar_demo              # sobre FIXTURES -> docs/demo-agente.mp4
-    python -m src.agent.gravar_demo --producao   # sobre dado real -> reports/ (ignorado no git)
+    mall gravar-demo        # renderiza o vídeo (roteador determinístico ou --online)
+    mall capturas           # provoca cada estado de verdade e o vira imagem
 
-Por que renderizar em vez de capturar a tela: a captura pegaria a área de trabalho
-inteira do Rodrigo (conteúdo privado) e exige uma sessão gráfica. Renderizar é
-determinístico, reproduzível num comando e roda sem GUI.
-
-**Confidencialidade.** O padrão é rodar sobre as fixtures. Um vídeo do roteiro sobre
-`data/processed/` embute os números do empregador quadro a quadro — a mesma razão pela
-qual a CH-4 parou de versionar `RELATORIO.pdf` e `slide.pdf` (ver #2 e o `.gitignore`).
-A versão `--producao` sai em `reports/`, que já está fora do git, e vai só na entrega
-privada.
+Dois jeitos de provar a mesma coisa — que a demo funciona e que nenhum erro
+mostra stack trace — então moram no mesmo arquivo. Os argumentos moram em
+`src/cli.py`.
 """
 
 from __future__ import annotations
@@ -21,13 +15,15 @@ import subprocess
 import sys
 import textwrap
 from pathlib import Path
-
 from PIL import Image, ImageDraw, ImageFont
-
 from .agent import Agente
 from .cli import ROTEIRO
 from .loader import Repositorio
 
+
+# -------------------------------------------------------------------------- #
+# o vídeo de backup (ex-src/agent/gravar_demo.py)
+# -------------------------------------------------------------------------- #
 # Resolução e compressão calibradas para o vídeo caber bem abaixo do teto de 5 MB do
 # contrato: o texto rola a tela inteira a cada linha nova, o que é caro para o x264.
 L, A = 1280, 720                     # resolução
@@ -205,8 +201,110 @@ def renderizar(producao: bool = False, online: bool = False,
     return 0
 
 
-if __name__ == "__main__":
-    # Os argumentos moram em `src/cli.py`; aqui só se delega.
-    from src.cli import main as _mall
 
     raise SystemExit(_mall(["gravar-demo", *sys.argv[1:]]))
+
+
+# -------------------------------------------------------------------------- #
+# as capturas de tela, inclusive os caminhos de erro (ex-src/agent/capturar_demo.py)
+# -------------------------------------------------------------------------- #
+BASE = "http://127.0.0.1:8000"
+VIEWPORT = {"width": 1600, "height": 900}
+
+
+def _texto_da_pagina(page) -> str:
+    return page.inner_text("body")
+
+
+# Sinais de que um stack trace vazou para a tela. Se qualquer um aparecer, a
+# captura falha — o objetivo do arquivo é impedir exatamente isto.
+MARCAS_DE_STACK = (
+    "Traceback (most recent call last)",
+    'File "',
+    "raise ",
+    "  at Object.",
+    "TypeError:",
+    "Internal Server Error",
+)
+
+
+def conferir_sem_stack(page, nome: str) -> list[str]:
+    texto = _texto_da_pagina(page)
+    achadas = [m for m in MARCAS_DE_STACK if m in texto]
+    if achadas:
+        print(f"  FALHOU {nome}: a tela mostra {achadas}")
+    return achadas
+
+
+def capturar(page, saida: Path, nome: str) -> None:
+    caminho = saida / f"{nome}.png"
+    page.screenshot(path=str(caminho), full_page=False)
+    print(f"  {caminho.name}")
+
+
+def capturar_telas(saida: Path = Path("_capturas"), base: str = BASE) -> int:
+    """Provoca cada estado da demo de verdade e o transforma numa imagem.
+
+    Argumentos de linha de comando moram em `src/cli.py`.
+    """
+    saida = Path(saida)
+    saida.mkdir(parents=True, exist_ok=True)
+
+    from playwright.sync_api import sync_playwright
+
+    problemas: list[str] = []
+
+    with sync_playwright() as pw:
+        navegador = pw.chromium.launch()
+        page = navegador.new_page(viewport=VIEWPORT, locale="pt-BR")
+
+        # --- 1. estado inicial -------------------------------------------
+        page.goto(base, wait_until="networkidle")
+        page.wait_for_selector("text=Traço de ferramentas")
+        capturar(page, saida, "01-inicial")
+        problemas += conferir_sem_stack(page, "01-inicial")
+
+        # --- 2. resposta normal, modo offline ----------------------------
+        page.get_by_label("offline").check()
+        page.wait_for_timeout(400)
+        page.get_by_role("button", name="1. descritiva").click()
+        page.wait_for_selector(".faixa-ok, .faixa-bloqueado", timeout=60_000)
+        capturar(page, saida, "02-resposta-e-traco")
+        problemas += conferir_sem_stack(page, "02-resposta-e-traco")
+
+        # --- 3. guardrail barrando (violação plantada) -------------------
+        page.get_by_label("Plantar violação na próxima resposta").check()
+        page.get_by_role("button", name="4. evento").click()
+        page.wait_for_selector(".faixa-bloqueado, .faixa-intervencao", timeout=60_000)
+        capturar(page, saida, "03-guardrail-bloqueando")
+        problemas += conferir_sem_stack(page, "03-guardrail-bloqueando")
+        page.get_by_label("Plantar violação na próxima resposta").uncheck()
+
+        # --- 4. modo online sem Ollama no ar -----------------------------
+        # Erro real: não há modelo local rodando neste ambiente.
+        page.get_by_label("online").check()
+        page.wait_for_timeout(600)
+        page.get_by_role("button", name="1. descritiva").click()
+        try:
+            page.wait_for_selector(".erro-card", timeout=90_000)
+            capturar(page, saida, "04-erro-modelo-fora")
+            problemas += conferir_sem_stack(page, "04-erro-modelo-fora")
+        except Exception:
+            print("  (pulado 04: o modo online respondeu — há um modelo no ar aqui)")
+
+        # --- 5. servidor derrubado ---------------------------------------
+        # O usuário fecha o terminal e clica de novo. Sem tratamento isto vira
+        # um erro de fetch no console e uma tela que não responde.
+        print("\n  derrube o servidor agora para capturar o caminho 05…")
+        navegador.close()
+
+    print()
+    if problemas:
+        print(f"STACK TRACE VAZOU em {len(problemas)} tela(s).")
+        return 1
+    print("nenhuma tela mostrou stack trace.")
+    return 0
+
+
+
+    raise SystemExit(_mall(["capturas", *sys.argv[1:]]))

@@ -207,7 +207,7 @@ def test_aviso_de_procedencia_e_estavel_entre_artefatos(repo):
 
 def test_separar_tolera_payload_sem_os_campos_de_escopo():
     """Payload antigo, sem classificação, cai no comportamento anterior: tudo específico."""
-    from src.agent.tipos import Passo
+    from src.agent.contratos import Passo
 
     passo = Passo("x", {}, {"ressalvas": ["a", "b"]})
     especificas, sessao = separar([passo])

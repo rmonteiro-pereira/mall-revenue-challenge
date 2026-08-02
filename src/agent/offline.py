@@ -18,7 +18,7 @@ from . import tools
 from .apresentacao import Composicao, compor
 from .loader import MESES_NOME, Repositorio
 from .policy import detectar_recusa, normalizar
-from .tipos import Passo, Turno
+from .contratos import Passo, Turno
 
 # --------------------------------------------------------------------------- #
 # formatação pt-BR

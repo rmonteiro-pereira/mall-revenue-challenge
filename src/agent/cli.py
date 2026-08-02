@@ -17,7 +17,7 @@ import time
 from . import tools
 from .agent import Agente
 from .loader import ArtefatoAusente, Repositorio
-from .tipos import Turno
+from .contratos import Turno
 
 try:  # carrega .env se o python-dotenv estiver disponível
     from dotenv import load_dotenv

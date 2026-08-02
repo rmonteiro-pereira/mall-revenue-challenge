@@ -44,7 +44,7 @@ from . import offline, tools
 from .contratos import SemCredencial
 from .guardrail import RESPOSTA_DEGRADADA, Veredito, instrucao_de_correcao
 from .policy import PROMPT_SISTEMA, detectar_recusa
-from .tipos import Passo, Turno
+from .contratos import Passo, Turno
 
 MAX_ITERACOES = 6
 MAX_TENTATIVAS_GUARDRAIL = 2

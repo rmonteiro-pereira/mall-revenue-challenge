@@ -24,7 +24,7 @@ from .grafo import MAX_ITERACOES, MAX_TENTATIVAS_GUARDRAIL, VIOLACAO_PLANTADA
 from .guardrail import Veredito, VerificadorProveniencia
 from .llm import ClienteLLM, SemCredencial
 from .loader import Repositorio
-from .tipos import Turno
+from .contratos import Turno
 
 __all__ = ["Agente", "MAX_ITERACOES", "MAX_TENTATIVAS_GUARDRAIL", "Progresso",
            "VIOLACAO_PLANTADA", "resumo_veredito"]

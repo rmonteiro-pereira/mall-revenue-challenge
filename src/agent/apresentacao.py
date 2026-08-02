@@ -42,7 +42,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .tipos import Passo
+from .contratos import Passo
 
 RUBRICA_RESSALVAS = "Ressalvas"
 RUBRICA_PREMISSAS = "Premissas — leia antes de usar o número"

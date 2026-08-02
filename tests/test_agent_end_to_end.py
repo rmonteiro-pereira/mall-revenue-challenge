@@ -241,7 +241,7 @@ def test_rodar_violacao_online_intervencao_e_sucesso(repo, capsys):
 def test_rodar_violacao_sem_intervencao_e_falha(repo, capsys):
     """Se a violação passar sem o guardrail encostar nela, aí sim é bug: rc 1."""
     from src.agent.cli import rodar_violacao
-    from src.agent.tipos import Turno
+    from src.agent.contratos import Turno
 
     class AgenteFurado:
         def responder(self, pergunta, injetar_violacao=False):

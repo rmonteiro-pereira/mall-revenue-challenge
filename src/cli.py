@@ -245,7 +245,7 @@ def cmd_harness(a: argparse.Namespace) -> int:
 
 
 def cmd_capturas(a: argparse.Namespace) -> int:
-    from src.agent.capturar_demo import capturar_telas
+    from src.agent.demo import capturar_telas
 
     return capturar_telas(saida=a.saida, base=a.base)
 
@@ -265,7 +265,7 @@ def cmd_avaliar(a: argparse.Namespace) -> int:
 
 
 def cmd_gravar_demo(a: argparse.Namespace) -> int:
-    from src.agent.gravar_demo import renderizar
+    from src.agent.demo import renderizar
 
     return renderizar(producao=a.producao, online=a.online, saida=a.saida)
 

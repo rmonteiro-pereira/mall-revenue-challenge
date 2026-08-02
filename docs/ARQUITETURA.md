@@ -839,9 +839,9 @@ O que faz esse verificador funcionar na prática, e cada item é a cicatriz de u
 - **pt-BR e en-US**, e token ambíguo tem todas as leituras plausíveis testadas, bastando uma
   se sustentar (`guardrail.py:103-145`). A dúvida beneficia o modelo, deliberadamente:
   falso positivo numa demo ao vivo lê como o guardrail quebrando.
-- **Numeral por extenso** (`src/agent/extenso.py`, ligado em `guardrail.py:163-166`). Pedindo
+- **Numeral por extenso** (seção `extenso` de `src/agent/guardrail.py`). Pedindo
   ao modelo a resposta escrita por extenso, "quarenta e um vírgula três por cento" fazia o
-  verificador conferir `[]` numerais e **passar** (`extenso.py:1-9`). E a leitura vale para os
+  verificador conferir `[]` numerais e **passar**. E a leitura vale para os
   dois lados: se uma ressalva de ferramenta diz "doze meses", aquele 12 fica permitido —
   um verificador que lê extenso na resposta mas não na fonte inventaria órfãos.
 - **O lookbehind `(?<![\w²³#])` e o lookahead `(?!\d)`** (`guardrail.py:45-60`). O primeiro
