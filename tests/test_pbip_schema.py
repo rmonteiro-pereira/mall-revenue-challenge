@@ -254,6 +254,33 @@ def test_tmdl_nao_tem_comentario_de_barra_dupla_no_topo():
         + "\n  ".join(ruins))
 
 
+def test_relationships_nao_tem_descricao():
+    """`relationship` não aceita `description` — nem colada ao objeto.
+
+    O TERCEIRO erro do Power BI, depois de consertados os dois anteriores. Colar a
+    `///` no objeto (que é o conserto certo em `table` e `column`) produz:
+
+        Property 'description' is unknown and is not expected in the situation
+        it appears.
+
+    Tabela, coluna, medida e expressão têm descrição; relacionamento não tem. A
+    justificativa de por que existem só dois relacionamentos mora em
+    `docs/POWERBI-IMPORT.md` §6, que é onde ela cabe.
+    """
+    from src.ch4.sources import REPO_ROOT
+
+    arq = (REPO_ROOT / "powerbi" / "MallRevenue.SemanticModel" / "definition"
+           / "relationships.tmdl")
+    if not arq.is_file():
+        pytest.skip("relationships.tmdl não existe neste worktree")
+    com_descricao = [f"{i}: {l.strip()[:70]}"
+                     for i, l in enumerate(arq.read_text(encoding="utf-8").splitlines(), 1)
+                     if l.strip().startswith("///")]
+    assert not com_descricao, (
+        "`///` em relationships.tmdl — o Power BI recusa o projeto inteiro com "
+        "\"Property 'description' is unknown\":\n  " + "\n  ".join(com_descricao))
+
+
 def test_tmdl_indenta_com_tab():
     """O TMDL é sensível a indentação e o parser da Microsoft espera TAB.
 

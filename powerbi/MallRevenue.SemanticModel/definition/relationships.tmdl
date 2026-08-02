@@ -1,12 +1,7 @@
-/// Muitos-para-um, unidirecional: o filtro corre de dim_loja para fato_loja_mes.
 relationship dim_loja_para_fato
 	fromColumn: fato_loja_mes.loja
 	toColumn: dim_loja.loja
 
-/// Muitos-para-um, unidirecional: o filtro corre de serie_mensal para fato_loja_mes.
-/// São só estes dois relacionamentos. correlacoes, cenario_marco e projecao ficam
-/// deliberadamente soltas — cada uma alimenta um visual só, e ligá-las por mes_num faria
-/// um visual filtrar o outro sem que ninguém tivesse pedido.
 relationship serie_mensal_para_fato
 	fromColumn: fato_loja_mes.mes_num
 	toColumn: serie_mensal.mes_num

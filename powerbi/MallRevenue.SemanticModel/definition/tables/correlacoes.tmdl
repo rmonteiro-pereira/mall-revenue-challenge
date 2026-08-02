@@ -27,15 +27,18 @@ table correlacoes
 		sourceColumn: r
 		formatString: #,##0.000
 
-	measure r = AVERAGE ( correlacoes[r] )
+	/// Não pode se chamar `r`: uma medida não pode ter o mesmo nome de uma coluna da mesma
+	/// tabela, e o Power BI recusa o projeto INTEIRO com "A medida 'r' não pode ser criada
+	/// porque já existe uma coluna com o mesmo nome" — não é aviso, é recusa de abrir.
+	measure 'Correlacao r' = AVERAGE ( correlacoes[r] )
 		formatString: #,##0.00
 
 	/// Título dinâmico do par de barras, para o estimador nunca ficar implícito no visual.
 	measure 'Titulo correlacoes' =
 			"Vendas x aluguel: r = "
-				& FORMAT ( CALCULATE ( [r], correlacoes[par] = "vendas ~ aluguel", correlacoes[estimador] = "agrupado" ), "0.00" )
+				& FORMAT ( CALCULATE ( [Correlacao r], correlacoes[par] = "vendas ~ aluguel", correlacoes[estimador] = "agrupado" ), "0.00" )
 				& " entre lojas, mas "
-				& FORMAT ( CALCULATE ( [r], correlacoes[par] = "vendas ~ aluguel", correlacoes[estimador] = "dentro da loja" ), "0.00" )
+				& FORMAT ( CALCULATE ( [Correlacao r], correlacoes[par] = "vendas ~ aluguel", correlacoes[estimador] = "dentro da loja" ), "0.00" )
 				& " dentro de cada loja"
 
 	partition correlacoes = m

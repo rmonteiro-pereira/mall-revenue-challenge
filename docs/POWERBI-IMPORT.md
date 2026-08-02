@@ -234,3 +234,56 @@ uv run --no-sync python -m src.pipeline --source synthetic
 
 Os esquemas são idênticos, então as consultas M acima funcionam sem nenhuma alteração — só os
 números dos cartões da seção 3 é que mudam.
+
+---
+
+## 6. TMDL: o que a gramática aceita, e as três formas de quebrar o projeto
+
+O modelo semântico é entregue em TMDL versionado. A gramática é mais estreita do que parece, e
+cada erro abaixo faz o Power BI Desktop **recusar o projeto inteiro** — ele não abre parcialmente,
+não mostra triângulo amarelo, não avisa qual visual perdeu. Abre em branco, com uma caixa de erro.
+
+Os três foram encontrados abrindo o arquivo no Desktop de verdade, um depois do outro, porque cada
+conserto revelava o seguinte:
+
+**1. Descrição órfã.**
+
+```
+TMDL Format Error: Unexpected line type: Empty!
+Document - './relationships'   Line Number - 4
+```
+
+`///` é a **descrição do objeto imediatamente abaixo**, não comentário. Uma linha em branco entre
+a descrição e o objeto quebra o vínculo e o parser aborta.
+
+**2. Comentário `//` no nível do TMDL.**
+
+```
+TMDL Format Error: Unexpected line type: Other!
+Document - './relationships'   Line Number - 1
+```
+
+Trocar `///` por `//` parece o conserto óbvio e **não é**: TMDL não tem comentário livre. `//`
+só existe dentro das expressões M, no corpo de `source = let … in …`. O repositório tem 10 deles,
+todos indentados — e todos válidos, porque ali quem lê é o Power Query, não o TMDL.
+
+**3. `description` num objeto que não aceita.**
+
+```
+Property 'description' is unknown and is not expected in the situation it appears.
+```
+
+`relationship` **não tem** propriedade de descrição. Tabela, coluna, medida e expressão têm; um
+relacionamento, não. Então `relationships.tmdl` não pode ter nenhum `///`, nem colado ao objeto.
+
+É por isso que a justificativa dos relacionamentos mora aqui e não lá:
+
+> São só dois relacionamentos, ambos muitos-para-um e unidirecionais — o filtro corre de
+> `dim_loja` e de `serie_mensal` para `fato_loja_mes`. As tabelas `correlacoes`, `cenario_marco` e
+> `projecao` ficam deliberadamente **soltas**: cada uma alimenta um visual só, e ligá-las por
+> `mes_num` faria um visual filtrar o outro sem que ninguém tivesse pedido.
+
+Dois lints em `tests/test_pbip_schema.py` travam os casos 1 e 2. O caso 3 é conferido pelo mesmo
+teste, restrito a `relationships.tmdl`. Os 14 testes de PBIP que já existiam validam **JSON** contra
+os schemas da Microsoft — e TMDL não é JSON, que é como o entregável principal chegou a não abrir
+com a suíte inteira verde.

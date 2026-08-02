@@ -142,7 +142,7 @@ def pagina_2() -> tuple[dict, list[dict]]:
         visual("p2Correlacoes", 648, 76, 616, 400, "clusteredColumnChart", {
             "Category": [campo("Column", "correlacoes", "par")],
             "Series": [campo("Column", "correlacoes", "estimador")],
-            "Y": [campo("Measure", "correlacoes", "r")],
+            "Y": [campo("Measure", "correlacoes", "Correlacao r")],
         }, titulo("A mesma correlação, dois estimadores — as duas leituras trocam de lugar")),
         texto_livre("p2Motivos", 16, 492, 1248, 212, [
             [("Por que o aluguel não é alavanca — três motivos independentes.", 12, True)],
@@ -213,14 +213,24 @@ def conferir_referencias() -> list[str]:
     import re
 
     oferece: dict[str, set[str]] = {}
+    problemas: list[str] = []
     for f in (MODELO / "tables").glob("*.tmdl"):
         txt = f.read_text(encoding="utf-8")
         tabela = re.search(r"^table (\S+)", txt, re.M).group(1)
         colunas = set(re.findall(r"^\tcolumn '?([^'\n]+?)'?$", txt, re.M))
         medidas = set(re.findall(r"^\tmeasure '?(.+?)'? =", txt, re.M))
+        # A colisão era invisível para este validador, porque ele unia os dois conjuntos
+        # antes de conferir qualquer coisa: `measure r` e `column r` na mesma tabela
+        # passavam, e o Power BI recusava o PROJETO INTEIRO ao abrir, com "A medida 'r'
+        # não pode ser criada porque já existe uma coluna com o mesmo nome". Conferir a
+        # interseção custa uma linha e é a diferença entre o entregável abrir e não abrir.
+        colidem = colunas & medidas
+        if colidem:
+            problemas.append(
+                f"{tabela}: medida e coluna com o mesmo nome ({', '.join(sorted(colidem))}) "
+                f"— o Power BI recusa o projeto inteiro ao abrir")
         oferece[tabela] = colunas | medidas
 
-    problemas: list[str] = []
     for v in DEF.rglob("visual.json"):
         d = json.loads(v.read_text(encoding="utf-8"))
         for proj in d["visual"].get("query", {}).get("queryState", {}).values():

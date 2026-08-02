@@ -58,11 +58,11 @@
                       "Entity": "correlacoes"
                     }
                   },
-                  "Property": "r"
+                  "Property": "Correlacao r"
                 }
               },
-              "queryRef": "correlacoes.r",
-              "nativeQueryRef": "r"
+              "queryRef": "correlacoes.Correlacao r",
+              "nativeQueryRef": "Correlacao r"
             }
           ]
         }
