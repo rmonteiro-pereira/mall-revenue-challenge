@@ -20,30 +20,30 @@ import shutil
 
 import pytest
 
-from src.reporting import pbip_report as pbip_schema
+from src.reporting import pbip_report
 
 # Import duro, não `importorskip`: `jsonschema` está declarado no extra `dev` do pyproject e o CI
 # roda `uv sync --all-extras`. Um gate que se auto-pula quando a dependência falta é a mesma falha
 # que este arquivo existe para fechar — verde por não ter olhado.
 
-REPORT_JSON = pbip_schema.PBIP / "MallRevenue.Report" / "definition" / "report.json"
-VISUAL_JSON = (pbip_schema.PBIP / "MallRevenue.Report" / "definition" / "pages"
+REPORT_JSON = pbip_report.PBIP / "MallRevenue.Report" / "definition" / "report.json"
+VISUAL_JSON = (pbip_report.PBIP / "MallRevenue.Report" / "definition" / "pages"
                / "visaoExecutiva" / "visuals" / "p1Linha" / "visual.json")
 
 
 # ---------------------------------------------------------------- o estado bom
 
 def test_pbip_commitado_valida_contra_o_schema_declarado():
-    assert pbip_schema.validar() == []
+    assert pbip_report.validar() == []
 
 
 def test_todo_arquivo_de_metadata_foi_coberto():
     """Cobertura por construção. Se a descoberta parar de achar arquivos, o teste acima passa a
     afirmar 'nenhum problema em nenhum arquivo' — verdadeiro e inútil."""
-    achados = {p.name for p in pbip_schema.arquivos()}
+    achados = {p.name for p in pbip_report.arquivos()}
     assert {"MallRevenue.pbip", "definition.pbir", "definition.pbism",
             "report.json", "version.json", "pages.json"} <= achados
-    assert len(pbip_schema.arquivos()) == 48, "48 = 3 ponteiros + report + version + pages + 3 páginas + 39 visuais"
+    assert len(pbip_report.arquivos()) == 48, "48 = 3 ponteiros + report + version + pages + 3 páginas + 39 visuais"
 
 
 # ------------------------------------------------------- o gate sabe reprovar
@@ -77,7 +77,7 @@ def _copia_mutada(tmp_path, mutar, origem=None):
      "layoutOptimisation"),
 ])
 def test_o_gate_reprova_o_defeito_reintroduzido(tmp_path, nome, mutar, esperado):
-    problemas = pbip_schema.validar([_copia_mutada(tmp_path, mutar)])
+    problemas = pbip_report.validar([_copia_mutada(tmp_path, mutar)])
     assert problemas, f"o gate passou com {nome} — não é gate"
     assert any(esperado in p for p in problemas), problemas
 
@@ -89,7 +89,7 @@ def test_o_gate_morde_dentro_de_um_visual(tmp_path):
     def sujar(d):
         d["position"]["x"] = "dezesseis"       # o schema quer número
 
-    problemas = pbip_schema.validar([_copia_mutada(tmp_path, sujar, VISUAL_JSON)])
+    problemas = pbip_report.validar([_copia_mutada(tmp_path, sujar, VISUAL_JSON)])
     assert problemas, "o gate não olhou dentro do visual"
     assert any("position/x" in p for p in problemas), problemas
 
@@ -108,7 +108,7 @@ def test_referencia_entre_schemas_resolve_offline():
 
     socket.socket = recusar
     try:
-        assert pbip_schema.validar() == []
+        assert pbip_report.validar() == []
     except Unresolvable as exc:
         pytest.fail(f"$ref não resolvido a partir da árvore vendorizada: {exc}")
     finally:
@@ -119,11 +119,11 @@ def test_cada_schema_vendorizado_esta_sob_o_caminho_da_propria_url():
     """O mapeamento URL→arquivo é strip de prefixo. Se um schema fosse salvo no diretório errado,
     o `$id` dele deixaria de bater com a URL sob a qual ele entra no registro, e os `$ref` que
     apontam para ele parariam de resolver — de novo, silenciosamente."""
-    schemas = sorted(pbip_schema.SCHEMAS.rglob("schema.json"))
+    schemas = sorted(pbip_report.SCHEMAS.rglob("schema.json"))
     assert schemas, "árvore de schemas vazia"
     for f in schemas:
         doc = json.loads(f.read_text(encoding="utf-8-sig"))
-        assert doc["$id"] == pbip_schema.url_do_caminho(f), f
+        assert doc["$id"] == pbip_report.url_do_caminho(f), f
 
 
 def test_os_dois_defeitos_juntos_sao_o_estado_que_nao_abria(tmp_path):
@@ -132,7 +132,7 @@ def test_os_dois_defeitos_juntos_sao_o_estado_que_nao_abria(tmp_path):
         d.pop("layoutOptimization")
         d["themeCollection"]["baseTheme"].pop("reportVersionAtImport")
 
-    problemas = pbip_schema.validar([_copia_mutada(tmp_path, como_estava)])
+    problemas = pbip_report.validar([_copia_mutada(tmp_path, como_estava)])
     assert len(problemas) == 2, problemas
 
 
@@ -147,21 +147,21 @@ def test_schema_nao_vendorizado_reprova_em_vez_de_pular(tmp_path):
                    "bookmarksMetadata/1.0.0/schema.json",
         "items": [],
     }), encoding="utf-8")
-    problemas = pbip_schema.validar([alvo])
+    problemas = pbip_report.validar([alvo])
     assert any("não vendorizado" in p for p in problemas), problemas
 
 
 def test_arquivo_sem_schema_reprova(tmp_path):
     alvo = tmp_path / "report.json"
     alvo.write_text(json.dumps({"themeCollection": {}}), encoding="utf-8")
-    assert any("sem '$schema'" in p for p in pbip_schema.validar([alvo]))
+    assert any("sem '$schema'" in p for p in pbip_report.validar([alvo]))
 
 
 def test_url_fora_do_dominio_da_microsoft_nao_resolve(tmp_path):
     """`caminho_do_schema` faz strip de prefixo sobre um caminho de disco. Uma URL de outro
     domínio não pode virar leitura de arquivo arbitrário."""
-    assert pbip_schema.caminho_do_schema("https://exemplo.invalido/schema.json") is None
-    assert pbip_schema.caminho_do_schema("file:///etc/passwd") is None
+    assert pbip_report.caminho_do_schema("https://exemplo.invalido/schema.json") is None
+    assert pbip_report.caminho_do_schema("file:///etc/passwd") is None
 
 
 # --------------------------------------------------- o gerador reemite o certo

@@ -283,7 +283,7 @@ relacionamento, não. Então `relationships.tmdl` não pode ter nenhum `///`, ne
 > `projecao` ficam deliberadamente **soltas**: cada uma alimenta um visual só, e ligá-las por
 > `mes_num` faria um visual filtrar o outro sem que ninguém tivesse pedido.
 
-Dois lints em `tests/test_pbip_schema.py` travam os casos 1 e 2. O caso 3 é conferido pelo mesmo
+Dois lints em `tests/test_pbip_report.py` travam os casos 1 e 2. O caso 3 é conferido pelo mesmo
 teste, restrito a `relationships.tmdl`. Os 14 testes de PBIP que já existiam validam **JSON** contra
 os schemas da Microsoft — e TMDL não é JSON, que é como o entregável principal chegou a não abrir
 com a suíte inteira verde.

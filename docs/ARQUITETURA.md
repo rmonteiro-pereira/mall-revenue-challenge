@@ -1672,7 +1672,7 @@ de fio aos literais pré-migração; `tests/test_agent_guardrail.py` (225) cobre
 `tests/test_provenance_interop.py` (144) existe especificamente porque um nome de chave errado
 apagou a origem de todos os reports sem nada quebrar; `tests/analysis/test_shapley.py` (484) e
 `tests/analysis/test_diagnosticos.py` (527) guardam as duas seções novas da análise; e
-`tests/test_pbip_schema.py` (295) e `tests/test_reporting_semantica.py` (223) guardam os dois gates
+`tests/test_pbip_report.py` (295) e `tests/test_reporting_semantica.py` (223) guardam os dois gates
 da comunicação.
 
 ### 7.4 CI: a catraca
