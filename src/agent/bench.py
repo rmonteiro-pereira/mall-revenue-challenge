@@ -40,6 +40,7 @@ import statistics
 import subprocess
 import sys
 import time
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -793,11 +794,21 @@ def main(argv: list[str] | None = None) -> int:
                                          checkpoint=checkpoint,
                                          semente_base=args.seed, barra=barra)
             except Exception as e:               # um modelo não derruba a bateria
+                # O TRACEBACK vai junto, e isso não é excesso de zelo. Uma bateria
+                # inteira caiu com `FileNotFoundError: [Errno 2] No such file or
+                # directory` em 4 de 5 modelos — sem arquivo nomeado e sem pilha, a
+                # mensagem não diz nem qual chamada falhou. Continuar para o próximo
+                # modelo é a política certa; perder a evidência de por que o anterior
+                # morreu não é.
                 resultado = {"modelo": modelo,
                              "erro": f"{type(e).__name__}: {e}"[:500],
+                             "traceback": traceback.format_exc()[-4000:],
                              "memoria": {"falha": {"vram": vram_agora(),
                                                    "commit": commit_agora()}}}
-                descarregar()
+                try:
+                    descarregar()
+                except Exception as e2:
+                    resultado["erro_ao_descarregar"] = f"{type(e2).__name__}: {e2}"
             # A base entra em CADA registro, não só no cabeçalho: um JSON com duas
             # bases dentro e o rótulo só no topo é a forma mais fácil de alguém ler a
             # linha errada e publicar o número da base errada.

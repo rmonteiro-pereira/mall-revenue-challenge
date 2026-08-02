@@ -185,3 +185,84 @@ def test_gerador_reemite_exatamente_o_que_esta_commitado(tmp_path, monkeypatch):
         assert commitado.exists(), f"o gerador escreve {gerado.name}, que não está commitado"
         assert gerado.read_bytes() == commitado.read_bytes(), \
             f"{gerado.relative_to(espelho)} commitado diverge do que o gerador emite hoje"
+
+
+# --------------------------------------------------------------------------- #
+# TMDL: o gate de JSON não olhava para cá, e era aqui que o projeto quebrava
+# --------------------------------------------------------------------------- #
+def _tmdls():
+    from src.ch4.sources import REPO_ROOT
+
+    return sorted((REPO_ROOT / "powerbi").rglob("*.tmdl"))
+
+
+def test_descricao_tmdl_nao_fica_orfa():
+    """`///` é a DESCRIÇÃO do objeto seguinte; linha vazia entre os dois a orfana.
+
+    Defeito real, e o mais caro do projeto até aqui: `relationships.tmdl` tinha três
+    linhas `///` de comentário de projeto seguidas de uma linha em branco. O Power BI
+    Desktop recusava o PBIP INTEIRO com
+
+        TMDL Format Error: Parsing error type - InvalidLineType
+        Detailed error - Unexpected line type: Empty!
+        Document - './relationships'   Line Number - 4
+
+    e abria em branco. O requisito do enunciado nomeia Power BI; o entregável não
+    carregava, e nenhum teste via — os 14 testes de PBIP validam JSON contra os
+    schemas da Microsoft, e TMDL não é JSON.
+
+    Comentário livre é `//`. `///` só antes do objeto que ele descreve.
+    """
+    orfas = []
+    for f in _tmdls():
+        linhas = f.read_text(encoding="utf-8").splitlines()
+        for i, linha in enumerate(linhas):
+            if not linha.strip().startswith("///"):
+                continue
+            seguinte = linhas[i + 1] if i + 1 < len(linhas) else ""
+            if seguinte.strip() == "":
+                orfas.append(f"{f.name}:{i + 1}: {linha.strip()[:70]}")
+    assert not orfas, (
+        "descrição /// seguida de linha vazia — o Power BI Desktop recusa o projeto "
+        "inteiro:\n  " + "\n  ".join(orfas))
+
+
+def test_tmdl_nao_tem_comentario_de_barra_dupla_no_topo():
+    """`//` não existe no nível do TMDL — só dentro das expressões M.
+
+    O segundo erro do Power BI, depois de consertado o primeiro. Trocar o `///`
+    órfão por `//` parecia o conserto óbvio e não é:
+
+        Unexpected line type: Other!   Document './relationships'   Line Number 1
+        Line - '// Só estes dois, ambos unidirecionais…'
+
+    TMDL tem UMA forma de comentário, `///`, e ela é a descrição do objeto que vem
+    logo abaixo — sem linha vazia no meio. Comentário solto não cabe na gramática.
+
+    A distinção que este teste faz é entre os dois níveis: dentro de `source = let
+    … in …` o conteúdo é M (Power Query), onde `//` É válido, e o repositório tem 10
+    desses, todos indentados. O que não pode existir é `//` em coluna zero.
+    """
+    ruins = []
+    for f in _tmdls():
+        for i, linha in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if linha.startswith("//") and not linha.startswith("///"):
+                ruins.append(f"{f.name}:{i}: {linha[:70]}")
+    assert not ruins, (
+        "comentário `//` no nível do TMDL — o Power BI recusa o projeto inteiro. "
+        "Use `///` colado ao objeto que ele descreve, ou tire o texto do arquivo:\n  "
+        + "\n  ".join(ruins))
+
+
+def test_tmdl_indenta_com_tab():
+    """O TMDL é sensível a indentação e o parser da Microsoft espera TAB.
+
+    Espaço no lugar de tab não dá erro de sintaxe: gera outro `InvalidLineType` no
+    meio do arquivo, com número de linha que não ajuda. Conferir aqui custa nada.
+    """
+    com_espaco = []
+    for f in _tmdls():
+        for i, linha in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            if linha.startswith(" ") and linha.strip():
+                com_espaco.append(f"{f.name}:{i}: {linha[:60]!r}")
+    assert not com_espaco, "linhas indentadas com espaço:\n  " + "\n  ".join(com_espaco)

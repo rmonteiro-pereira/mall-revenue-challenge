@@ -49,7 +49,18 @@ def md_para_html(pandoc: Path, md: Path, html: Path, titulo: str) -> None:
         [
             str(pandoc), str(md),
             "--standalone",
-            "--from", "gfm",                 # as tabelas do relatório são GitHub-flavored
+            # `-tex_math_dollars` não é preferência de estilo: o `gfm` do pandoc liga essa
+            # extensão por padrão, e este é um relatório sobre DINHEIRO. Todo par de "R$" no
+            # mesmo parágrafo virava um `<span class="math inline">`, que come os espaços,
+            # italiza letra a letra e descarta o cifrão. O estrago apareceu em 5 pontos do
+            # HTML publicado, sendo o pior um parágrafo de corpo que renderizava assim:
+            #
+            #   "**Segunda: sem área, não existe R total — só R/m². *
+            #    *TodonúmeromedidonesterelatórioestáemR/m² ou é adimensional."
+            #
+            # — justamente o trecho que existe para provar rigor sobre unidades, e num
+            # relatório financeiro que acabava de perder o símbolo da moeda.
+            "--from", "gfm-tex_math_dollars",   # as tabelas do relatório são GitHub-flavored
             "--to", "html5",
             # pagetitle e não title: `title` faria o pandoc imprimir um H1 próprio no topo, em cima
             # do H1 que o relatório já tem. pagetitle preenche só a <title> da aba.
