@@ -79,8 +79,22 @@ def gerar_cenario(livro: Livro) -> str:
     )
 
 
-def gerar_projecao(livro: Livro) -> str:
-    """Page 3. Needs CH-2's unconditional model; raises FonteAusente until it lands."""
+def gerar_ajuste_no_periodo(livro: Livro) -> str:
+    """Page 3. **In-sample fit, not a forecast** — needs CH-2's unconditional model.
+
+    What this table holds is the observed value of each month of the observed year next to
+    what the seasonal model says about that same month. Every row is inside the sample: it
+    measures how well the model reproduces the year it was fitted on. It is not, and never
+    was, a statement about a future month — the agent's `forecast_sales` is, and it now
+    only ever returns months *after* the last observed one.
+
+    The word had to stop covering both. What did **not** change is the file: `projecao.csv`
+    and its five column names are the contract the semantic model reads
+    (`powerbi/MallRevenue.SemanticModel/definition/tables/projecao.tmdl` pins the names and
+    `Columns = 5`), and renaming either would break a report nobody can reopen to refresh.
+    The tmdl's own doc comment already calls this "ajuste DENTRO da amostra"; the name that
+    was wrong was on this side, and it is the one that moved.
+    """
     modelo = livro.sazonal
     mult = {int(k): float(v) for k, v in modelo["multiplicadores_mes"].items()}
     base = mean(r["vendas_m2_media"] for r in livro.serie)
@@ -216,7 +230,7 @@ def escrever_valores_esperados(livro: Livro) -> str:
 def main(livro: Livro | None = None) -> int:
     livro = livro or Livro()
     print("Tabelas de apoio geradas:")
-    for gerador in (gerar_correlacoes, gerar_areas, gerar_projecao, gerar_cenario):
+    for gerador in (gerar_correlacoes, gerar_areas, gerar_ajuste_no_periodo, gerar_cenario):
         try:
             print(f"  [ok] {gerador(livro)}")
         except FonteAusente as exc:

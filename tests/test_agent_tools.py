@@ -124,31 +124,57 @@ def test_projecao_intervalo_contem_o_ponto(repo):
     assert lo <= p["vendas_m2_projetada"] <= hi
 
 
-@pytest.mark.parametrize("mes,esperado,anos", [
-    (13, 1, 1),      # "janeiro do ano que vem" — o llama3.1 manda isto
-    (24, 12, 1),
-    (25, 1, 2),
-    (12, 12, 0),
-    ("13", 1, 1),
+@pytest.mark.parametrize("mes,esperado", [
+    (13, 1),         # "janeiro do ano que vem" — o llama3.1 manda isto
+    (24, 12),
+    (12, 12),
+    ("13", 1),
 ])
-def test_projecao_aceita_mes_alem_de_dezembro(repo, mes, esperado, anos):
-    """Regressão: `mes=13` recusado matava a pergunta de projeção da demo."""
+def test_projecao_aceita_mes_alem_de_dezembro(repo, mes, esperado):
+    """Regressão: `mes=13` recusado matava a pergunta de projeção da demo.
+
+    Depois que `mes=1..12` passou a significar "a próxima ocorrência", 13..24 virou
+    a mesma coisa escrita por índice absoluto — e por isso `anos_a_frente` é 1 nos
+    dois casos. Aceitar as duas grafias é o que faz a pergunta sobreviver ao modelo
+    que a escreve de um jeito ou de outro.
+    """
     r = tools.executar(repo, "forecast_sales", {"mes": mes})
     assert "erro" not in r, r.get("erro")
     assert r["resultado"]["projecoes"][0]["mes_num"] == esperado
-    assert r["resultado"]["anos_a_frente"] == anos
+    assert r["resultado"]["anos_a_frente"] == 1
 
 
-def test_projecao_alem_de_dezembro_avisa_que_e_o_mesmo_padrao(repo):
-    r = tools.executar(repo, "forecast_sales", {"mes": 13})
-    assert any("sem tendência de crescimento" in p for p in r["resultado"]["premissas"])
+def test_mes_1_e_mes_13_sao_o_mesmo_ponto_no_futuro(repo):
+    """As duas grafias de "janeiro do ano que vem" têm que devolver o mesmo ponto.
+
+    É o caso `f02` da suíte, que aceita `mes` em (1, 13). Antes as duas grafias
+    devolviam coisas DIFERENTES — 1 era o janeiro observado (ajuste) e 13 era o
+    janeiro seguinte (previsão) — e o caso passava com qualquer uma das duas, ou
+    seja, aceitava a resposta errada como certa.
+    """
+    um = tools.executar(repo, "forecast_sales", {"mes": 1})["resultado"]["projecoes"][0]
+    treze = tools.executar(repo, "forecast_sales", {"mes": 13})["resultado"]["projecoes"][0]
+    assert um == treze
+    assert um["periodo"] == "Janeiro (ano+1)"
+
+
+def test_projecao_avisa_que_nao_ha_tendencia(repo):
+    """O modelo repete o patamar do ano observado, e isso é dito em toda projeção.
+
+    Antes esta premissa só aparecia quando `mes>12`, como se projetar "janeiro"
+    fosse menos extrapolação do que projetar "mês 13". Agora todo ponto é futuro,
+    então a premissa vale sempre — e ela é a que sustenta o número.
+    """
+    for args in ({"mes": 13}, {"mes": 1}, {"horizonte": 3}, {}):
+        premissas = tools.executar(repo, "forecast_sales", args)["resultado"]["premissas"]
+        assert any("sem tendência de crescimento" in p for p in premissas), args
 
 
 def test_projecao_mes_absurdo_ainda_recusa(repo):
     assert "erro" in tools.executar(repo, "forecast_sales", {"mes": 999})
 
 
-@pytest.mark.parametrize("mes", [0, -1, -12, 999])
+@pytest.mark.parametrize("mes", [0, -1, -12, 25, 999])
 def test_forecast_recusa_mes_fora_da_faixa(repo, mes):
     """A guarda da ferramenta contra mês inválido, conferida sem passar pelo LLM.
 
@@ -162,13 +188,119 @@ def test_forecast_recusa_mes_fora_da_faixa(repo, mes):
     aqui, direto, que é onde ela sempre deveria ter sido conferida — sem GPU, sem
     variância de modelo, e sem depender de o modelo violar o próprio esquema para
     o teste ter chance de rodar.
+
+    O 25 entrou com a faixa nova: a ferramenta vai até 24 (um ano à frente, nas duas
+    grafias) e recusa além disso de propósito — sem termo de tendência, o segundo ano
+    devolveria o número idêntico ao do primeiro, e entregá-lo seria vender distância
+    como conteúdo.
     """
     assert "erro" in tools.executar(repo, "forecast_sales", {"mes": mes})
 
 
-def test_projecao_de_horizonte_12_cobre_o_ano(repo):
-    projs = tools.executar(repo, "forecast_sales", {"horizonte": 12})["resultado"]["projecoes"]
+def test_a_faixa_de_mes_do_esquema_e_a_faixa_que_a_ferramenta_aceita(repo):
+    """O esquema JSON tem que permitir exatamente o que a ferramenta aceita.
+
+    Este é o defeito 3 em forma de teste. O esquema declarava `maximum: 12` enquanto
+    a ferramenta aceitava até 120 — e como no modo gramática a decodificação é
+    restringida pelo esquema, o único caminho para o futuro (`mes>12`) existia no
+    código e era INALCANÇÁVEL pelo agente. Divergência entre os dois não é detalhe de
+    documentação: é funcionalidade morta que ninguém vê morrer.
+    """
+    esquema = next(f for f in tools.ESPECIFICACOES if f["name"] == "forecast_sales")
+    faixa = esquema["parameters"]["properties"]["mes"]
+    assert (faixa["minimum"], faixa["maximum"]) == (1, tools.MAX_MES_FUTURO)
+    # o limite é aceito; o primeiro valor além dele é recusado
+    assert "erro" not in tools.executar(repo, "forecast_sales", {"mes": faixa["maximum"]})
+    assert "erro" in tools.executar(repo, "forecast_sales", {"mes": faixa["maximum"] + 1})
+    assert "erro" in tools.executar(repo, "forecast_sales", {"mes": faixa["minimum"] - 1})
+
+
+def test_projecao_de_horizonte_12_cobre_o_ANO_SEGUINTE(repo):
+    """Doze passos à frente são os doze meses DEPOIS de dezembro, não o ano observado.
+
+    Este teste fixava o defeito: ele exigia `[1..12]` como `mes_num` e nada mais, o
+    que era satisfeito pelo comportamento errado — `horizonte=12` devolvia os doze
+    meses do ano que JÁ aconteceu, e o dono do projeto leu isso como projeção. Os
+    números de janeiro a dezembro voltam a aparecer, mas agora cada um vem com o
+    passo, o ano e o rótulo que dizem em que tempo ele está.
+    """
+    r = tools.executar(repo, "forecast_sales", {"horizonte": 12})["resultado"]
+    projs = r["projecoes"]
+    assert [p["passos_a_frente"] for p in projs] == list(range(1, 13))
     assert [p["mes_num"] for p in projs] == list(range(1, 13))
+    assert all(p["anos_a_frente"] == 1 for p in projs)
+    assert projs[0]["periodo"] == "Janeiro (ano+1)"
+    assert projs[-1]["periodo"] == "Dezembro (ano+1)"
+    assert r["ultimo_mes_observado"] == {"mes_num": 12, "mes_nome": "Dezembro"}
+
+
+def test_todo_ponto_projetado_e_posterior_ao_ultimo_mes_observado(repo):
+    """O invariante do entregável, conferido em toda forma de chamar a ferramenta."""
+    chamadas = [{}, {"horizonte": 1}, {"horizonte": 12}, {"mes": 1}, {"mes": 12},
+                {"mes": 13}, {"mes": "dezembro"}, {"loja": "Moda Viva", "horizonte": 6}]
+    for args in chamadas:
+        r = tools.executar(repo, "forecast_sales", args)["resultado"]
+        assert r["ultimo_mes_observado"]["mes_num"] == 12, args
+        for p in r["projecoes"]:
+            assert p["passos_a_frente"] >= 1, (args, p)
+            assert p["anos_a_frente"] >= 1, (args, p)
+            assert p["periodo"].endswith(f"(ano+{p['anos_a_frente']})"), (args, p)
+
+
+def test_ajuste_no_ano_observado_viaja_separado_e_com_outro_nome(repo):
+    """O ajuste dentro da amostra não se perdeu — mudou de nome e de bloco.
+
+    O valor ajustado é legítimo e é usado (a página 3 do Power BI compara observado ×
+    modelo). O que não podia continuar era a MESMA palavra cobrir previsão e ajuste.
+    Aqui os dois convivem no payload com nomes distintos, e o teste fixa a identidade
+    numérica entre eles: ela não é bug, é o modelo sem termo de tendência dizendo em
+    voz alta que o ano seguinte é o patamar do ano observado.
+    """
+    r = tools.executar(repo, "forecast_sales", {"mes": 12})["resultado"]
+    p = r["projecoes"][0]
+    ajuste = p["ajuste_no_ano_observado"]
+    assert ajuste["vendas_m2_ajustada"] == p["vendas_m2_projetada"]
+    observado = repo.fato[repo.fato["mes_num"] == 12]["vendas_m2"].mean()
+    assert ajuste["vendas_m2_observado"] == pytest.approx(observado, abs=0.01)
+    assert "ajuste" in r["ajuste_vs_previsao"].lower()
+    assert "previsão" in r["ajuste_vs_previsao"].lower()
+
+
+def test_horizonte_longo_degrada_em_voz_alta(repo):
+    """Doze meses à frente é uma afirmação mais forte do que um mês, e tem que soar assim.
+
+    Não dá para alargar o intervalo com honestidade — não há de onde tirar a variância
+    extra, e inventá-la seria pior do que não ter. O que degrada, então, é a afirmação:
+    o ponto distante sai, anunciado como cenário de patamar.
+    """
+    curto = tools.executar(repo, "forecast_sales", {"horizonte": 1})
+    longo = tools.executar(repo, "forecast_sales", {"horizonte": 12})
+    assert curto["resultado"]["alcance_longo"] is False
+    assert longo["resultado"]["alcance_longo"] is True
+    assert not any("ALCANCE LONGO" in x for x in curto["ressalvas"])
+    assert any("ALCANCE LONGO" in x for x in longo["ressalvas"])
+    # E o aviso é para o LEITOR: não pode ser classificado como instrução, que é a única
+    # classe que some da tela.
+    assert not any("ALCANCE LONGO" in x for x in longo["ressalvas_de_instrucao"])
+
+
+def test_o_rotulo_de_ano_nao_vira_orfao_no_verificador(repo):
+    """O rótulo "(ano+1)" tem um algarismo dentro, e o guardrail confere todo algarismo.
+
+    O verificador é de grafia, não de valor: um rótulo novo com número é uma chance
+    nova de reprovar uma resposta CORRETA. Se o payload não sustentasse o "1" de
+    "ano+1", a ferramenta estaria mandando o modelo escrever algo que ela mesma faz
+    o guardrail barrar — o defeito medido em `event_effect` com o percentual.
+    """
+    from src.agent.guardrail import VerificadorProveniencia
+
+    for args in ({"mes": 1}, {"mes": 13}, {"horizonte": 12}, {"loja": "Moda Viva"}):
+        saida = tools.executar(repo, "forecast_sales", args)
+        p = saida["resultado"]["projecoes"][0]
+        frase = (f"A projeção para {p['periodo']} é de "
+                 f"{p['vendas_m2_projetada']:.2f}".replace(".", ",")
+                 + f" por m², {p['passos_a_frente']} mês(es) depois do último mês observado.")
+        assert VerificadorProveniencia().verificar(frase, [saida]).ok, frase
 
 
 def test_projecao_por_loja_reproduz_o_patamar_da_loja(repo):

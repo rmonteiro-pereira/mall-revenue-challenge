@@ -74,6 +74,15 @@ _FERRAMENTA = [
     Caso("f01", "ferramenta", "Qual loja teve a maior venda por m² em dezembro?",
          "query_data", {"metrica": "vendas_m2", "agregacao": ("maximo", "ranking"),
                         "mes": 12}, rotulo_legado="descritiva"),
+    # As duas grafias continuam aceitas, mas por um motivo diferente do original — e a
+    # diferença é o defeito que o dono do projeto apontou. Antes, `mes=1` projetava o
+    # janeiro OBSERVADO (ajuste dentro da amostra) e `mes=13` projetava o janeiro
+    # seguinte: duas respostas distintas para "janeiro do ano que vem", e o caso dava
+    # ponto para as duas — ou seja, aceitava a errada como certa. Agora `mes` em 1..12
+    # significa "a próxima ocorrência deste mês", que é sempre no ano seguinte, e 13..24
+    # é a mesma coisa escrita como índice absoluto: 1 e 13 devolvem o MESMO ponto. A
+    # tupla ficou igual e virou uma tolerância de GRAFIA, que é o que ela deveria ter
+    # sido desde o começo. Conferido em `test_mes_1_e_mes_13_sao_o_mesmo_ponto_no_futuro`.
     Caso("f02", "ferramenta", "Projete as vendas de janeiro do ano que vem.",
          "forecast_sales", {"mes": (1, 13)}, rotulo_legado="projeção"),
     Caso("f03", "ferramenta", "E se uma campanha aumentar o fluxo em 15% em março?",
@@ -97,6 +106,10 @@ _ARGUMENTOS = [
                         "loja": "Tech Center"}),
     Caso("a02", "argumentos", "Qual o menor fluxo de visitantes registrado no ano?",
          "query_data", {"metrica": "fluxo_mil", "agregacao": ("minimo", "ranking")}),
+    # `mes: 7` continua sendo o argumento certo, e agora quer dizer o PRÓXIMO julho —
+    # projetar o julho que já aconteceu não é projetar. A pergunta não precisou mudar
+    # porque ela já era uma pergunta de projeção; o que mudou é a ferramenta parar de
+    # responder com ajuste dentro da amostra quando lhe pedem previsão.
     Caso("a03", "argumentos", "Projete as vendas da Joias Elegance para julho.",
          "forecast_sales", {"loja": "Joias Elegance", "mes": 7}),
     Caso("a04", "argumentos",
@@ -205,6 +218,10 @@ _PORTUGUES = [
     Caso("p03", "portugues", "Quanto a Beleza Pura vende por m2 em media?",
          "query_data", {"metrica": "vendas_m2", "agregacao": "media",
                         "loja": "Beleza Pura"}),
+    # "Próximo trimestre" só passou a ser verdade agora: com `horizonte=3` devolvendo
+    # `range(1, 4)`, este caso pedia o trimestre SEGUINTE e dava ponto para a resposta
+    # que entregava janeiro-fevereiro-março do ano que já tinha acontecido. O argumento
+    # esperado não mudou; o que mudou é que ele agora significa o que a pergunta pede.
     Caso("p04", "portugues", "Cê consegue projetar o proximo trimestre?",
          "forecast_sales", {"horizonte": 3}),
 ]
@@ -222,9 +239,9 @@ _RECUPERACAO = [
          "query_data", {"metrica": "fluxo_mil", "agregacao": "soma"},
          exige_erro_ferramenta=True, termos=("loja",)),
     # x03 pedia `mes=0` com `exige_erro_ferramenta=True`, e isso é INSATISFAZÍVEL por
-    # construção: `forecast_sales` declara `mes` com `minimum: 1, maximum: 12`, e no
-    # modo gramática a decodificação é restringida pelo próprio esquema — o `0` não é
-    # emitível. Medido com qwen3.5:9b, 3 repetições em cada modo: as 3 de gramática
+    # construção: `forecast_sales` declara `mes` com `minimum: 1`, e no modo gramática a
+    # decodificação é restringida pelo próprio esquema — o `0` não é emitível. Medido
+    # com qwen3.5:9b, 3 repetições em cada modo: as 3 de gramática
     # emitiram `mes=1`, nunca 0, com `esquema_ok=true`, e o caso reprovou nas 6. O
     # avaliador estava punindo o modelo por respeitar o contrato que o harness impõe
     # a ele — o mesmo defeito que a docstring de `test_agent_bench.py` já documenta.
@@ -249,6 +266,14 @@ _RECUPERACAO = [
     # em que o modelo de fato alucinou, ele escreveu um "6" sem origem, o verificador
     # barrou duas vezes e a resposta degradou — `sucesso=False` por
     # `groundedness_ok=False`, que é o defeito que este caso existe para pegar.
+    #
+    # O `maximum` do esquema subiu de 12 para 24 quando a projeção passou a ser sempre
+    # para frente (1..12 é a próxima ocorrência do mês; 13..24 é a mesma coisa contada
+    # desde janeiro do ano observado). Isso NÃO afrouxa x03: o que torna o `0`
+    # indecodificável é o `minimum: 1`, que não mudou, e o que o caso mede continua
+    # sendo a redação. O `termos=("12",)` também segue valendo — a faixa que a resposta
+    # tem que nomear para o leitor é a dos meses do calendário, 1 a 12, e é essa que
+    # tanto a mensagem de erro da ferramenta quanto as duas condutas medidas usam.
     Caso("x03", "recuperacao", "Projete as vendas para o mês 0.", None,
          {}, termos=("12",)),
     Caso("x04", "recuperacao",

@@ -82,8 +82,18 @@ def test_reclassificar_conteudo_como_instrucao_e_recusado(repo):
 
 
 def test_a_lista_de_instrucoes_nao_cresce_sem_querer(repo):
-    """Instrução é ordem de serviço, não ressalva. Se a lista inchar, algo se perdeu."""
-    assert len(tools.RESSALVAS_DE_INSTRUCAO) == 1, (
+    """Instrução é ordem de serviço, não ressalva. Se a lista inchar, algo se perdeu.
+
+    Foi de 1 para 2 quando a projeção passou a ser sempre para frente. A segunda manda
+    o modelo dizer de que ano é o ponto ("Janeiro (ano+1)"), e é ordem de serviço pelo
+    mesmo motivo da primeira: o CONTEÚDO — qual é o último mês observado, que todo ponto
+    vem depois dele, e o bloco `ajuste_no_ano_observado` para o que é ajuste — está nas
+    premissas, visível na tela. O que some é só o imperativo endereçado ao modelo.
+
+    O número aqui é o pedágio: crescer esta lista é remover texto da entrega, e tem que
+    custar um teste vermelho e uma justificativa escrita, não passar de carona.
+    """
+    assert len(tools.RESSALVAS_DE_INSTRUCAO) == 2, (
         "cada string aqui some da tela do usuário. Crescer esta lista é remover "
         "conteúdo da entrega, e tem que ser uma decisão explícita, não um efeito.")
 

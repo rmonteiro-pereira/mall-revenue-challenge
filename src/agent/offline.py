@@ -220,23 +220,28 @@ def _resp_projecao(repo: Repositorio, pergunta: str) -> tuple[Composicao, list[P
     escopo = p0["escopo"]
 
     nc = r.get("nivel_confianca_pct")
+    # O rótulo `periodo` ("Janeiro (ano+1)") no lugar de `mes_nome`, e não é cosmético:
+    # a projeção é sempre POSTERIOR ao último mês observado, e "Para Janeiro" sozinho se
+    # lê como o janeiro que já aconteceu. Era metade do defeito — a saída não dizia de
+    # que ano era o ponto, então doze meses de projeção eram indistinguíveis do ano da base.
+    ultimo = (r.get("ultimo_mes_observado") or {}).get("mes_nome", "o último mês observado")
     if len(projs) == 1:
         texto = (
-            f"Para **{p0['mes_nome']}**, a projeção de vendas/m² ({escopo}) é "
+            f"Para **{p0['periodo']}**, a projeção de vendas/m² ({escopo}) é "
             f"**{fmt(p0['vendas_m2_projetada'])}**, com intervalo de {fmt(nc, 0)}% entre "
             f"{fmt(p0['intervalo_95'][0])} e {fmt(p0['intervalo_95'][1])}. "
             f"O multiplicador sazonal de {p0['mes_nome']} é {fmt(p0['multiplicador_mes'], 4)} "
             f"vezes a média anual, e o mês carrega o evento '{p0['evento']}'."
         )
     else:
-        linhas = [f"| Mês | Evento | Projeção (R$/m²) | IC {fmt(nc, 0)}% |",
+        linhas = [f"| Período | Evento | Projeção (R$/m²) | IC {fmt(nc, 0)}% |",
                   "|---|---|---|---|"]
         for p in projs:
             linhas.append(
-                f"| {p['mes_nome']} | {p['evento']} | {fmt(p['vendas_m2_projetada'])} | "
+                f"| {p['periodo']} | {p['evento']} | {fmt(p['vendas_m2_projetada'])} | "
                 f"{fmt(p['intervalo_95'][0])} – {fmt(p['intervalo_95'][1])} |")
         texto = (f"Projeção de vendas/m² para {escopo}, pelo padrão sazonal do ano "
-                 f"observado:\n\n" + "\n".join(linhas))
+                 f"observado, começando no mês seguinte a {ultimo}:\n\n" + "\n".join(linhas))
 
     # A premissa que muda a decisão sobe para a linha de destaque; as outras cinco ficam
     # no bloco subordinado. Nenhuma sai — a projeção sem premissa é que seria enganosa.

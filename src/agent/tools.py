@@ -69,6 +69,14 @@ LIMITE_EXTRAPOLACAO = 5
 # um ato visível em diff — e `_envelope` recusa qualquer string que não esteja aqui.
 RESSALVAS_DE_INSTRUCAO = frozenset({
     "OBRIGATÓRIO verbalizar as premissas: uma projeção sem elas é enganosa.",
+    # A projeção passou a ser sempre para frente, e um mês sem ano é lido como o ano
+    # observado — que é exatamente a confusão que o conserto existe para desfazer. O
+    # conteúdo (qual é o último mês observado, que todo ponto vem depois dele) está nas
+    # premissas, visível; isto aqui é só a ordem de serviço, e ordem de serviço impressa
+    # ao lado do que ela manda fazer é ruído.
+    "OBRIGATÓRIO dizer de que ano é cada ponto projetado: use o campo `periodo` "
+    "('Janeiro (ano+1)'), ou escreva 'do ano que vem'. Mês sem ano é lido como o ano "
+    "observado, e a projeção não é do ano observado.",
 })
 
 
@@ -291,36 +299,95 @@ def query_data(repo: Repositorio, metrica: str, agregacao: str = "media",
 
 # --------------------------------------------------------------------------- #
 # 2. forecast_sales
+#
+# PROJEÇÃO É SEMPRE PARA FRENTE. A base cobre um ano fechado — janeiro a dezembro do
+# mesmo ano — então o último mês observado é dezembro e o passo 1 é janeiro do ano
+# SEGUINTE. Não era assim, e o defeito tinha três caras:
+#
+#   1. `horizonte=12` devolvia `range(1, 13)`: os doze meses do ano que já aconteceu.
+#      Um "horizonte de um ano" entregava exatamente o passado, e havia teste fixando
+#      esse comportamento.
+#   2. `mes=1` projetava o janeiro OBSERVADO. Janeiro já aconteceu: aquilo era ajuste
+#      dentro da amostra, não previsão, e a palavra "projeção" cobria as duas coisas.
+#   3. só `mes>12` era lido como futuro — e o esquema JSON declarava `maximum: 12`,
+#      então no modo gramática o 13 não era emitível e o único caminho para o futuro
+#      era inalcançável pelo agente.
+#
+# O AJUSTE NÃO SE PERDEU, mudou de nome. Cada ponto carrega `ajuste_no_ano_observado`
+# com o observado daquele mês no ano da base, o valor ajustado e o erro do ajuste. Os
+# dois números — previsão e ajuste — coincidem, e a coincidência É a premissa em
+# pessoa: o modelo não tem termo de tendência, então o ano seguinte é, por construção,
+# o patamar do ano observado. Com um único ciclo não há como estimar tendência, e
+# inventar uma seria pior do que declarar esta.
 # --------------------------------------------------------------------------- #
-def _mes_futuro(mes: int | str | None) -> tuple[int | str | None, int]:
-    """Aceita mês além de 12 e o traduz em (mês 1..12, anos à frente).
+MAX_HORIZONTE = 12
 
-    Um modelo pedindo 'janeiro do ano que vem' costuma mandar `mes=13`, que é uma
-    leitura legítima de horizonte. Recusar isso mata a pergunta de projeção — e foi
-    exatamente o que aconteceu ao gravar a demo com o llama3.1.
+# Até onde `mes` vai. 1..12 é a próxima ocorrência do mês; 13..24 é a mesma coisa
+# escrita como índice absoluto desde janeiro do ano observado. **Este número é o
+# `maximum` do esquema JSON**, e os dois têm que andar juntos: quando a ferramenta
+# aceitava até 120 e o esquema parava em 12, o caminho do futuro existia no código e
+# era indecodificável no modo gramática.
+MAX_MES_FUTURO = 24
+
+
+def _mes_futuro(mes: int | str | None) -> int | str | None:
+    """Normaliza `mes` para 1..12 lendo-o como *próxima ocorrência*. Recusa fora da faixa.
+
+    Duas grafias, o mesmo ponto no tempo:
+
+      1..12    "a próxima ocorrência deste mês" — sempre no ano seguinte ao observado,
+               porque o ano observado terminou em dezembro.
+      13..24   o mesmo mês contado como índice absoluto desde janeiro do ano observado.
+               É o que um modelo escreve para "janeiro do ano que vem" (`mes=13`), e foi
+               medido com o llama3.1 ao gravar a demo.
+
+    `mes=1` e `mes=13` devolvem o MESMO ponto, de propósito: a pergunta é a mesma, e o
+    suite `f02` aceita as duas grafias porque as duas estão certas.
+
+    Além de 24 a ferramenta recusa em vez de projetar. Não é rigor gratuito: sem termo
+    de tendência, dois anos à frente devolveria o número idêntico ao de um ano à frente,
+    com risco maior e nenhuma informação nova. Aceitar seria vender distância como
+    conteúdo.
     """
-    if mes is None or isinstance(mes, bool):
-        return mes, 0
+    if mes is None or mes == "":
+        return None
+    if isinstance(mes, bool):
+        raise ValueError(f"mês precisa ser 1..{MAX_MES_FUTURO} ou o nome do mês")
     texto = str(mes).strip()
     if not texto.lstrip("+-").isdigit():
-        return mes, 0
+        return mes                      # nome do mês: `resolver_mes` traduz
     n = int(texto)
     if 1 <= n <= 12:
-        return n, 0
-    if 13 <= n <= 120:
-        return ((n - 1) % 12) + 1, (n - 1) // 12
-    return mes, 0
+        return n
+    if 13 <= n <= MAX_MES_FUTURO:
+        return n - 12
+    raise ValueError(
+        f"mês {n} fora de 1..{MAX_MES_FUTURO}. Esta ferramenta só projeta PARA FRENTE: "
+        f"1..12 é a próxima ocorrência do mês, sempre no ano seguinte ao observado (a "
+        f"base vai de janeiro a dezembro de um único ano), e 13..24 é a mesma coisa "
+        f"contada desde janeiro do ano observado. Mais longe do que isso a ferramenta "
+        f"não vai: o modelo é sazonal e não tem tendência, então o segundo ano à frente "
+        f"devolveria o mesmo número do primeiro."
+    )
 
 
 def forecast_sales(repo: Repositorio, loja: str | None = None,
                    mes: int | str | None = None, horizonte: int = 1) -> dict:
-    """Projeção pelo modelo sazonal congelado. Devolve ponto, intervalo e premissas."""
+    """Projeção PARA FRENTE pelo modelo sazonal congelado: ponto, intervalo e premissas.
+
+    Todo ponto devolvido é posterior ao último mês observado, e diz de que ano é:
+    `passos_a_frente`, `anos_a_frente` e o rótulo `periodo` ("Janeiro (ano+1)"). O valor
+    ajustado dentro da amostra continua disponível, com o nome que diz o que ele é, em
+    `ajuste_no_ano_observado` — ver o comentário desta seção.
+    """
+    # O eco dos argumentos fica CRU (o que o modelo mandou), e não normalizado: é o que
+    # o painel de traço mostra e o que a suíte confere. `mes=13` e `mes=1` são a mesma
+    # pergunta, mas quem perguntou merece ver o que escreveu.
     args = {"loja": loja, "mes": mes, "horizonte": horizonte}
-    mes, anos_a_frente = _mes_futuro(mes)
     try:
         loja_r = repo.resolver_loja(loja)
-        mes_r = repo.resolver_mes(mes)
-        horizonte = max(1, min(12, int(horizonte)))
+        mes_r = repo.resolver_mes(_mes_futuro(mes))
+        horizonte = max(1, min(MAX_HORIZONTE, int(horizonte)))
     except (ValueError, TypeError) as e:
         return _envelope(repo, "forecast_sales", args, erro=str(e))
 
@@ -331,30 +398,56 @@ def forecast_sales(repo: Repositorio, loja: str | None = None,
     centro = float(np.exp(np.mean(np.log(list(mult.values())))))
     mult_norm = {m: v / centro for m, v in mult.items()}
 
-    meses = ([mes_r] if mes_r else
-             [((mes_r or 0) + i) % 12 + 1 for i in range(horizonte)][:horizonte])
-    if not mes_r:
-        meses = list(range(1, horizonte + 1))
-
     df = repo.fato
+    # A âncora sai do dado, não da constante 12: se um dia a base chegar truncada, o
+    # "passo 1" tem que ser o mês seguinte ao último que existe, e não janeiro por fé.
+    ancora = int(df["mes_num"].max())
+    ancora_nome = repo.nome_mes(ancora)
+
+    # `passos_a_frente` conta meses DEPOIS da âncora — é o eixo do tempo desta saída.
+    # Com `mes`, o passo é a distância até a próxima ocorrência dele (1..12).
+    passos = ([((mes_r - ancora - 1) % 12) + 1] if mes_r
+              else list(range(1, horizonte + 1)))
+
     alvos = [loja_r] if loja_r else repo.lojas
+    niveis = {lj: float(np.exp(np.mean(np.log(
+        df[df["loja"] == lj]["vendas_m2"].to_numpy()))))     # patamar anual da loja
+        for lj in alvos}
+    escopo = loja_r or f"média das {len(alvos)} lojas"
+
     projecoes = []
-    for m in meses:
-        pontos = []
-        for lj in alvos:
-            obs = df[df["loja"] == lj]["vendas_m2"].to_numpy()
-            nivel = float(np.exp(np.mean(np.log(obs))))  # patamar anual da loja
-            pontos.append(nivel * mult_norm[m])
-        ponto = float(np.mean(pontos))
+    for k in passos:
+        indice = ancora + k                      # meses desde janeiro do ano observado
+        m = ((indice - 1) % 12) + 1
+        anos = (indice - 1) // 12
+        ponto = float(np.mean([niveis[lj] * mult_norm[m] for lj in alvos]))
+        observado = float(df[(df["mes_num"] == m)
+                             & (df["loja"].isin(alvos))]["vendas_m2"].mean())
         projecoes.append({
+            "passos_a_frente": k,
+            "anos_a_frente": anos,
             "mes_num": m,
             "mes_nome": repo.nome_mes(m),
+            # O rótulo legível. Sem ele, doze meses de projeção são indistinguíveis do
+            # ano observado na tela — que era metade do defeito.
+            "periodo": f"{repo.nome_mes(m)} (ano+{anos})",
             "evento": repo.mapa_mes_evento.get(m),
             "multiplicador_mes": _arredondar(mult_norm[m], 4),
             "vendas_m2_projetada": _arredondar(ponto),
             "intervalo_95": [_arredondar(ponto * math.exp(-1.96 * sigma)),
                              _arredondar(ponto * math.exp(1.96 * sigma))],
-            "escopo": loja_r or f"média das {len(alvos)} lojas",
+            "escopo": escopo,
+            # AJUSTE, não previsão — e o nome existe para nunca mais se confundirem.
+            # `vendas_m2_ajustada` é numericamente igual a `vendas_m2_projetada`: o
+            # modelo não tem tendência, então prever o próximo janeiro é repetir o
+            # ajuste do janeiro observado. Quem lê os dois lado a lado vê a premissa
+            # em vez de ter que acreditar nela.
+            "ajuste_no_ano_observado": {
+                "mes_nome": repo.nome_mes(m),
+                "vendas_m2_observado": _arredondar(observado),
+                "vendas_m2_ajustada": _arredondar(ponto),
+                "erro_do_ajuste_pct": _arredondar(100.0 * (ponto - observado) / observado),
+            },
         })
 
     val = modelo.get("validacao", {})
@@ -365,7 +458,17 @@ def forecast_sales(repo: Repositorio, loja: str | None = None,
         "Isto é extrapolação estruturada do padrão sazonal observado, NÃO previsão validada "
         "fora da amostra: há um único ciclo sazonal e nenhum ano de holdout."
     )
+    passo_max = max(p["passos_a_frente"] for p in projecoes)
     premissas = [
+        f"Todo ponto desta saída é POSTERIOR ao último mês observado ({ancora_nome}): o "
+        f"passo 1 é o mês seguinte a ele, já no ano+1. Nenhum valor aqui é do ano "
+        f"observado. O que o modelo diz sobre um mês JÁ observado é ajuste dentro da "
+        f"amostra: viaja separado (`ajuste_no_ano_observado`), serve para conferir o "
+        f"modelo, e não é previsão.",
+        "O modelo é puramente sazonal: repete o patamar anual da loja com o multiplicador "
+        "do mês, sem tendência de crescimento. Com um único ciclo observado não há como "
+        "estimar tendência, e nenhuma foi inventada. Projetar 12 meses à frente é "
+        "AFIRMAR que o ano seguinte repete o patamar do ano observado.",
         "O patamar de base é a média geométrica observada da loja no único ano de dados; "
         "a projeção assume que esse patamar não muda.",
         "Não há inflação, reajuste de preço, abertura/fechamento de loja nem mudança de mix "
@@ -384,33 +487,56 @@ def forecast_sales(repo: Repositorio, loja: str | None = None,
             f"sazonal entre lojas — não a previsão de um ano futuro."
         )
 
-    if anos_a_frente:
-        premissas.append(
-            f"O mês pedido caiu além de dezembro, então foi lido como o mesmo mês "
-            f"{anos_a_frente} ano(s) à frente. O modelo é puramente sazonal: ele repete o "
-            f"mesmo padrão anual, sem tendência de crescimento — projetar mais longe não "
-            f"muda o número, só aumenta o risco de o patamar ter mudado."
-        )
+    # Degradação por alcance. Não dá para alargar o intervalo com honestidade — não há
+    # de onde tirar a variância extra — então o que degrada é a AFIRMAÇÃO, em voz alta:
+    # o ponto distante continua saindo, anunciado como o que é. Metade do horizonte
+    # (6 meses) é onde a frase "o patamar não mudou" começa a pesar mais que o número.
+    alcance_longo = passo_max > MAX_HORIZONTE // 2
+    aviso_alcance = (
+        f"ALCANCE LONGO: o ponto mais distante está a {passo_max} meses depois de "
+        f"{ancora_nome}, e o intervalo de {NIVEL_CONFIANCA_PCT}% NÃO cresce com a "
+        f"distância — ele só reflete o resíduo do ajuste do único ano observado. A "
+        f"incerteza real cresce, a barra desenhada não. Leia os pontos distantes como "
+        f"cenário de patamar, não como previsão."
+    )
 
     resultado = {
         "projecoes": projecoes,
         "modelo": modelo.get("tipo"),
         "r2_in_sample": modelo.get("r2_in_sample"),
         "nivel_confianca_pct": NIVEL_CONFIANCA_PCT,
-        "anos_a_frente": anos_a_frente,
+        # O tempo, explícito, para quem lê o payload e não a lista ponto a ponto.
+        "ultimo_mes_observado": {"mes_num": ancora, "mes_nome": ancora_nome},
+        "passos_a_frente_max": passo_max,
+        "anos_a_frente": max(p["anos_a_frente"] for p in projecoes),
+        "alcance_longo": alcance_longo,
+        "ajuste_vs_previsao": (
+            f"Cada item de `projecoes` é PREVISÃO: um mês posterior a {ancora_nome} do ano "
+            f"observado. O bloco `ajuste_no_ano_observado` dentro de cada item é o mesmo "
+            f"mês NO ANO OBSERVADO — observado contra ajustado — e é qualidade de ajuste, "
+            f"não previsão. O valor ajustado e o projetado coincidem porque o modelo não "
+            f"tem termo de tendência; a diferença entre eles é de afirmação, não de número."
+        ),
         "premissas": premissas,
         "premissa_principal": premissa_principal,
     }
-    instrucao = "OBRIGATÓRIO verbalizar as premissas: uma projeção sem elas é enganosa."
+    instrucoes = [
+        "OBRIGATÓRIO verbalizar as premissas: uma projeção sem elas é enganosa.",
+        "OBRIGATÓRIO dizer de que ano é cada ponto projetado: use o campo `periodo` "
+        "('Janeiro (ano+1)'), ou escreva 'do ano que vem'. Mês sem ano é lido como o ano "
+        "observado, e a projeção não é do ano observado.",
+    ]
     ressalvas = [
-        instrucao,
+        *instrucoes,
         "R² alto aqui é ajuste DENTRO da amostra sobre um ano de dados lisos. Não é acurácia "
         "de previsão. Nunca apresente o R² como '% de acerto'.",
     ]
-    # A primeira é ordem de serviço para o modelo, não informação para o leitor — e vinha
-    # sendo impressa na resposta, do lado das premissas que ela manda verbalizar.
+    if alcance_longo:
+        ressalvas.append(aviso_alcance)
+    # As duas primeiras são ordem de serviço para o modelo, não informação para o leitor —
+    # e vinham sendo impressas na resposta, do lado das premissas que elas mandam verbalizar.
     return _envelope(repo, "forecast_sales", args, resultado, ressalvas,
-                     de_instrucao=[instrucao])
+                     de_instrucao=instrucoes)
 
 
 # --------------------------------------------------------------------------- #
@@ -734,18 +860,31 @@ ESPECIFICACOES: list[dict] = [
     {
         "name": "forecast_sales",
         "description": (
-            "Projeta vendas/m² futuras pelo modelo sazonal congelado. Devolve ponto, "
-            "intervalo de 95% e um campo 'premissas' que VOCÊ É OBRIGADO A VERBALIZAR na "
-            "resposta."
+            "Projeta vendas/m² FUTURAS pelo modelo sazonal congelado. A base cobre um ano "
+            "fechado e o último mês observado é dezembro: toda projeção é do ano SEGUINTE. "
+            "Cada ponto diz de que ano é ('periodo', 'anos_a_frente') — repita isso na "
+            "resposta. Devolve ponto, intervalo de 95% e um campo 'premissas' que VOCÊ É "
+            "OBRIGADO A VERBALIZAR. Não devolve valor de mês já observado: para o que "
+            "aconteceu, use query_data."
         ),
         "parameters": {
             "type": "object",
             "properties": {
                 "loja": {"type": "string", "description": "loja; omita para a média das 10"},
-                "mes": {"type": "integer", "minimum": 1, "maximum": 12,
-                        "description": "mês alvo 1..12"},
-                "horizonte": {"type": "integer", "minimum": 1, "maximum": 12,
-                              "description": "quantos meses projetar quando 'mes' for omitido"},
+                # `maximum` acompanha `MAX_MES_FUTURO`, e isso não é detalhe: no modo
+                # gramática a decodificação é restringida por este esquema. Enquanto ele
+                # dizia 12 e a ferramenta aceitava 13, o único caminho para o futuro era
+                # inalcançável pelo modelo — o defeito que deixou o caso x03 insatisfazível.
+                "mes": {"type": "integer", "minimum": 1, "maximum": MAX_MES_FUTURO,
+                        "description": ("mês alvo. 1..12 = a PRÓXIMA ocorrência desse mês, "
+                                        "que é sempre no ano seguinte ao observado; 13..24 "
+                                        "= a mesma coisa contada desde janeiro do ano "
+                                        "observado (13 = janeiro do ano que vem). Não "
+                                        "existe projetar mês já observado.")},
+                "horizonte": {"type": "integer", "minimum": 1, "maximum": MAX_HORIZONTE,
+                              "description": ("quantos meses projetar A PARTIR DE dezembro "
+                                              "quando 'mes' for omitido: 3 = os três "
+                                              "primeiros meses do ano seguinte")},
             },
             "required": [],
         },
