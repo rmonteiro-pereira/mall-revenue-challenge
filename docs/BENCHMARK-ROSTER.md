@@ -460,34 +460,7 @@ também a correção — que hoje está perfeitamente estável em 29/42 três ve
 para corrigir uma célula em 3,14 s. Trocar uma ressalva declarada por uma reamostragem
 não declarada seria um mau negócio.
 
-### A base sintética inverte a conclusão, e é por isso que ela foi medida
-
-O `qwen3.5:9b` foi medido nas duas bases, mesmo protocolo, mesma semente:
-
-| `qwen3.5:9b` | gramática | nativo |
-|---|---|---|
-| base **real** | 82% | **90%** |
-| base **sintética** | **90%** | 86% |
-
-**A ordem se inverte.** Quem tivesse concluído "o nativo ganha" olhando só o substituto
-público teria concluído o contrário — e o substituto é exatamente o que uma reprodução
-externa roda, porque a base do empregador não é versionada.
-
-O que NÃO muda entre as bases é revelador: **escolha de ferramenta 97% nas duas, e
-argumentos 97% nas duas.** O modelo toma as mesmas decisões. O que muda é
-*groundedness* (88% → 98%) e validade de esquema (86% → 100%).
-
-A causa da parte do esquema está medida, e é mecânica: com `num_ctx = 8192`, o prompt
-máximo sobre a base real chega a **8191 tokens** — a borda exata da janela, onde o
-backend trunca e a geração sai cortada. Sobre a sintética o máximo é **7119**, nunca
-encosta, e os 30 `json invalido` viram zero. Vinte e um daqueles trinta são casos na
-borda; não é o modelo, é a janela.
-
-A lição de método vale mais que o número: **a decisão do agente transfere entre bases; a
-fidelidade do número não.** Medir só no substituto responde "o agente funciona?" e nunca
-"o agente funciona no dado do cliente?".
-
-### Por que a coluna da gramática cai: duas causas, e a segunda foi caçada
+### Por que a coluna da gramática cai: duas causas, e a segunda era nossa
 
 A coluna da gramática não é só mérito ou demérito dos modelos. Sob decodificação
 restrita, uma parte das execuções termina sem que o caminho consiga ler uma decisão. A
@@ -500,7 +473,13 @@ instrumentação separa as causas em vez de agregá-las num rótulo só, e o res
 | `qwen3.5:9b` · real | 14% | **10%** | 82% |
 | Nemotron 49B · real | 14% | 0% | 21% |
 | `qwen3-coder:30b` · real | 0% | 10% | 14% |
-| `qwen3.5:9b` · **sintético** | **0%** | 0% | 90% |
+| `qwen3.5:9b` · sintético *(controle)* | **0%** | 0% | 90% |
+
+> A última linha é **controle, não resultado**. A bateria também rodou sobre o substituto
+> sintético, e a publicação deste documento é só da base real — é ela que o avaliador vai
+> medir. A linha fica porque ela é a evidência que sustenta a Causa 1 abaixo: mudando só o
+> dado embaixo, o erro desaparece. O registro completo das duas bases está no JSON;
+> `bench_tabela --bases real sintetico` reemite a versão com as duas.
 
 **Causa 1 — a janela, e não o modelo.** No `qwen3.5:9b`, 21 das 30 medidas afetadas têm o
 prompt na borda de `num_ctx = 8192`: o backend trunca e a geração sai cortada. A prova
@@ -508,18 +487,48 @@ está no contraste de bases — sobre a sintética o prompt máximo é 7119, nun
 erro **desaparece por completo**. Isso mede a janela, não o modelo, e o mecanismo já
 estava previsto em `bench_tabela.MARGEM_CONTEXTO`.
 
-**Causa 2 — o `content` volta vazio.** O `gpt-oss:20b` foi remedido com a instrumentação
-que distingue conteúdo ausente de conteúdo malformado, e o veredito é inequívoco: **189
-medidas com `content` vazio e ZERO com JSON inválido**. Não é truncamento, não é JSON
-quebrado, e não é a janela — ele tem 0% na borda. Sob `format` ativo, o campo simplesmente
-vem vazio.
+**Causa 2 — o descarte era nosso, e acontecia dentro da defesa contra ele.**
 
-Três explicações foram publicadas antes desta e as três caíram por medição: teto de saída
-(mediana de 160 tokens num teto de 1500), decisão desviada para `message.thinking` (sonda
-direta mostrou `content` com JSON válido e `thinking` com prosa), e a borda de contexto
-(verdadeira, mas para outro modelo). **O que continua aberto é por que o backend devolve
-`content` vazio com `format` ativo neste modelo** — investigação de backend, não de
-harness. O registro agora é preciso o bastante para ninguém precisar adivinhar de novo.
+Esta é a correção mais séria deste documento, e ela atinge a tese da página.
+
+O `gpt-oss:20b` fechou com **189 medidas de `content` vazio** em 252. A explicação
+publicada aqui dizia que a causa "continua aberta — investigação de backend, não de
+harness". Era de harness, e era nossa. Ao lado de cada `content` vazio, a mesma mensagem
+trazia `message.tool_calls` **preenchido, com a chamada certa dentro**. O nome vinha com
+prefixo grudado — `tool_query_data` (81x), `tool.get_model_card` (24x),
+`tool:scenario_impact` (15x) — e o `_gramatica` do `ollama.py` lia **só** `content`. A
+decisão do modelo chegava e ia para o lixo.
+
+O `ollama.py` afirmava, em docstring, que naquele caminho o modo de falha "o modelo pede
+a ferramenta e o parser joga fora" **não podia existir**, porque ali não há parser de
+`<tool_call>`. Ausência de parser não é ausência de descarte: o descarte só tinha mudado
+de dono.
+
+E há uma consequência pior, que este documento também publicou errado. A tabela
+"Chamadas descartadas em silêncio" dava **zero em 1.260 execuções**, e esse zero era o
+achado que mais valia. Ele não era medição: `descarte_silencioso` só era calculado no
+ramo nativo, a partir de marca sintática **no texto** — um detector que estruturalmente
+não tem como enxergar um `tool_calls` preenchido. Zero por omissão, não por ausência.
+
+Os dois estão consertados (`recuperar_de_tool_calls`, e a métrica passando a olhar o ramo
+da gramática), com testes que reintroduzem cada defeito. **O resgate não afrouxa a
+gramática**: o nome tem de resolver para uma ferramenta declarada — `tool_query` continua
+descartado, porque adivinhar qual ferramenta o modelo quis dizer seria inventar decisão em
+nome dele — e um `content` válido continua tendo precedência.
+
+Três explicações minhas para este mesmo defeito foram publicadas antes e as três caíram
+por medição: teto de saída, decisão desviada para `message.thinking`, e a borda de
+contexto. A quarta é esta, e ela difere das outras em algo que vale registrar: as três
+primeiras procuravam a falha no modelo ou no backend. A resposta estava no nosso código, e
+o campo que a denunciava (`tool_calls_ignorados`) já estava sendo gravado no JSON desde a
+instrumentação anterior — só não estava sendo lido por ninguém.
+
+**O que ainda não é isto.** Depois do resgate, o resíduo em `qwen3.6:27b` (44) e no
+Nemotron (18) tem assinatura própria e limpa: `saida_tokens` **exatamente no teto** em
+100% das falhas, com 5 a 7 mil caracteres de `thinking`. O raciocínio come o orçamento
+inteiro antes de sobrar token para a decisão. É o teto — a mesma hipótese que eu havia
+refutado, e refutado com o denominador errado: medi a mediana de *todas* as execuções
+(160 de 1500) quando a pergunta era sobre o subconjunto que falha.
 
 E o `qwen3-coder:30b` é imune às duas: zero em 633 medidas, encostando na borda 10% das
 vezes sem consequência. A falha dele é outra — escolhe a ferramenta errada com esquema
@@ -543,16 +552,18 @@ uv run --no-sync python -m src.agent.bench \
     --dados real --executar --continuar \
     -o reports/benchmark-roster-v2.json
 
-# 2. a mesma bateria sobre o substituto sintético, que é o que uma reprodução
-#    pública alcança. Grava no MESMO arquivo, chaveada por modelo x base.
+# 2. as tabelas acima, geradas do JSON — nenhum número é digitado.
+#    `--bases` é o recorte da PUBLICAÇÃO, não do arquivo: o padrão é só a real.
+uv run --no-sync python -m src.agent.bench_tabela -f reports/benchmark-roster-v2.json
+
+# opcional: o mesmo protocolo sobre o substituto sintético, que é o que uma
+# reprodução pública alcança. Grava no MESMO arquivo, chaveado por modelo x base,
+# e só aparece na página se você pedir com `--bases real sintetico`.
 uv run --no-sync python -m src.agent.bench \
     --modelos qwen3.5:9b --modos gramatica nativo \
     --repeticoes 3 --seed 0 --num-ctx 8192 --max-tokens 1500 \
     --dados sintetico --executar --continuar \
     -o reports/benchmark-roster-v2.json
-
-# 3. as tabelas acima, geradas do JSON — nenhum número é digitado
-uv run --no-sync python -m src.agent.bench_tabela -f reports/benchmark-roster-v2.json
 ```
 
 O `-f` do passo 3 **não** é opcional: o padrão do gerador é

@@ -353,3 +353,41 @@ def test_modelo_ausente_do_ollama_tambem_declara_o_campo_digest():
                                verboso=False)
     assert saida["baixado"] is False
     assert "digest" in saida and saida["digest"] is None
+
+
+# --------------------------------------------------------------------------- #
+# o recorte de publicação
+# --------------------------------------------------------------------------- #
+def test_o_recorte_de_bases_nao_toca_o_registro_da_medicao():
+    """Aposentar da publicação não é apagar do arquivo.
+
+    A corrida sintética custou horas e é evidência: ela fica no JSON. O que sai é a
+    tabela. Um recorte que mutasse o dicionário de origem transformaria "escolhi não
+    publicar" em "destruí para arrumar a tabela", que são coisas diferentes.
+    """
+    from src.agent.bench_tabela import apenas_bases
+
+    rel = _rel_de_duas_bases()
+    rel["modelos"] = [{"modelo": "m", "base": "real", "modos": None},
+                      {"modelo": "m", "base": "sintetico", "modos": None}]
+    recorte = apenas_bases(rel, ["real"])
+
+    assert [m["base"] for m in recorte["modelos"]] == ["real"]
+    assert [b["base"] for b in recorte["bases"]] == ["real"]
+    assert recorte["protocolo"]["dados_medidos"] == ["real"]
+    # o original intacto
+    assert len(rel["modelos"]) == 2
+    assert rel["protocolo"]["dados_medidos"] == ["real", "sintetico"]
+
+
+def test_modelo_sem_base_declarada_conta_como_real():
+    """As corridas anteriores ao campo `base` não têm rótulo, e são todas reais.
+
+    Sem este padrão elas sumiriam da publicação — perda silenciosa de uma bateria
+    inteira por causa de um campo que ainda não existia quando ela rodou.
+    """
+    from src.agent.bench_tabela import apenas_bases
+
+    rel = _rel_de_duas_bases()
+    rel["modelos"] = [{"modelo": "antigo", "modos": None}]
+    assert len(apenas_bases(rel, ["real"])["modelos"]) == 1

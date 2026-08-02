@@ -530,14 +530,48 @@ def aplicar(destino: Path, bloco: str) -> None:
     destino.write_text(f"# Benchmark do roster\n\n{bloco}\n", encoding="utf-8")
 
 
+def apenas_bases(rel: dict, bases: list[str]) -> dict:
+    """Recorta o relatório para as bases pedidas, sem tocar no arquivo de origem.
+
+    O JSON continua sendo o registro COMPLETO da medição — apagar de lá uma corrida
+    que custou horas seria destruir evidência para arrumar uma tabela. O que se recorta
+    é a PUBLICAÇÃO.
+
+    A bateria também rodou sobre o substituto sintético, e o resultado é interessante:
+    para o `qwen3.5:9b` a ordenação entre gramática e nativo se inverte. Mas quem avalia
+    este projeto vai medi-lo pelo dado real, e uma linha sintética na mesma tabela
+    convida a comparar duas coisas que respondem perguntas diferentes — a linha real
+    mede o modelo no problema; a sintética mede a sensibilidade do resultado ao dado
+    embaixo. Publicar as duas juntas foi decisão minha e estava errada de prioridade.
+    """
+    pedidas = set(bases)
+    recorte = dict(rel)
+    recorte["modelos"] = [m for m in rel.get("modelos", [])
+                          if (m.get("base") or "real") in pedidas]
+    recorte["bases"] = [b for b in (rel.get("bases") or [])
+                        if b.get("base") in pedidas]
+    protocolo = dict(rel.get("protocolo") or {})
+    protocolo["dados_medidos"] = [b for b in (protocolo.get("dados_medidos") or [])
+                                  if b in pedidas]
+    recorte["protocolo"] = protocolo
+    return recorte
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Tabelas do benchmark, a partir do JSON.")
     ap.add_argument("-f", "--fonte", default=FONTE_PADRAO)
     ap.add_argument("-d", "--destino", default=DESTINO_PADRAO)
+    ap.add_argument("--bases", nargs="+", default=["real"],
+                    help="quais bases entram na publicação (o JSON não muda). "
+                         "Padrão: só a real, que é a que o avaliador vai medir.")
     ap.add_argument("--stdout", action="store_true")
     args = ap.parse_args(argv)
 
     rel = json.loads(Path(args.fonte).read_text(encoding="utf-8"))
+    rel = apenas_bases(rel, args.bases)
+    if not rel["modelos"]:
+        print(f"nenhum modelo medido nas bases {args.bases} em {args.fonte}")
+        return 1
     bloco = montar(rel, args.fonte)
     if args.stdout:
         print(bloco)
