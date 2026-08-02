@@ -459,7 +459,7 @@ def tabela_matriz_confusao(rel: dict) -> str:
 
 
 # --------------------------------------------------------------------------- #
-def montar(rel: dict) -> str:
+def montar(rel: dict, fonte: str = FONTE_PADRAO) -> str:
     p = rel["protocolo"]
     host = rel.get("host") or {}
     ci = host.get("commit_inicial") or {}
@@ -471,12 +471,19 @@ def montar(rel: dict) -> str:
         f"- **suíte**: {p['casos']} perguntas em {len(p['categorias'])} categorias "
         f"({', '.join(p['categorias'])}) · {p['repeticoes']} repetição(ões) · "
         f"modos: {', '.join(p['modos'])}\n"
-        f"- **dados**: {p['dados']} — a suíte mede o modelo, não a base\n"
+        # `dados_medidos` é a lista de bases que a corrida realmente mediu. O campo
+        # antigo `dados` era constante e imprimia "fixture" mesmo quando a bateria
+        # rodou sobre a base do empregador — este documento chegou a publicar isso.
+        f"- **base medida**: {', '.join(p.get('dados_medidos') or ['—'])} — a suíte "
+        f"mede o modelo, mas o dado embaixo dele muda a resposta certa de cada caso\n"
         f"- **memória**: um modelo por vez, `ollama stop` entre eles, folga de commit "
         f"exigida antes de cada carga ({p['folga_commit_exigida']})"
         + (f" · limite de commit do host: {ci['limite_gb']:.0f} GB" if ci else "")
+        # `fonte` e não a constante: o gerador aceita `-f`, e citar o padrão faria o
+        # documento apontar para um arquivo que não foi o medido — a pior forma de
+        # link quebrado, porque o destino existe e contém outros números.
         + f"\n- **execução**: `{rel['gerado_em']}` · fonte: "
-          f"[`{FONTE_PADRAO}`](../{FONTE_PADRAO})"
+          f"[`{fonte}`](../{fonte})"
     )
     return "\n\n".join([
         INICIO,
@@ -524,7 +531,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     rel = json.loads(Path(args.fonte).read_text(encoding="utf-8"))
-    bloco = montar(rel)
+    bloco = montar(rel, args.fonte)
     if args.stdout:
         print(bloco)
         return 0

@@ -796,7 +796,13 @@ def main(argv: list[str] | None = None) -> int:
             "max_tokens": int(os.getenv("LLM_MAX_TOKENS", "1500")),
             "repeticoes": args.repeticoes, "modos": args.modos,
             "casos": len(casos), "categorias": sorted({c.categoria for c in casos}),
-            "dados": "producao" if args.producao else "fixture",
+            # `dados` foi REMOVIDO, e não corrigido. Ele derivava do flag antigo
+            # `--producao` e ninguém mais o passa, então toda corrida saía rotulada
+            # "fixture" — inclusive as que rodaram sobre a base do empregador. Uma
+            # bateria de horas publicando o rótulo errado da própria fonte é o pior
+            # defeito que este arquivo poderia ter, e ele estava ao lado de
+            # `dados_medidos`, que já dizia a verdade. Duas respostas para a mesma
+            # pergunta, e a errada era a que o documento imprimia.
             "um_modelo_por_vez": True,
             "folga_commit_exigida": f"tamanho x {FOLGA_FATOR} + {FOLGA_GB} GB",
             "ferramentas": [f["name"] for f in tools.ESPECIFICACOES],
@@ -818,7 +824,12 @@ def main(argv: list[str] | None = None) -> int:
         # max_tokens entra aqui porque o teto de saída é o que separa "a gramática
         # falhou" de "o orçamento acabou": juntar uma corrida de 1500 com uma de
         # 4000 produziria uma coluna de schema validity que não compara nada.
-        comparaveis = ("num_ctx", "repeticoes", "modos", "casos", "dados",
+        # `dados_medidos` no lugar do antigo `dados`: aquele era constante
+        # ("fixture") em toda corrida, então a comparação passava sempre e este
+        # guarda deixava juntar, no mesmo arquivo, uma bateria sobre a base real com
+        # outra sobre a sintética sem dizer nada. Um campo constante numa lista de
+        # comparáveis não protege: ele só finge que protege.
+        comparaveis = ("num_ctx", "repeticoes", "modos", "casos", "dados_medidos",
                        "temperatura", "max_tokens", "seed")
         divergencias = [c for c in comparaveis
                         if anterior["protocolo"].get(c) != relatorio["protocolo"][c]]
