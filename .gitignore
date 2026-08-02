@@ -15,6 +15,10 @@ web/tsconfig.tsbuildinfo
 _capturas/
 
 .venv/
+# Aponta o interpretador para o .venv local e destrava o kernel do notebook no VS Code.
+# E configuracao de maquina, nao do projeto: quem usa outro editor nao precisa, e o caminho
+# so vale para quem criou o venv aqui.
+.vscode/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
