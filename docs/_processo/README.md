@@ -17,6 +17,7 @@ CH-4 comunicação), cada uma partindo de um mandato escrito e coordenando-se pe
 | `ACHADOS-CLONE-LIMPO.md` | os 4 bugs bloqueantes encontrados clonando o repo do zero e seguindo o README ao pé da letra |
 | `PROVENIENCIA-PENDENTE.md` | o defeito de proveniência ("de qual base veio este número?") que motivou o `_fonte.json` — **resolvido**; a solução está descrita em `docs/ARQUITETURA.md` |
 | `HANDOFF-CH1-p13.md` | a passagem de bastão da CH-1: o que estava feito, o que faltava, e as armadilhas de ambiente que só se descobrem apanhando |
+| `HANDOFF-CH1-p14.md` | **o handoff corrente** — estado verificado em 02/08, o que ficou aberto e de quem é, e o que o p13 diz de errado. Comece por aqui; o p13 continua valendo só na seção 3 (ambiente) |
 
 Dois avisos de leitura:
 

@@ -1,5 +1,11 @@
 # HANDOFF — lane CH-1 / p13
 
+> **SUPERADO em 02/08 por [`HANDOFF-CH1-p14.md`](HANDOFF-CH1-p14.md).** As seções 1 e 2
+> deste arquivo são um retrato do dia 01/08 e não descrevem mais o repositório. A **seção 3
+> (armadilhas do ambiente) continua valendo e não foi copiada** para o p14 — é o motivo de
+> este arquivo continuar aqui. Uma regra dela está corrigida no p14, seção 5: a que trata
+> da visibilidade do repositório.
+
 Escrito em 2026-08-01, sobre a `main` em `3fe5d25`.
 
 Este arquivo existe para que a próxima sessão não redescubra o que já foi pago caro. Ele tem
