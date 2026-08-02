@@ -1,6 +1,6 @@
 """Export the deliverables to the formats an evaluator actually opens.
 
-    python -m src.ch4 exportar
+    python -m src.reporting exportar
 
 Produces `reports/RELATORIO.pdf`, `slides/slide.pdf` and `slides/slide.png`.
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .sources import REPO_ROOT
 
-CSS = REPO_ROOT / "src" / "ch4" / "templates" / "relatorio.css"
+CSS = REPO_ROOT / "src" / "reporting" / "templates" / "relatorio.css"
 
 CANDIDATOS_PANDOC = [
     Path.home() / "AppData/Local/Programs/Quarto/bin/tools/x86_64/pandoc.exe",
@@ -110,7 +110,7 @@ def main() -> int:
     slide_html = REPO_ROOT / "slides" / "slide.html"
 
     if not relatorio_md.exists() or not slide_html.exists():
-        print("Rode `python -m src.ch4 build` antes: os entregáveis renderizados não existem.")
+        print("Rode `python -m src.reporting build` antes: os entregáveis renderizados não existem.")
         return 1
 
     if pandoc:

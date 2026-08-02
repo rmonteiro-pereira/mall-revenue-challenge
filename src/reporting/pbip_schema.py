@@ -1,6 +1,6 @@
 """Validate the PBIP project against Microsoft's own JSON schemas.
 
-    python -m src.ch4.pbip_schema
+    python -m src.reporting.pbip_schema
 
 Why this exists, concretely: `report.json` was emitted without `layoutOptimization` and without
 `themeCollection.baseTheme.reportVersionAtImport`. Both are in the `required` list of the schema the
@@ -106,7 +106,7 @@ def validar(alvos: list[Path] | None = None) -> list[str]:
         if caminho is None or not caminho.exists():
             problemas.append(
                 f"{rel}: schema não vendorizado — {url}\n"
-                f"      baixe-o para src/ch4/pbir_schemas/{url[len(PREFIXO):] if caminho else '…'}")
+                f"      baixe-o para src/reporting/pbir_schemas/{url[len(PREFIXO):] if caminho else '…'}")
             continue
 
         schema = json.loads(caminho.read_text(encoding="utf-8-sig"))

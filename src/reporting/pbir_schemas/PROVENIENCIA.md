@@ -49,7 +49,7 @@ uv run --no-sync python - <<'PY'
 import json, urllib.request
 from pathlib import Path
 
-BASE = Path("src/ch4/pbir_schemas")
+BASE = Path("src/reporting/pbir_schemas")
 COMMIT = "34356d97e1218c79331780f8f5b77b03f2d13f35"   # <- trocar
 RAW = f"https://raw.githubusercontent.com/microsoft/json-schemas/{COMMIT}/"
 
@@ -79,6 +79,6 @@ PY
 ```
 
 Depois, `mall pbip` e `pytest tests/test_pbip_schema.py`. Se um `required` novo aparecer, o gate
-reprova — e o conserto é em `src/ch4/pbip_report.py`, que é quem emite o relatório, **nunca**
+reprova — e o conserto é em `src/reporting/pbip_report.py`, que é quem emite o relatório, **nunca**
 editando `powerbi/**.json` à mão: `test_gerador_reemite_exatamente_o_que_esta_commitado` existe para
 tornar o conserto à mão insustentável por mais de um commit.

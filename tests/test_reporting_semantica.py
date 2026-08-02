@@ -9,7 +9,7 @@ extração por AST devolver algo *diferente* do que o agente de fato usa em exec
 relatório descreve com confiança um sistema que não existe. O teste central abaixo fecha
 isso comparando o que o AST lê com o que o módulo importado tem na memória.
 
-`src/ch4` é stdlib pura por regra — não pode importar `tools.py`, que traz pandas. Aqui
+`src/reporting` é stdlib pura por regra — não pode importar `tools.py`, que traz pandas. Aqui
 nos testes pode, e é justamente essa assimetria que torna a conferência possível.
 """
 
@@ -18,7 +18,7 @@ from __future__ import annotations
 import pytest
 
 from src.agent import tools
-from src.ch4 import semantica
+from src.reporting import semantica
 
 
 def test_o_que_o_ast_le_e_o_que_o_agente_usa(tmp_path):
@@ -131,9 +131,9 @@ def test_arquivo_ausente_falha_com_o_caminho(tmp_path):
 # --------------------------------------------------------------------------- #
 def test_o_template_cita_o_modelo_semantico():
     """Item 5 da rodada 2: o melhor artefato do projeto não era mencionado em lugar nenhum."""
-    from src.ch4.sources import REPO_ROOT
+    from src.reporting.sources import REPO_ROOT
 
-    tmpl = (REPO_ROOT / "src" / "ch4" / "templates" / "RELATORIO.md.tmpl").read_text(
+    tmpl = (REPO_ROOT / "src" / "reporting" / "templates" / "RELATORIO.md.tmpl").read_text(
         encoding="utf-8")
     for token in ("{{agente_sem_soma_fluxo}}", "{{agente_sem_soma_vendas_m2}}",
                   "{{agente_metricas_lista}}"):
@@ -148,7 +148,7 @@ def test_o_readme_cita_o_sem_soma_sem_divergir():
     agente dá; se `_SEM_SOMA['fluxo_mil']` mudar, este teste reprova e o README é
     corrigido junto — em vez de seguir descrevendo uma recusa que o sistema não faz mais.
     """
-    from src.ch4.sources import REPO_ROOT
+    from src.reporting.sources import REPO_ROOT
 
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     modelo = semantica.modelo_semantico()
@@ -187,9 +187,9 @@ def test_a_tabela_de_procedencia_nao_quebra_com_valor_multilinha():
     build seguia imprimindo "63 número(s), todos com fonte", porque `render_text` só
     confere que cada token resolveu — e todos resolveram.
     """
-    from src.ch4.facts import Livro
-    from src.ch4.render import tabela_proveniencia
-    from src.ch4.sources import FonteAusente
+    from src.reporting.facts import Livro
+    from src.reporting.render import tabela_proveniencia
+    from src.reporting.sources import FonteAusente
 
     livro = Livro()
     fatos = []
@@ -214,9 +214,9 @@ def test_a_tabela_de_procedencia_nao_quebra_com_valor_multilinha():
 
 def test_o_template_tem_grafico():
     """Item 3: o relatório tinha 0 imagens e 0 SVG, e o dashboard tinha 5 gráficos."""
-    from src.ch4.sources import REPO_ROOT
+    from src.reporting.sources import REPO_ROOT
 
-    tmpl = (REPO_ROOT / "src" / "ch4" / "templates" / "RELATORIO.md.tmpl").read_text(
+    tmpl = (REPO_ROOT / "src" / "reporting" / "templates" / "RELATORIO.md.tmpl").read_text(
         encoding="utf-8")
     graficos = [t for t in ("{{grafico_correlacoes}}", "{{grafico_sazonalidade}}",
                             "{{grafico_dispersao}}") if t in tmpl]

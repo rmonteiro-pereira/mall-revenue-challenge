@@ -17,9 +17,9 @@ import subprocess
 
 import pytest
 
-from src.ch4 import painel
-from src.ch4.semantica import modelo_semantico
-from src.ch4.sources import FonteAusente, read_csv, read_json
+from src.reporting import painel
+from src.reporting.semantica import modelo_semantico
+from src.reporting.sources import FonteAusente, read_csv, read_json
 
 
 @pytest.fixture(scope="module")
@@ -274,8 +274,8 @@ def test_nenhum_entregavel_rotula_a_soma_de_fluxo_como_visitantes():
     import re
     from pathlib import Path
 
-    alvos = [Path("src/ch4/templates/dashboard.html.tmpl"),
-             Path("src/ch4/templates/RELATORIO.md.tmpl")]
+    alvos = [Path("src/reporting/templates/dashboard.html.tmpl"),
+             Path("src/reporting/templates/RELATORIO.md.tmpl")]
     # `fluxo_total` perto da palavra "visitante" é a assinatura do defeito. Comentário
     # de template não conta — é justamente onde a proibição está escrita.
     perto = re.compile(r"\{\{\s*fluxo_total\s*\}\}[^<\n]{0,120}visitante", re.IGNORECASE)

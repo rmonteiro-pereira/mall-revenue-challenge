@@ -1,6 +1,6 @@
 """A loja de alto ticket é uma propriedade do dado, não um nome no código.
 
-O defeito que estes testes travam foi real e caro: `src/ch4/` tinha "Joias Elegance" cravado em
+O defeito que estes testes travam foi real e caro: `src/reporting/` tinha "Joias Elegance" cravado em
 cinco arquivos. Na base do empregador essa é de fato a loja de maior venda/m² com o menor fluxo do
 shopping. No substituto sintético a permutação perfil→nome é sorteada da seed — de propósito, para
 o substituto não transcrever a identidade das lojas do cliente —, e o gráfico passou a apontar a
@@ -23,8 +23,8 @@ import re
 
 import pytest
 
-from src.ch4.charts_dash import dispersao_lojas
-from src.ch4.facts import (
+from src.reporting.charts_dash import dispersao_lojas
+from src.reporting.facts import (
     MARGEM_MIN,
     POS_FLUXO_MAX,
     Livro,
@@ -32,8 +32,8 @@ from src.ch4.facts import (
     alto_ticket_confirmado,
     loja_alto_ticket,
 )
-from src.ch4.render import RenderIncompleto, render_text
-from src.ch4.sources import REPO_ROOT
+from src.reporting.render import RenderIncompleto, render_text
+from src.reporting.sources import REPO_ROOT
 
 # `pbip_report.py` entrou nesta lista porque tinha o mesmo defeito com outra roupa: o título do
 # gráfico de dispersão da página 2 nomeava a loja de alto ticket em literal Python, e esse literal
@@ -168,7 +168,7 @@ def test_nenhum_modulo_da_ch4_conhece_o_nome_de_uma_loja():
     nomes = [r["loja"] for r in Livro().dim]
     reincidencias = []
     for modulo in MODULOS:
-        texto = (REPO_ROOT / "src" / "ch4" / modulo).read_text(encoding="utf-8")
+        texto = (REPO_ROOT / "src" / "reporting" / modulo).read_text(encoding="utf-8")
         for n, linha in _codigo_executavel(texto):
             for nome in nomes:
                 if nome in linha:

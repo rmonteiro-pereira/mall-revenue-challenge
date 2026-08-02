@@ -16,7 +16,7 @@ therefore checks only what survives the substitution: the shape of the base, the
 effect, and the properties the narrative depends on. `data/processed/_fonte.json` says which base is
 mounted; `detectar_fonte()` reads it.
 
-    python -m src.ch4.conferir_contrato
+    python -m src.reporting.conferir_contrato
 """
 
 from __future__ import annotations

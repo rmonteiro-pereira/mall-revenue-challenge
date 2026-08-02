@@ -349,14 +349,14 @@ partir de um arquivo em `data/processed/` (pipeline) ou `reports/` (modelos); um
 arquivo por trás **quebra o build** em vez de virar texto. Reproduzir:
 
 ```
-uv run --no-sync python -m src.ch4 build       # renderiza este relatório e o slide
-uv run --no-sync python -m src.ch4 conferir    # recomputa o que os modelos publicam e acusa divergência
+uv run --no-sync python -m src.reporting build       # renderiza este relatório e o slide
+uv run --no-sync python -m src.reporting conferir    # recomputa o que os modelos publicam e acusa divergência
 ```
 
 A conferência recalcula, direto da tabela base, as 10 correlações por loja, as 6 correlações
 agregadas nos três estimadores e as 4 linhas da grade de cenário, e falha se alguma divergir do que
 os modelos publicaram. Os "Fatos medidos" do contrato de dados são re-derivados por
-`python -m src.ch4.conferir_contrato`, com tolerância de meia unidade da última casa publicada.
+`python -m src.reporting.conferir_contrato`, com tolerância de meia unidade da última casa publicada.
 
 Divergências encontradas e registradas em `docs/_processo/CONTRATO-ISSUES.md`: o ranking de fluxo de Joias
 Elegance (#7) e três números cujo estimador não estava declarado (#8).

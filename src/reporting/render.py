@@ -57,7 +57,7 @@ def render_text(template: str, livro: Livro) -> tuple[str, list[Fato]]:
         if desconhecidos:
             partes.append(
                 "tokens sem fato correspondente (número sem fonte — ou se cria o fato em "
-                "src/ch4/facts.py apontando para um arquivo, ou o número não pode ser escrito):\n  - "
+                "src/reporting/facts.py apontando para um arquivo, ou o número não pode ser escrito):\n  - "
                 + "\n  - ".join(sorted(set(desconhecidos)))
             )
         if faltantes:

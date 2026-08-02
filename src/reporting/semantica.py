@@ -1,6 +1,6 @@
 """Lê o modelo semântico do agente **direto do código-fonte**, por AST.
 
-Por que não `import`: `src/ch4` é stdlib pura por regra — o relatório tem que renderizar
+Por que não `import`: `src/reporting` é stdlib pura por regra — o relatório tem que renderizar
 sem o virtualenv da CH-1. `src/agent/tools.py` importa pandas e numpy, então importá-lo
 quebraria isso. `ast` resolve: o módulo é lido como texto e nunca executado.
 

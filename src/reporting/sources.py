@@ -231,7 +231,7 @@ def detectar_fonte() -> tuple[str, str]:
 
 
 def status() -> list[tuple[str, Source, bool]]:
-    """Which upstream files exist right now — used by `python -m src.ch4 status`."""
+    """Which upstream files exist right now — used by `python -m src.reporting status`."""
     return [
         (key, src, (REPO_ROOT / src.path).exists())
         for key, src in SOURCES.items()

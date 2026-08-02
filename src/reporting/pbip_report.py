@@ -1,6 +1,6 @@
 """Generate the PBIR report definition of the PBIP project.
 
-    python -m src.ch4.pbip_report
+    python -m src.reporting.pbip_report
 
 The semantic model (`MallRevenue.SemanticModel/`) is hand-written TMDL and stays that way — it is
 meant to be read and diffed. The report is ~20 small JSON files that must agree with each other on

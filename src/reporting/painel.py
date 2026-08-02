@@ -1,6 +1,6 @@
 """Dados do painel React, extraídos dos artefatos — nunca digitados.
 
-    python -m src.ch4 painel        # escreve web/src/painel/dados.json
+    python -m src.reporting painel        # escreve web/src/painel/dados.json
                                     #      e   web/src/operacao/dados.json
 
 São DUAS telas e dois arquivos, porque são duas perguntas.
@@ -226,7 +226,7 @@ def _aluguel() -> dict:
 def construir() -> dict:
     rotulo, descricao = detectar_fonte()
     return {
-        "gerado_por": "python -m src.ch4 painel",
+        "gerado_por": "python -m src.reporting painel",
         "fonte": {
             "rotulo": rotulo,
             "descricao": descricao,
@@ -779,10 +779,10 @@ def _linhagem() -> dict:
          "arquivos": [_arquivo(f"reports/{n}.json")
                       for n in ("pca", "modelo_sazonal", "modelo_elasticidade",
                                 "validacao", "diagnostico_aluguel", "insights", "model_card")]},
-        {"id": "ch4", "col": 5, "rotulo": "src/ch4/",
+        {"id": "ch4", "col": 5, "rotulo": "src/reporting/",
          "nota": "Renderiza os entregáveis a partir dos arquivos. Um número sem fonte "
                  "não é escrito: o build falha em vez de preencher a lacuna.",
-         "arquivos": [_arquivo(f"src/ch4/{n}.py")
+         "arquivos": [_arquivo(f"src/reporting/{n}.py")
                       for n in ("facts", "render", "painel", "semantica", "pbip_report")]},
         {"id": "agente", "col": 5, "rotulo": "src/agent/",
          "nota": "Mundo fechado sobre as mesmas tabelas: cinco ferramentas "
@@ -824,7 +824,7 @@ def construir_operacao() -> dict:
     evento_do_mes = {r["mes_num"]: r["evento"] for r in tabela}
     nome_do_mes = {r["mes_num"]: r["mes_nome"] for r in tabela}
     return {
-        "gerado_por": "python -m src.ch4 painel",
+        "gerado_por": "python -m src.reporting painel",
         "fonte": {"rotulo": rotulo, "descricao": descricao, "sintetico": rotulo != "real"},
         "lojas": sorted({r["loja"] for r in tabela}),
         "meses": [{"mes_num": m, "mes_nome": nome_do_mes[m], "evento": evento_do_mes[m]}

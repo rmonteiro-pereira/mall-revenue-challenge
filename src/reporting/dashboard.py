@@ -11,7 +11,7 @@ Two jobs:
    Power BI Desktop can tick them off. CH-1's `docs/POWERBI-IMPORT.md` §3 already covers "did the
    import corrupt the data"; this covers "does the dashboard say what the report says".
 
-    python -m src.ch4 dashboard
+    python -m src.reporting dashboard
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from .sources import REPO_ROOT, FonteAusente
 APOIO = REPO_ROOT / "powerbi" / "dados_apoio"
 
 CABECALHO = (
-    "# Gerado por `python -m src.ch4 dashboard` a partir de data/processed/ e config/.\n"
+    "# Gerado por `python -m src.reporting dashboard` a partir de data/processed/ e config/.\n"
     "# Não edite à mão: o próximo build sobrescreve.\n"
 )
 
@@ -203,7 +203,7 @@ def escrever_valores_esperados(livro: Livro) -> str:
     destino = REPO_ROOT / "powerbi" / "VALORES-ESPERADOS.md"
     destino.write_text(
         "# Valores esperados no dashboard\n\n"
-        "**Gerado** por `python -m src.ch4 dashboard` a partir de `data/processed/`, `reports/` e\n"
+        "**Gerado** por `python -m src.reporting dashboard` a partir de `data/processed/`, `reports/` e\n"
         "Não editar à mão e não commitar: os números saem da base real.\n\n"
         "Confira cada linha contra o dashboard montado. Qualquer valor 100× maior é a armadilha de\n"
         "cultura de `docs/POWERBI-IMPORT.md` §1; texto com `Ã` é a de encoding.\n\n"

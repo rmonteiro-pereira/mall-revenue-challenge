@@ -1,9 +1,9 @@
 """CH-4 CLI.
 
-    python -m src.ch4 status     quais arquivos das outras lanes já existem
-    python -m src.ch4 fatos      todo fato resolvível agora, com valor e fonte
-    python -m src.ch4 build      renderiza relatório e slide a partir dos templates
-    python -m src.ch4 conferir   recomputa o que a CH-2 publica e acusa divergência
+    python -m src.reporting status     quais arquivos das outras lanes já existem
+    python -m src.reporting fatos      todo fato resolvível agora, com valor e fonte
+    python -m src.reporting build      renderiza relatório e slide a partir dos templates
+    python -m src.reporting conferir   recomputa o que a CH-2 publica e acusa divergência
 
 Nada aqui depende do virtualenv da CH-1: biblioteca padrão apenas.
 """
@@ -26,7 +26,7 @@ ALVOS = [
     ("templates/BUILD.md.tmpl", "powerbi/BUILD.md"),
     ("templates/dashboard.html.tmpl", "dashboard/index.html"),
 ]
-TEMPLATES = REPO_ROOT / "src" / "ch4"
+TEMPLATES = REPO_ROOT / "src" / "reporting"
 
 
 def cmd_status() -> int:

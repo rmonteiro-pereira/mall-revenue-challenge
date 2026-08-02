@@ -5,14 +5,14 @@ versionado**: um projeto **PBIP** com o modelo em **TMDL** e o relatório em **P
 duplo clique; construir não é mais um trabalho de 40 minutos.
 
 *(Este arquivo é gerado junto com os dados de apoio, por isso os números conferem com os CSVs de
-hoje. Para editá-lo, edite `src/ch4/templates/BUILD.md.tmpl` — o que está aqui é saída.)*
+hoje. Para editá-lo, edite `src/reporting/templates/BUILD.md.tmpl` — o que está aqui é saída.)*
 
 ---
 
 ## Abrir
 
 ```
-uv run --no-sync python -m src.ch4 dashboard      # gera powerbi/dados_apoio/ — quatro das sete consultas dependem
+uv run --no-sync python -m src.reporting dashboard      # gera powerbi/dados_apoio/ — quatro das sete consultas dependem
 ```
 
 Depois, abra **`powerbi/MallRevenue.pbip`** no Power BI Desktop.
@@ -56,7 +56,7 @@ mais um `medidas.dax` solto. As consultas M ficam nas **partições**, uma por t
 `consultas.m` solto. Os dois arquivos antigos foram removidos em vez de mantidos em paralelo: duas
 cópias da mesma medida são duas chances de divergir.
 
-O relatório PBIR é emitido por `src/ch4/pbip_report.py`, porque são vinte arquivos JSON que têm de
+O relatório PBIR é emitido por `src/reporting/pbip_report.py`, porque são vinte arquivos JSON que têm de
 concordar entre si sobre nomes de página, de visual e de campo. O gerador termina conferindo que
 **toda referência de campo do relatório existe no TMDL** — renomear uma medida e esquecer o visual
 deixa de ser um visual em branco e passa a ser erro de build.
@@ -77,7 +77,7 @@ vermelha por causa disso.
 mall pbip     # valida os 27 arquivos de metadata contra o schema declarado por cada um
 ```
 
-Os schemas ficam vendorizados em `src/ch4/pbir_schemas/`, sob o caminho da própria URL — o gate não
+Os schemas ficam vendorizados em `src/reporting/pbir_schemas/`, sob o caminho da própria URL — o gate não
 usa rede, roda num clone limpo, e uma mudança de schema aparece como diff revisável em vez de um
 veredito que muda sozinho. Um `$schema` sem cópia vendorizada é **reprovação**, não "nada a
 validar": é assim que um arquivo novo não consegue escapar da validação em silêncio.
@@ -113,7 +113,7 @@ empregador.
 
 ## Conferir depois de abrir
 
-`uv run --no-sync python -m src.ch4 dashboard` escreve **`powerbi/VALORES-ESPERADOS.md`** com o
+`uv run --no-sync python -m src.reporting dashboard` escreve **`powerbi/VALORES-ESPERADOS.md`** com o
 valor esperado de cada número de cada página. Confira contra a tela.
 
 O atalho: se **`Vendas por m2 total`** não der **{{vendas_m2_total}}**, a armadilha de cultura pegou.
@@ -154,5 +154,5 @@ sobre o sintético da fundação — o esquema é o mesmo e nenhuma medida muda:
 ```
 uv run --no-sync python -m src.pipeline.generate_synthetic
 uv run --no-sync python -m src.pipeline --source synthetic
-uv run --no-sync python -m src.ch4 dashboard && uv run --no-sync python -m src.ch4 build
+uv run --no-sync python -m src.reporting dashboard && uv run --no-sync python -m src.reporting build
 ```
