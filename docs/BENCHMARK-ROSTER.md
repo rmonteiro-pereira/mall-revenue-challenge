@@ -404,9 +404,10 @@ erros que a gramática tornaria impossíveis.
 
 ### Quanto isto reproduz, medido — e não afirmado
 
-O protocolo fixa semente, temperatura zero, contexto e teto de saída, e grava o digest de
-cada modelo. Isso **não** basta para reprodução bit a bit, e o número está medido em vez
-de suposto: o `gpt-oss:20b` foi rodado **duas vezes com o comando idêntico**, e as duas
+O protocolo fixa semente, temperatura zero, contexto e teto de saída (o digest de cada
+modelo *deveria* estar gravado e, nesta bateria, só um sobreviveu — ver a ressalva em
+"Como reproduzir"). Isso **não** basta para reprodução bit a bit, e o número está medido
+em vez de suposto: o `gpt-oss:20b` foi rodado **duas vezes com o comando idêntico**, e as duas
 corridas estão guardadas em `.bench/reprodutibilidade/`.
 
 | modo | execuções que mudaram de veredito | casos distintos |
