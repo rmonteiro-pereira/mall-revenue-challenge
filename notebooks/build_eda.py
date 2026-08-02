@@ -59,7 +59,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()))
 
-from src.eda.estimators import (
+from src.eda import (
     MEASURES,
     between_within_spread,
     corr_mean_per_store,

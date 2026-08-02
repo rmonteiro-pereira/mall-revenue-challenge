@@ -136,7 +136,7 @@ Três propriedades do contrato importam mais que o resto:
 
 3. **Onde há mais de um estimador defensável, todos são publicados com o nome.** É a
    consequência direta do contrato mandar "diga qual estimador você usa"
-   (`CONTRATO.md:103`). `src/eda/estimators.py:1-6` explica o motivo: painel de 10 lojas ×
+   (`CONTRATO.md:103`). o topo de `src/eda/__init__.py` (ex-estimators) explica o motivo: painel de 10 lojas ×
    12 meses dá mais de uma resposta defensável para "a correlação entre vendas e aluguel", e
    um número precisa rastrear até uma definição, não até um hábito.
 

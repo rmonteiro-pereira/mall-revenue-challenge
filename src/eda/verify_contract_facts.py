@@ -15,7 +15,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from src.eda.estimators import (
+from src.eda import (
     MEASURES,
     between_within_spread,
     corr_mean_per_store,
