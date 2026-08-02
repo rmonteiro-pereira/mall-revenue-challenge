@@ -2248,19 +2248,14 @@
       "bytes": 17832
      },
      {
-      "caminho": "src/analysis/rent_diagnostics.py",
-      "existe": true,
-      "bytes": 9155
-     },
-     {
       "caminho": "src/analysis/insights.py",
       "existe": true,
-      "bytes": 10141
+      "bytes": 18471
      },
      {
-      "caminho": "src/analysis/model_card.py",
+      "caminho": "src/analysis/render.py",
       "existe": true,
-      "bytes": 15862
+      "bytes": 32071
      }
     ]
    },
@@ -2316,7 +2311,7 @@
      {
       "caminho": "src/reporting/facts.py",
       "existe": true,
-      "bytes": 39305
+      "bytes": 41007
      },
      {
       "caminho": "src/reporting/render.py",
@@ -2326,7 +2321,7 @@
      {
       "caminho": "src/reporting/painel.py",
       "existe": true,
-      "bytes": 42777
+      "bytes": 42720
      },
      {
       "caminho": "src/reporting/semantica.py",
@@ -2336,7 +2331,7 @@
      {
       "caminho": "src/reporting/pbip_report.py",
       "existe": true,
-      "bytes": 32945
+      "bytes": 37907
      }
     ]
    },
@@ -2354,12 +2349,12 @@
      {
       "caminho": "src/agent/agent.py",
       "existe": true,
-      "bytes": 9267
+      "bytes": 9271
      },
      {
       "caminho": "src/agent/guardrail.py",
       "existe": true,
-      "bytes": 16413
+      "bytes": 21785
      },
      {
       "caminho": "src/agent/loader.py",

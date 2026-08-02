@@ -12,15 +12,15 @@ import json
 import sys
 
 from . import io
-from .analise_md import renderizar as renderizar_analise
+from .render import renderizar as renderizar_analise
 from .diagnostics import diagnosticar
 from .insights import gerar_insights
 from .io import com_logs, load_fato
-from .model_card import montar, renderizar_md
+from .render import montar, renderizar_md
 from .models import modelo_elasticidade, modelo_sazonal
 from .pca import rodar_pcas
 from .proveniencia import e_sintetico, resolver as resolver_proveniencia, uma_linha
-from .rent_diagnostics import diagnosticar_aluguel
+from .insights import diagnosticar_aluguel
 from .shapley import analisar as analisar_shap
 from .validation import validar
 

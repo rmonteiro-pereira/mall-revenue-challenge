@@ -2,7 +2,7 @@
 
 **Proveniência:** sintetico — Apurado sobre o SUBSTITUTO SINTÉTICO, não sobre a base do empregador. O gerador reproduz a estrutura do problema, nunca os valores: os números aqui ficam próximos dos da base real, não idênticos.  
 **Arquivo lido:** `data/processed/fato_loja_mes.csv` · **hash:** `sha256:c2f99debf3cd…`  
-**Gerado por:** `src/analysis/analise_md.py` a partir de `reports/`.
+**Gerado por:** `src/analysis/render.py` a partir de `reports/`.
 
 Nenhum número deste documento foi digitado à mão. Todos vêm dos JSONs em `reports/`, regeneráveis com `python -m src.analysis.run_all` e conferíveis com `python -m src.analysis.verify`.
 

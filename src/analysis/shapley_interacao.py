@@ -102,7 +102,7 @@ def _redundancia_entre_loja_e_fluxo(df: pd.DataFrame) -> dict:
     X, _, _ = arena(df)
     return {
         "share_variancia_entre_lojas_do_log_fluxo": round(ss_entre / ss_total, 6),
-        "share_nota": "SS_entre / SS_total, mesma decomposição de rent_diagnostics",
+        "share_nota": "SS_entre / SS_total, mesma decomposição do diagnóstico do aluguel (insights.py)",
         "corr_loja_ordem_com_log_fluxo": round(float(np.corrcoef(X[:, 0], X[:, 2])[0, 1]), 6),
         "corr_mes_com_log_fluxo": round(float(np.corrcoef(X[:, 1], X[:, 2])[0, 1]), 6),
         "leitura": (

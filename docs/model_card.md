@@ -4,7 +4,7 @@
 **Arquivo lido:** `data/processed/fato_loja_mes.csv` · **hash:** `sha256:c2f99debf3cd…`  
 **Escopo:** 10 lojas × 12 meses = 120 linhas, um único ciclo sazonal, dados sintéticos e lisos. Tudo abaixo vale dentro desse escopo.
 
-Este documento é gerado por `src/analysis/model_card.py`. Cada número vem de um resultado ajustado, nenhum é digitado à mão. A versão de máquina é `reports/model_card.json`.
+Este documento é gerado por `src/analysis/render.py`. Cada número vem de um resultado ajustado, nenhum é digitado à mão. A versão de máquina é `reports/model_card.json`.
 
 ## Os dois modelos
 

@@ -345,7 +345,7 @@ coluna, e a diferença entre as duas é o eixo do projeto inteiro:
 | vendas ~ fluxo | 0,554 | 0,968 | 0,935 |
 
 *(fonte: `reports/diagnostico_aluguel.json`, campo `correlacoes`, gerado por
-`src/analysis/rent_diagnostics.py:43-61`; os valores do contrato sobre a base do empregador estão
+`src/analysis/insights.py` (seção do aluguel); os valores do contrato sobre a base do empregador estão
 em `CONTRATO.md:103-104`)*
 
 > **O ponteiro desta tabela mudou de base, e a nota tem que dizer isso.** `reports/` é
@@ -469,7 +469,7 @@ com número.
 ### 4.5 O diagnóstico do aluguel: três motivos independentes
 
 A leitura ingênua do PCA agrupado é "o aluguel carrega no PC1 junto com vendas, então suba o
-aluguel". `src/analysis/rent_diagnostics.py:1-18` mata isso três vezes, e cada motivo mata sozinho:
+aluguel". a seção do aluguel em `src/analysis/insights.py` mata isso três vezes, e cada motivo mata sozinho:
 
 1. **Proxy de qualidade de loja** (`rent_diagnostics.py:64-92`). σ entre lojas 30,53 contra
    σ dentro da loja 2,51 — **12,2× mais variação entre lojas**, e **99,3%** da variância
@@ -1696,7 +1696,7 @@ API por construção.
 | a demo sobe e responde sem chave | `ci.yml:209` | pergunta de ponta a ponta no modo offline, conferindo que houve passo de ferramenta e que o guardrail rodou |
 
 **A catraca do model card** merece destaque. `docs/model_card.md` e `docs/CH2-ANALISE.md` são
-**saída de programa** (`src/analysis/model_card.py`, `src/analysis/analise_md.py`), e o CI é o dono
+**saída de programa** (`src/analysis/render.py`), e o CI é o dono
 deles. O que ela garante:
 
 - a versão versionada é sempre a que *qualquer* clone reproduz — a sintética. E o roteamento

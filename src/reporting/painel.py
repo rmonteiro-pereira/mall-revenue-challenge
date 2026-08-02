@@ -775,8 +775,7 @@ def _linhagem() -> dict:
          "nota": "PCA em três escalas, modelo sazonal, elasticidade, diagnóstico do "
                  "aluguel e validação fora da loja.",
          "arquivos": [_arquivo(f"src/analysis/{n}.py")
-                      for n in ("pca", "models", "validation", "rent_diagnostics",
-                                "insights", "model_card")]},
+                      for n in ("pca", "models", "validation", "insights", "render")]},
         {"id": "reports", "col": 4, "rotulo": "reports/*.json",
          "nota": "Toda conclusão da análise vira arquivo. Nenhum entregável recalcula o "
                  "que a análise publicou — no máximo confere.",
