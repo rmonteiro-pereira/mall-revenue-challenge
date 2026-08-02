@@ -114,42 +114,40 @@ perguntas em 8 categorias dez linhas abaixo do bloco gerado que publicava 42 em 
 
 ---
 
-## 3. O resultado que ainda está em movimento
+## 3. O resultado que mudou depois de a bateria ser remedida
 
 **Leia isto antes de citar qualquer número do `BENCHMARK-ROSTER.md`.**
 
 A remedição do `gpt-oss:20b` com o harness consertado mudou a célula inteira, e não na
-direção que eu esperava:
+direção que eu esperava — nem na direção que eu reportei da primeira vez:
 
 | `gpt-oss:20b` · gramática | antes | depois |
 |---|---|---|
-| tool selection | 25,8% | **93,5%** |
-| argument exact match | 20,7% | **89,7%** |
+| **sucesso comparável** (o que a tabela publica) | 26% (33/126) | **69% (87/126)** |
+| escolha de ferramenta | 25,8% | **93,5%** |
+| argumentos exatos | 20,7% | **89,7%** |
 | groundedness | 26,2% | **76,2%** |
-| turnos concluídos | 33 | **96** |
-| **sucesso** | 19,0% | **7,1%** |
-| **descartes silenciosos** | 0 | **45** |
+| **Δ contra o nativo** | −18,2 pp | **+21,4 pp** |
+| **descartes silenciosos** (bateria toda) | 0 | **45 execuções, 64 chamadas** |
 
-Tudo melhorou menos o sucesso. A explicação está medida: os 19% antigos eram em parte
-**artefato**. Com toda decisão sendo descartada, o agente degradava para "não consigo
-responder com números confiáveis", e nos casos em que recusar era a resposta certa isso
-contava como acerto. Agora o modelo age — acerta a ferramenta em 93,5% e os argumentos
-em 89,7% — e falha na **resposta final**: 30 execuções ainda degradam, 27 batem em erro
-de ferramenta que o caso não previa, 18 não trazem os termos esperados.
+**A célula inverteu: a gramática passa a ganhar do nativo neste modelo.** A abertura do
+documento dizia "a gramática perde nos cinco modelos, sem exceção"; passou a dizer quatro
+de cinco. O que mudou não foi o modelo, fomos nós.
 
-Duas consequências:
+**Um erro meu de leitura, que vale registrar porque quase virou conclusão publicada:**
+`sucesso` e `sucesso comparável` são métricas diferentes, e a que a tabela publica é a
+segunda. `sucesso` embute `esquema_ok`, que reprova **sempre que o resgate dispara** — o
+`content` está vazio mesmo com a decisão recuperada e a ferramenta chamada. Medindo pelo
+`sucesso`, o conserto "piorou" o modelo de 19% para 7,1%; pelo comparável, que é o que
+vale, ele quase triplicou. Eu reportei o primeiro antes de conferir qual coluna o
+documento publica.
 
-1. **A conclusão do documento não muda** — para o `gpt-oss`, o nativo (39,7%) continua
-   ganhando da gramática, e a distância *aumentou*.
-2. **A tabela de descartes silenciosos vai de zero para 45**, e esse era o achado
-   principal. O documento precisa dizer isso com todas as letras.
+O `esquema_ok` baixo neste modo agora **mede outra coisa** e continua no documento com a
+ressalva: a seção "`schema validity` não é comparável entre modos" ficou mais necessária,
+não menos.
 
-**Estado da corrida:** o modo gramática fechou; o nativo estava rodando quando escrevi
-isto. As tabelas do documento **ainda não foram regeradas**. Depois que terminar:
-
-```bash
-uv run --no-sync python -m src.agent.bench_tabela -f reports/benchmark-roster-v2.json
-```
+As tabelas já foram regeradas e o `ARQUITETURA.md`, que repetia o zero de descartes na
+lista de limites declarados, foi corrigido junto.
 
 O estado anterior está em `.bench/benchmark-roster-v2.ANTES-DO-RESGATE.json`, que é o
 que sustenta a coluna "antes" acima.
