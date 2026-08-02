@@ -21,6 +21,7 @@ from .models import modelo_elasticidade, modelo_sazonal
 from .pca import rodar_pcas
 from .proveniencia import e_sintetico, resolver as resolver_proveniencia, uma_linha
 from .rent_diagnostics import diagnosticar_aluguel
+from .shapley import analisar as analisar_shap
 from .validation import validar
 
 NAO_VALIDAVEL_SAZONAL = (
@@ -90,6 +91,16 @@ def main() -> int:
 
     print("\nvalidação (LOSO, janela expansiva, GBM)")
     validacao = validar(df)
+
+    print("\nSHAP (forma fechada no linear, interação exata no GBM, placebo, bootstrap)")
+    shap = analisar_shap(df)
+    shap["fonte_dos_dados"] = proveniencia
+    _escrever_json(paths.SHAP_JSON, shap)
+
+    # `por_que_gbm_nao_ganha` era prosa sem número, e o GBM que a comparação usa
+    # recebe UMA coluna — não podia achar interação nem se houvesse. O resumo
+    # abaixo põe a medição ao lado da frase, no arquivo onde a frase mora.
+    validacao["interacao_medida"] = shap["resumo_para_validacao"]
     validacao["fonte_dos_dados"] = proveniencia
     _escrever_json(paths.VALIDACAO_JSON, validacao)
 
@@ -190,6 +201,12 @@ def main() -> int:
           f"{validacao['baseline_sem_sazonalidade']['mae_pct']:.3f}")
     print(f"  GBM vs linear sazonal   {validacao['sazonal']['veredito']}")
     print(f"  GBM vs linear condic.   {validacao['elasticidade']['veredito']}")
+    s = shap["resumo_para_validacao"]
+    print(f"  interação no GBM        excesso sobre placebo "
+          f"{s['excesso_de_interacao_sobre_placebo_pp']:+.2f} p.p., "
+          f"IC90 {s['intervalo_p5_p95_do_excesso_pp']}, "
+          f"p inclinações {s['p_valor_das_inclinacoes_heterogeneas']:.3f} — "
+          f"{'sustenta' if s['sustenta'] else 'NÃO sustenta'}")
 
     m = diagnosticos["multicolinearidade"]
     print(f"  VIF log(fluxo)          {m['vif_log_fluxo_sem_fe_mes']:.2f} sem FE de mês, "

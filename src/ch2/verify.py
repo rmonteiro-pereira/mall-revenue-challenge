@@ -158,6 +158,12 @@ def checar_schema() -> Checador:
             "autocorrelacao", "normalidade", "influencia", "pca",
             "especificacao_funcional", "o_que_muda_nas_conclusoes",
         ],
+        paths.SHAP_JSON: [
+            "decomposicao_analitica_do_linear", "interacao_no_gbm_shapley",
+            "interacao_por_ablacao_de_profundidade", "estabilidade",
+            "potencia_dos_detectores", "veredito_sobre_a_frase_publicada",
+            "onde_shap_e_ornamental", "dependencia_shap", "o_que_enfraquece",
+        ],
     }
 
     for caminho, chaves in exigido.items():
@@ -229,6 +235,52 @@ def checar_schema() -> Checador:
         c.cond(
             "balanco de conclusoes foi calculado",
             bool(d["o_que_muda_nas_conclusoes"]["fortalecidas"]),
+        )
+
+    # SHAP: só as afirmações que valem em QUALQUER base entram aqui, e entram como
+    # `cond` — um `num` seria dispensado na execução sintética, e estas são
+    # exatamente as que não podem ser dispensadas. A identidade
+    # média|φ| = |β|·E|x − x̄| e a acurácia local são propriedades da álgebra, não
+    # do dado; o share de interação de um modelo LINEAR é zero por construção; e
+    # um detector que decide o veredito tem de trazer sua potência declarada.
+    if paths.SHAP_JSON.exists():
+        s = json.loads(paths.SHAP_JSON.read_text(encoding="utf-8"))
+        cond = s["decomposicao_analitica_do_linear"]["condicional_elasticidade"]
+        ident = cond["identidade_com_a_tabela_de_coeficientes"]["log_fluxo"]
+        c.cond(
+            "SHAP do linear == coeficiente x dispersao",
+            ident["diferenca"] < 1e-9,
+            f"{ident['diferenca']:.2e}",
+            "< 1e-9",
+        )
+        c.cond(
+            "acuracia local do linear (f = E[f] + soma phi)",
+            cond["erro_maximo_de_aditividade"] < 1e-9,
+            f"{cond['erro_maximo_de_aditividade']:.2e}",
+            "< 1e-9",
+        )
+        controle = s["interacao_no_gbm_shapley"]["controle_do_estimador_modelo_linear"]
+        c.cond(
+            "estimador de interacao devolve 0 num modelo linear",
+            controle["share_interacao"] < 1e-9,
+            f"{controle['share_interacao']:.2e}",
+            "< 1e-9",
+        )
+        veredito = s["veredito_sobre_a_frase_publicada"]
+        c.cond(
+            "todo detector do veredito declara potencia",
+            all("potencia_demonstrada" in d for d in veredito["detectores"].values()),
+        )
+        c.cond(
+            "so detector com potencia derruba a frase",
+            all(
+                veredito["detectores"][n]["potencia_demonstrada"]
+                for n in veredito["detectores_que_acusaram"]
+            ),
+        )
+        c.cond(
+            "algum detector tem potencia demonstrada",
+            bool(s["potencia_dos_detectores"]["com_potencia_demonstrada"]),
         )
 
     if paths.MODELO_SAZONAL_JSON.exists():

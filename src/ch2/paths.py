@@ -23,6 +23,7 @@ DIAGNOSTICO_ALUGUEL_JSON = REPORTS / "diagnostico_aluguel.json"
 INSIGHTS_JSON = REPORTS / "insights.json"
 VALIDACAO_JSON = REPORTS / "validacao.json"
 DIAGNOSTICOS_JSON = REPORTS / "diagnosticos.json"
+SHAP_JSON = REPORTS / "shap.json"
 
 MODEL_CARD_MD = DOCS / "model_card.md"
 ANALISE_MD = DOCS / "CH2-ANALISE.md"
