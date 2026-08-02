@@ -264,6 +264,40 @@ Os números desta seção são o render sintético versionado, `docs/CH2-ANALISE
 compara byte a byte contra o que um clone limpo produz (`.github/workflows/ci.yml:117-129`).
 Sobre a base do empregador os dígitos são outros; as conclusões, as mesmas.
 
+### 4.0 Como o pacote está dividido — e onde a divisão ainda não fecha
+
+| módulo | responsabilidade |
+|---|---|
+| `run_all.py` | orquestra a camada e roteia o render por procedência |
+| `pca.py`, `models.py`, `validation.py` | PCA, os três OLS, e LOSO + janela expansiva |
+| `insights.py`, `rent_diagnostics.py`, `model_card.py`, `analise_md.py` | cenário, diagnóstico do aluguel, model card, render |
+| `verify.py`, `proveniencia.py`, `io.py`, `paths.py` | verificação, rótulo de base, leitura e caminhos |
+| `diagnostics.py` | **fachada** — reexporta a superfície inteira, inclusive os privados que os testes usam |
+| ↳ `diagnostics_base.py` · `_regressao` · `_residuos` · `_influencia` · `_pca` | uma premissa por módulo |
+| `shapley.py` | **fachada** |
+| ↳ `shapley_base.py` | arena e hiperparâmetros compartilhados |
+| ↳ `shapley_exact.py` | o motor exato, puro |
+| ↳ `shapley_analitico.py` | a forma fechada e a identidade `média\|φᵢ\| = \|βᵢ\|·E\|xᵢ−x̄ᵢ\|` |
+| ↳ `shapley_interacao.py` | os detectores de interação, com placebo e controles |
+
+As duas fachadas existem para que a quebra fosse **puramente estrutural**: elas reexportam
+tudo o que existia antes, então nenhum teste de SHAP ou de diagnósticos mudou uma linha, e
+nenhum número publicado se moveu.
+
+**Onde a divisão ainda não fecha, declarado em vez de escondido:** `diagnostics.py` saiu de
+1.317 linhas para uma fachada de ~330 mais cinco módulos entre 25 e 480 linhas — isso é
+divisão. `shapley.py` saiu de 1.529 linhas, mas `shapley_interacao.py` ficou com **38,9 KB**
+e cinco responsabilidades visíveis, numeradas no próprio arquivo: a interação medida com
+placebo, a ablação de profundidade sem Shapley, a instabilidade por bootstrap, a calibração
+de potência, e a comparação de ordenação entre GBM e linear. As costuras estão desenhadas;
+o corte não foi feito.
+
+E a pergunta que o corte levanta não é de arrumação. Este aparato mede interação num modelo
+cuja decomposição de Shapley é **exata e fechada** — a §4.7 mede e declara que SHAP é
+ornamental aqui. Encolhê-lo é decisão de escopo, não refactor: `analisar()` alimenta
+`interacao_medida` em `reports/validacao.json`, 31 testes e cinco verificações de
+`verify.py`, então cortar move número publicado.
+
 ### 4.1 PCA: rodar o que foi pedido, e mostrar por que a leitura ingênua erra o sinal
 
 O enunciado pede PCA "para determinar quais colunas mais aumentam as vendas". O problema é
@@ -1213,6 +1247,29 @@ projeto não exercita seria promessa sem verificação.
 ---
 
 ## 6. Camada de entrega (`src/reporting/`)
+
+### 6.0 O estado da divisão aqui, e ele é pior que na análise
+
+O refactor de 02/08 renomeou este pacote (`ch4` → `reporting`), tirou dele o ponto de
+entrada próprio e o ligou à CLI. **Não quebrou nenhum arquivo.** Três seguem acima de 30 KB:
+
+| arquivo | tamanho | o que acumula |
+|---|---|---|
+| `painel.py` | 41,5 KB | os dois `dados.json` das telas React — painel e operação |
+| `facts.py` | 38,4 KB | o livro de fatos inteiro, uma função por token |
+| `pbip_report.py` | 32,2 KB | o gerador do PBIR: 3 páginas, 39 visuais |
+
+Os três têm justificativa diferente, e só uma delas é boa.
+
+`facts.py` é uma **lista**: dezenas de funções curtas, uma por número publicado, cada uma
+com a própria fonte. Quebrá-la por tema mudaria onde procurar um token sem reduzir o que
+se precisa ler para entender um. O tamanho aqui é do domínio, não da estrutura.
+
+`pbip_report.py` e `painel.py` não têm essa desculpa: são geradores com seções por página e
+por tela, e as costuras estão visíveis. Não foram quebrados porque o refactor priorizou o
+ponto de entrada e a camada de análise, e parar é melhor que quebrar tudo pela metade.
+
+Fica declarado como dívida conhecida, e não como desenho.
 
 ### 6.1 O livro de fatos e o render sem escapatória
 
