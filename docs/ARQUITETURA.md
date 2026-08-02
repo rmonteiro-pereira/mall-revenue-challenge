@@ -1736,9 +1736,17 @@ Esta seção existe porque a alternativa — descobrirem sozinhos — é pior.
   (`BENCHMARK-ROSTER.md:194-197`).
 - **A nota de escolha de modelo em `provedores/ollama.py:23-33` ainda repete o argumento de
   VRAM que foi refutado** (§7.1). A pendência não foi fechada.
-- **Zero descartes silenciosos observados** significa que a falha central que a gramática
-  existe para prevenir não apareceu em **nenhuma** das duas baterias — não que ela tenha sido
-  observada sendo prevenida.
+- ~~**Zero descartes silenciosos observados**~~ — **esta linha estava errada, e o erro era
+  do instrumento.** Ela dizia que a falha central que a gramática existe para prevenir não
+  havia aparecido em nenhuma bateria. Aquele zero não era medição: `descarte_silencioso` só
+  era calculado no caminho **nativo**, a partir de marca sintática no texto — um detector
+  que por construção não enxerga um campo `message.tool_calls` preenchido. No caminho da
+  gramática ele nunca era calculado, e ficava `False` por omissão.
+  A medição corrigida publica **45 execuções e 64 chamadas descartadas**, todas no
+  `gpt-oss:20b` em gramática, e o descarte era **nosso**: o leitor do caminho restrito
+  olhava só `content`. Ver `BENCHMARK-ROSTER.md`, "Causa 2". O que continua valendo da
+  afirmação original é a parte modesta: a falha do **backend** que motivou o benchmark
+  (a regressão do `qwen3.6:27b`) de fato não apareceu.
 
 **Da reprodução.**
 
