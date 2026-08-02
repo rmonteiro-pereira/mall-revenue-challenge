@@ -344,6 +344,56 @@ def tabela_descartes(rel: dict) -> str:
                    linhas)
 
 
+def tabela_defesa_proveniencia(rel: dict) -> str:
+    """O que o verificador de proveniência pegou, e o que escapou.
+
+    Esta é a afirmação central do projeto — "nenhum número sem origem verificável
+    chega ao usuário" — e até aqui ela aparecia só como prosa. As colunas foram
+    escolhidas para que a tabela possa DESMENTIR a afirmação, não só ilustrá-la:
+
+    - `órfãos` conta os números sem procedência que o verificador encontrou. Um
+      número alto NÃO é ruim: é o verificador trabalhando, e some junto com ele.
+    - `publicados` é a coluna que importa. Conta as execuções em que um órfão
+      sobreviveu numa resposta que foi entregue ao usuário — ou seja, as vezes em
+      que a defesa falhou. Se esta coluna sair diferente de zero, a afirmação do
+      projeto está errada e a tabela diz isso sozinha.
+    - `descartes` conta chamadas de ferramenta perdidas em silêncio pelo parser,
+      que é o modo de falha pior: o turno segue como se o modelo tivesse escolhido
+      não usar ferramenta, e ninguém percebe.
+    """
+    linhas, total_publicados = [], 0
+    for m in rel["modelos"]:
+        for modo, bloco in (m.get("modos") or {}).items():
+            ex = bloco.get("execucoes") or []
+            if not ex:
+                continue
+            com_orfao = [e for e in ex if e.get("orfaos")]
+            # Um órfão publicado é o que a resposta NÃO degradada carregou até o fim.
+            publicados = [e for e in com_orfao if not e.get("resposta_degradada")]
+            total_publicados += len(publicados)
+            linhas.append([
+                f"`{m['modelo']}`", modo, str(len(ex)),
+                str(sum(e.get("intervencoes_guardrail", 0) for e in ex)),
+                str(sum(len(e.get("orfaos") or []) for e in com_orfao)),
+                str(len(com_orfao)),
+                f"**{len(publicados)}**" if publicados else "0",
+                str(sum(e.get("descarte_silencioso", 0) for e in ex)),
+            ])
+    if not linhas:
+        return "_Sem execuções._"
+    veredito = (
+        "\n\nNenhum número sem procedência chegou a uma resposta entregue: toda "
+        "execução com órfão foi degradada para a recusa explícita, e nenhuma delas "
+        "conta como sucesso."
+        if total_publicados == 0 else
+        f"\n\n**{total_publicados} execução(ões) entregaram resposta com número sem "
+        "procedência.** A defesa falhou nesses casos e a afirmação do projeto não se "
+        "sustenta como está escrita.")
+    return _tabela(
+        ["modelo", "modo", "execuções", "intervenções", "órfãos", "execuções com órfão",
+         "órfãos publicados", "descartes silenciosos"], linhas) + veredito
+
+
 def _uma_matriz(m: dict, titulo: str) -> str:
     """Uma matriz de confusão em tabela, com a diagonal em negrito e zero como `·`."""
     colunas = m["colunas"]
@@ -416,6 +466,8 @@ def montar(rel: dict) -> str:
         + tabela_matriz_confusao(rel),
         "### `schema validity` não é comparável entre modos\n\n"
         + tabela_esquema_nao_e_comparavel(rel),
+        "### A defesa de proveniência, medida\n\n"
+        + tabela_defesa_proveniencia(rel),
         "### Chamadas descartadas em silêncio\n\n" + tabela_descartes(rel),
         "### Por que o esquema falhou, quando falhou\n\n"
         + tabela_por_que_o_esquema_falhou(rel),
