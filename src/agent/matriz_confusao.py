@@ -28,7 +28,6 @@ Duas decisões de medição, e as duas mudam números publicados.
 
 from __future__ import annotations
 
-import argparse
 import json
 from pathlib import Path
 
@@ -143,19 +142,16 @@ def em_markdown(m: dict, titulo: str) -> str:
     return "\n".join(linhas)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("-e", "--entrada", default="reports/benchmark-roster-v2.json")
-    ap.add_argument("-o", "--saida", default="reports/matriz_confusao.json")
-    ap.add_argument("--markdown", default="", help="também escreve a versão em tabela")
-    args = ap.parse_args()
-
-    relatorio = json.loads(Path(args.entrada).read_text(encoding="utf-8"))
+def publicar(entrada: str = "reports/benchmark-roster-v2.json",
+             saida: str = "reports/matriz_confusao.json",
+             markdown: str = "") -> int:
+    """Deriva a matriz de confusão do JSON do bench e grava `saida` (+ opcional md)."""
+    relatorio = json.loads(Path(entrada).read_text(encoding="utf-8"))
     resultado = de_relatorio(relatorio)
-    resultado["fonte"] = args.entrada
-    Path(args.saida).write_text(
+    resultado["fonte"] = entrada
+    Path(saida).write_text(
         json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f">>> {args.saida}")
+    print(f">>> {saida}")
 
     partes = [em_markdown(m, f"todos os modelos — modo {modo}")
               for modo, m in sorted(resultado["por_modo"].items())]
@@ -163,12 +159,16 @@ def main() -> None:
         partes += [em_markdown(m, f"{modelo} — modo {modo}")
                    for modo, m in sorted(modos.items())]
     texto = "\n".join(partes)
-    if args.markdown:
-        Path(args.markdown).write_text(texto, encoding="utf-8")
-        print(f">>> {args.markdown}")
+    if markdown:
+        Path(markdown).write_text(texto, encoding="utf-8")
+        print(f">>> {markdown}")
     else:
         print(texto)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["matriz", *sys.argv[1:]]))

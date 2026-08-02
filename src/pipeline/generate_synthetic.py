@@ -59,7 +59,6 @@ Deterministic: same seed, byte-identical output.
 
 from __future__ import annotations
 
-import argparse
 import sys
 from pathlib import Path
 
@@ -558,27 +557,29 @@ def describe(df: pd.DataFrame, *, m: dict | None = None) -> str:
     return "\n".join(lines)
 
 
-def main(argv: list[str] | None = None) -> int:
+def emitir(seed: int = SEED, out: Path = SYNTHETIC_FILE) -> int:
+    """Gera o substituto sintético e o grava em `out`.
+
+    Argumentos de linha de comando moram em `src/cli.py`.
+    """
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    parser = argparse.ArgumentParser(prog="src.pipeline.generate_synthetic", description=__doc__)
-    parser.add_argument("--seed", type=int, default=SEED)
-    parser.add_argument("--out", type=Path, default=SYNTHETIC_FILE)
-    args = parser.parse_args(argv)
-
     # `generate` already ran `check_structure` and raised if anything slipped;
     # measuring once more here only to hand the same numbers to `describe`.
-    df = generate(args.seed)
+    df = generate(seed)
     m = check_structure(df)
-    path = write(df, args.out)
+    path = write(df, Path(out))
     print(describe(df, m=m))
     print("\n  todas as propriedades acima passaram em check_structure()")
     print(f"\nescrito: {path}")
     print("\nPara rodar o pipeline em cima dele:")
-    print("  uv run --no-sync python -m src.pipeline --source synthetic")
+    print("  uv run --no-sync mall pipeline --source synthetic")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["synthetic", "--so-gerar", *sys.argv[1:]]))

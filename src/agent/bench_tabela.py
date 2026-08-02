@@ -10,7 +10,6 @@ substitui o bloco entre os marcadores.
 
 from __future__ import annotations
 
-import argparse
 import json
 from pathlib import Path
 from typing import Any
@@ -557,29 +556,32 @@ def apenas_bases(rel: dict, bases: list[str]) -> dict:
     return recorte
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Tabelas do benchmark, a partir do JSON.")
-    ap.add_argument("-f", "--fonte", default=FONTE_PADRAO)
-    ap.add_argument("-d", "--destino", default=DESTINO_PADRAO)
-    ap.add_argument("--bases", nargs="+", default=["real"],
-                    help="quais bases entram na publicação (o JSON não muda). "
-                         "Padrão: só a real, que é a que o avaliador vai medir.")
-    ap.add_argument("--stdout", action="store_true")
-    args = ap.parse_args(argv)
+def publicar(fonte: str = FONTE_PADRAO, destino: str = DESTINO_PADRAO,
+             bases: list[str] | tuple[str, ...] = ("real",),
+             stdout: bool = False) -> int:
+    """Renderiza as tabelas do JSON `fonte` no documento `destino`.
 
-    rel = json.loads(Path(args.fonte).read_text(encoding="utf-8"))
-    rel = apenas_bases(rel, args.bases)
+    `bases` diz quais bases entram na publicação (o JSON não muda); o padrão é
+    só a real, que é a que o avaliador vai medir. Os argumentos de linha de
+    comando moram em `src/cli.py`.
+    """
+    bases = list(bases)
+    rel = json.loads(Path(fonte).read_text(encoding="utf-8"))
+    rel = apenas_bases(rel, bases)
     if not rel["modelos"]:
-        print(f"nenhum modelo medido nas bases {args.bases} em {args.fonte}")
+        print(f"nenhum modelo medido nas bases {bases} em {fonte}")
         return 1
-    bloco = montar(rel, args.fonte)
-    if args.stdout:
+    bloco = montar(rel, fonte)
+    if stdout:
         print(bloco)
         return 0
-    aplicar(Path(args.destino), bloco)
-    print(f"tabelas de {args.fonte} escritas em {args.destino}")
+    aplicar(Path(destino), bloco)
+    print(f"tabelas de {fonte} escritas em {destino}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["bench-tabela", *sys.argv[1:]]))

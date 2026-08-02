@@ -10,7 +10,6 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 import sys
 import time
@@ -208,29 +207,19 @@ def repl(agente: Agente, traco: bool, completo: bool) -> None:
         responder_e_imprimir(agente, pergunta, traco, completo)
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(
-        prog="python -m src.agent.cli",
-        description="Agente analítico do shopping — agente.")
-    ap.add_argument("-p", "--pergunta", help="responde uma pergunta e sai")
-    ap.add_argument("--offline", action="store_true",
-                    help="não usa LLM nem rede (modo à prova de queda de internet)")
-    ap.add_argument("--online", action="store_true", help="exige LLM; falha se não houver chave")
-    ap.add_argument("--roteiro", action="store_true", help="roda as 5 perguntas da demo")
-    ap.add_argument("--violacao", action="store_true",
-                    help="demonstra o guardrail pegando um número inventado")
-    ap.add_argument("--fixture", action="store_true",
-                    help="força as fixtures, ignorando data/processed e reports")
-    ap.add_argument("--sem-traco", action="store_true", help="esconde o traço de ferramentas")
-    ap.add_argument("--completo", action="store_true",
-                    help="mostra o payload inteiro de cada ferramenta")
-    args = ap.parse_args(argv)
+def conversar(pergunta: str | None = None, offline: bool = False,
+              online: bool = False, roteiro: bool = False, violacao: bool = False,
+              fixture: bool = False, sem_traco: bool = False,
+              completo: bool = False) -> int:
+    """O agente no terminal: uma pergunta, o roteiro da demo, ou o REPL.
 
-    modo = "offline" if args.offline else ("online" if args.online else "auto")
-    traco = not args.sem_traco
+    Argumentos de linha de comando moram em `src/cli.py`.
+    """
+    modo = "offline" if offline else ("online" if online else "auto")
+    traco = not sem_traco
 
     try:
-        repo = Repositorio(forcar_fixture=args.fixture)
+        repo = Repositorio(forcar_fixture=fixture)
         repo.fato  # carrega já aqui para falhar cedo e com mensagem clara
         agente = Agente(repo=repo, modo=modo)
     except ArtefatoAusente as e:
@@ -253,17 +242,20 @@ def main(argv: list[str] | None = None) -> int:
     for ressalva in tools.ressalvas_de_sessao(repo):
         print(AMARELO(f"  {ressalva}"))
 
-    if args.violacao:
+    if violacao:
         return rodar_violacao(agente, traco)
-    if args.roteiro:
-        rodar_roteiro(agente, traco, args.completo)
+    if roteiro:
+        rodar_roteiro(agente, traco, completo)
         return 0
-    if args.pergunta:
-        turno = responder_e_imprimir(agente, args.pergunta, traco, args.completo)
+    if pergunta:
+        turno = responder_e_imprimir(agente, pergunta, traco, completo)
         return 0 if (turno.veredito is None or turno.veredito.ok) else 1
-    repl(agente, traco, args.completo)
+    repl(agente, traco, completo)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["agente", *sys.argv[1:]]))

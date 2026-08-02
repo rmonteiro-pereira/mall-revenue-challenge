@@ -20,7 +20,6 @@ ferramenta, vereditos e tempos — nunca valores dos dados.
 
 from __future__ import annotations
 
-import argparse
 import json
 import statistics
 import time
@@ -133,21 +132,17 @@ def imprimir(rel: dict) -> None:
     print(f"tempo mediano:           {r['segundos_mediana']}s")
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Mede o modelo local no roteiro da demo.")
-    ap.add_argument("-r", "--repeticoes", type=int, default=3)
-    ap.add_argument("-m", "--modelo", default=None, help="ex.: qwen2.5:3b")
-    ap.add_argument("-o", "--saida", default="docs/avaliacao-agente.json")
-    args = ap.parse_args(argv)
-
+def executar(repeticoes: int = 3, modelo: str | None = None,
+             saida: str = "docs/avaliacao-agente.json") -> int:
+    """Mede o modelo local no roteiro da demo e grava o placar em `saida`."""
     try:
-        rel = avaliar(args.modelo, args.repeticoes)
+        rel = avaliar(modelo, repeticoes)
     except SemCredencial as e:
         print(f"sem backend online: {e}")
         return 2
 
     imprimir(rel)
-    destino = Path(args.saida)
+    destino = Path(saida)
     destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps(rel, ensure_ascii=False, indent=2) + "\n",
                        encoding="utf-8")
@@ -156,4 +151,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["avaliar", *sys.argv[1:]]))

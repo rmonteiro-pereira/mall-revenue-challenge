@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import argparse
 import sys
 from pathlib import Path
 
@@ -95,36 +94,25 @@ def resolve_source(choice: str) -> Path:
     return SYNTHETIC_FILE
 
 
-def main(argv: list[str] | None = None) -> int:
+def executar(source: str = "auto", out_dir: Path = PROCESSED_DIR) -> int:
+    """Resolve a fonte (auto/raw/synthetic) e roda o pipeline inteiro.
+
+    Argumentos de linha de comando moram em `src/cli.py`.
+    """
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    parser = argparse.ArgumentParser(prog="src.pipeline", description=__doc__)
-    parser.add_argument(
-        "--source",
-        choices=("auto", "raw", "synthetic"),
-        default="auto",
-        help=(
-            "auto (padrao) = raw se existir, senao synthetic; "
-            "raw = dado do empregador (gitignored); synthetic = substituto gerado"
-        ),
-    )
-    parser.add_argument(
-        "--out-dir", type=Path, default=PROCESSED_DIR, help="output directory"
-    )
-    args = parser.parse_args(argv)
-
-    source = resolve_source(args.source)
-    if source == SYNTHETIC_FILE and not source.exists():
+    origem = resolve_source(source)
+    if origem == SYNTHETIC_FILE and not origem.exists():
         print(
             "\nPIPELINE FAILED\n"
-            f"substituto sintetico nao encontrado: {source}\n"
-            "gere com: uv run --no-sync python -m src.pipeline.generate_synthetic",
+            f"substituto sintetico nao encontrado: {origem}\n"
+            "gere com: uv run --no-sync mall synthetic --so-gerar",
             file=sys.stderr,
         )
         return 1
     try:
-        run(source, args.out_dir)
+        run(origem, out_dir)
     except (IngestError, SchemaError, ProvenanceError, ValueError) as exc:
         print(f"\nPIPELINE FAILED\n{exc}", file=sys.stderr)
         return 1
@@ -134,4 +122,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["pipeline", *sys.argv[1:]]))

@@ -1,7 +1,7 @@
 """Benchmark do roster: a mesma suíte, N modelos, dois modos de tool calling.
 
-    python -m src.agent.bench --modelos qwen3.5:9b qwen3.6:27b
-    python -m src.agent.bench --listar
+    mall bench --modelos qwen3.5:9b qwen3.6:27b
+    mall bench --listar
 
 Transforma a escolha do modelo numa decisão de engenharia mensurável. Cada modelo
 roda a suíte inteira (`suite.CASOS`) em `gramatica` e em `nativo`; **a diferença
@@ -33,7 +33,6 @@ reproduzível num clone limpo. O que se mede aqui é o modelo, não o dado.
 
 from __future__ import annotations
 
-import argparse
 import atexit
 import json
 import os
@@ -750,84 +749,86 @@ def _tomar_a_trava(destino: Path) -> Path:
     return trava
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Benchmark do roster de LLMs locais.")
-    ap.add_argument("-m", "--modelos", nargs="+", required=False, default=[])
-    ap.add_argument("--modos", nargs="+", default=list(MODOS),
-                    choices=list(MODOS_DISPONIVEIS))
-    ap.add_argument("-r", "--repeticoes", type=int, default=1)
-    ap.add_argument("--num-ctx", type=int, default=NUM_CTX_PADRAO)
-    ap.add_argument("--seed", type=int, default=0,
-                    help="semente do Ollama. Fixa por padrão: o benchmark tem que "
-                         "reproduzir. Troque para MEDIR a variância, não para fugir "
-                         "de um resultado.")
-    ap.add_argument("--casos", nargs="+", default=[],
-                    help="ids de suite.CASOS; vazio = a suíte inteira")
-    ap.add_argument("--categorias", nargs="+", default=[], choices=list(suite.CATEGORIAS))
-    ap.add_argument("--producao", action="store_true",
-                    help="roda sobre data/processed em vez da fixture (não publicar)")
-    # --- sobre QUAL base ------------------------------------------------------- #
+def listar_catalogo() -> int:
+    """O catálogo local do Ollama, os residentes e a memória do host."""
+    for nome, m in sorted(catalogo().items()):
+        print(f"{nome:70s} {_bytes_gb(m.get('size'))} GB")
+    print(f"\nresidentes: {[m['name'] for m in residentes()]}")
+    print(f"commit: {commit_agora()} · vram: {vram_agora()}")
+    return 0
+
+
+def selecionar_casos(categorias: list[str] | tuple[str, ...] = (),
+                     casos_ids: list[str] | tuple[str, ...] = ()) -> list[Caso]:
+    """Recorta `suite.CASOS` por categoria e por id; vazio = a suíte inteira."""
+    casos = list(suite.CASOS)
+    if categorias:
+        casos = [c for c in casos if c.categoria in categorias]
+    if casos_ids:
+        casos = [c for c in casos if c.id in set(casos_ids)]
+    if not casos:
+        raise SystemExit("nenhum caso selecionado")
+    return casos
+
+
+def executar_bateria(
+    modelos: list[str] | tuple[str, ...],
+    *,
+    modos: list[str] | tuple[str, ...] = MODOS,
+    repeticoes: int = 1,
+    num_ctx: int = NUM_CTX_PADRAO,
+    # A semente é fixa por padrão: o benchmark tem que reproduzir. Troque para
+    # MEDIR a variância, não para fugir de um resultado.
+    seed: int = 0,
+    casos_ids: list[str] | tuple[str, ...] = (),
+    categorias: list[str] | tuple[str, ...] = (),
+    producao: bool = False,
     # A base REAL é obrigatória e a sintética é opcional, e a ordem importa: medir só
     # no sintético responde "o agente funciona?", nunca "o agente funciona no dado do
     # cliente?". O substituto reproduz a ESTRUTURA do problema, não os valores — a
     # elasticidade é 0,9092 num e 0,9297 no outro —, então um caso pode passar num e
     # falhar no outro por diferença de dado, não de modelo. É exatamente essa
     # diferença que precisa aparecer na apresentação, lado a lado.
-    ap.add_argument("--dados", nargs="+", default=["real"],
-                    choices=["real", "sintetico"],
-                    help="bases a medir. Padrão: real. Passe 'real sintetico' para "
-                         "as duas — os resultados saem rotulados por base.")
-    ap.add_argument("-o", "--saida", default="reports/benchmark-roster.json")
-    ap.add_argument("--continuar", action="store_true",
-                    help="acrescenta ao JSON existente em vez de recomeçar")
-    ap.add_argument("--refazer", action="store_true",
-                    help="com --continuar, remede modelos que já estão no arquivo")
-    # --- portão dos modelos pagos ---------------------------------------------
-    # Duas travas em série, e as duas são deliberadas. `--api` libera a intenção;
-    # `--executar` libera o gasto. Sem a segunda, `--api` imprime a estimativa e sai,
-    # porque a falha que importa aqui não é técnica: é rodar uma bateria paga por
-    # engano num comando que alguém copiou do histórico.
-    ap.add_argument("--api", action="store_true",
-                    help="permite modelos de API (OpenRouter). Sem esta flag, um id "
-                         "com '/' é RECUSADO. Sozinha, apenas estima o custo e sai.")
-    ap.add_argument("--executar", action="store_true",
-                    help="com --api, autoriza de fato as chamadas pagas.")
+    dados: list[str] | tuple[str, ...] = ("real",),
+    saida: str | Path = "reports/benchmark-roster.json",
+    continuar: bool = False,
+    refazer: bool = False,
+    # Portão dos modelos pagos: duas travas em série, e as duas são deliberadas.
+    # `api` libera a intenção; `executar` libera o gasto. Sem a segunda, `api`
+    # imprime a estimativa e sai, porque a falha que importa aqui não é técnica: é
+    # rodar uma bateria paga por engano num comando que alguém copiou do histórico.
+    api: bool = False,
+    executar: bool = False,
     # O teto de saída deixou de ser só protocolo e virou variável do experimento.
     # Medido: `gpt-oss:20b` produziu 216 gerações com `content` VAZIO em gramática,
     # porque é modelo de raciocínio e gasta o orçamento no campo `thinking` antes de
     # emitir a decisão. Com 1500 fixos, a coluna de 9,5% media o MEU teto, não o
-    # modelo — e publicar aquilo como "o gpt-oss não sabe emitir JSON restrito" seria
-    # falso. Quem compara modelo de raciocínio com modelo direto precisa poder mover
+    # modelo. Quem compara modelo de raciocínio com modelo direto precisa poder mover
     # isto, e precisa que o número usado apareça no protocolo (ele já aparece).
-    ap.add_argument("--max-tokens", type=int, default=None,
-                    help="teto de num_predict por chamada. Padrão 1500. Modelo de "
-                         "raciocínio pode precisar de mais: o orçamento é gasto em "
-                         "`thinking` antes da resposta, e o que sai é conteúdo vazio.")
-    ap.add_argument("--forcar-carga", action="store_true",
-                    help="carrega mesmo sem a folga de commit exigida. O host PODE travar — a guarda existe porque isso já aconteceu. Use com a máquina limpa.")
-    ap.add_argument("--sem-barra", action="store_true",
-                    help="desliga a barra de progresso. Útil em CI e em log capturado, "
-                         "onde o \\r vira lixo no arquivo.")
-    ap.add_argument("--listar", action="store_true", help="mostra o catálogo e sai")
-    args = ap.parse_args(argv)
+    max_tokens: int | None = None,
+    forcar_carga: bool = False,
+    sem_barra: bool = False,
+) -> int:
+    """Roda a bateria modelo x base x modo e grava o JSON incremental em `saida`.
 
-    if args.listar:
-        for nome, m in sorted(catalogo().items()):
-            print(f"{nome:70s} {_bytes_gb(m.get('size'))} GB")
-        print(f"\nresidentes: {[m['name'] for m in residentes()]}")
-        print(f"commit: {commit_agora()} · vram: {vram_agora()}")
-        return 0
-
-    if not args.modelos:
-        ap.error("informe --modelos (ou --listar)")
-
-    casos = list(suite.CASOS)
-    if args.categorias:
-        casos = [c for c in casos if c.categoria in args.categorias]
-    if args.casos:
-        casos = [c for c in casos if c.id in set(args.casos)]
-    if not casos:
-        ap.error("nenhum caso selecionado")
+    É a antiga `main()` sem a camada de argumentos: quem traduz linha de comando
+    para estes parâmetros é `src/cli.py`, num lugar só. Os nomes e os padrões são
+    os mesmos flags de sempre (`--modelos`, `--modos`, `--repeticoes`, ...).
+    """
+    modelos = list(modelos)
+    modos = list(modos)
+    dados = list(dados)
+    if not modelos:
+        raise SystemExit("informe os modelos (ou consulte o catálogo com --listar)")
+    desconhecidos = [m for m in modos if m not in MODOS_DISPONIVEIS]
+    if desconhecidos:
+        raise SystemExit(f"modo(s) desconhecido(s): {', '.join(desconhecidos)}. "
+                         f"Aceitos: {', '.join(MODOS_DISPONIVEIS)}")
+    invalidas = [d for d in dados if d not in ("real", "sintetico")]
+    if invalidas:
+        raise SystemExit(f"base(s) desconhecida(s): {', '.join(invalidas)}. "
+                         f"Aceitas: real, sintetico")
+    casos = selecionar_casos(categorias, casos_ids)
 
     # --- portão dos modelos pagos, antes de qualquer chamada ------------------- #
     # O catálogo local é a evidência mais forte de que um modelo NÃO é pago: vem do
@@ -837,52 +838,52 @@ def main(argv: list[str] | None = None) -> int:
         baixados = set(catalogo())
     except Exception:
         baixados = set()
-    pagos = [m for m in args.modelos if roster_api.e_modelo_de_api(m, baixados)]
-    if pagos and not args.api:
-        ap.error(
+    pagos = [m for m in modelos if roster_api.e_modelo_de_api(m, baixados)]
+    if pagos and not api:
+        raise SystemExit(
             f"modelo(s) de API sem --api: {', '.join(pagos)}. Estes custam dinheiro "
             f"real a cada execução. Rode com --api para ver a estimativa de custo, e "
             f"só então acrescente --executar.")
     if pagos:
         print(roster_api.relatorio_de_custo(
-            pagos, args.repeticoes, len(casos), len(args.modos)))
-        if not args.executar:
+            pagos, repeticoes, len(casos), len(modos)))
+        if not executar:
             print("  Nada foi executado. Acrescente --executar para autorizar o gasto.")
             return 0
-    if args.api and not pagos:
+    if api and not pagos:
         print("--api informado, mas nenhum modelo de API na lista. Seguindo local.")
 
-    bases = preparar_bases(args.dados, forcar_fixture=not args.producao)
+    bases = preparar_bases(dados, forcar_fixture=not producao)
     # `repo` continua sendo a PRIMEIRA base — os pontos do código que ainda esperam
     # um repositório único (a validação de esquema, por exemplo) veem a base real.
     repo = bases[0][1]
     fonte_dos_dados = bases[0][2]
 
-    os.environ["LLM_NUM_CTX"] = str(args.num_ctx)
+    os.environ["LLM_NUM_CTX"] = str(num_ctx)
     os.environ["LLM_KEEP_ALIVE"] = "-1"
     os.environ.setdefault("OFL_LLM", "ollama")
     # A semente é do BENCHMARK, não do agente: quem conversa com o agente não quer a
     # mesma frase para sempre. Aqui ela é obrigatória, porque sem ela o desempate
     # entre logits quase iguais muda entre corridas e a tabela publicada deixa de ser
     # reproduzível pelo comando que a acompanha.
-    os.environ["LLM_SEED"] = str(args.seed)
-    if args.max_tokens:
-        os.environ["LLM_MAX_TOKENS"] = str(args.max_tokens)
+    os.environ["LLM_SEED"] = str(seed)
+    if max_tokens:
+        os.environ["LLM_MAX_TOKENS"] = str(max_tokens)
 
     relatorio: dict[str, Any] = {
         "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "fonte_dos_dados": fonte_dos_dados,
         "bases": [{"base": b, "fonte_dos_dados": f} for b, _, f in bases],
-        "procedencia": procedencia_da_corrida(list(args.modelos), catalogo()),
+        "procedencia": procedencia_da_corrida(list(modelos), catalogo()),
         "protocolo": {
-            "num_ctx": args.num_ctx, "keep_alive": -1,
-            "seed": args.seed,
+            "num_ctx": num_ctx, "keep_alive": -1,
+            "seed": seed,
             "dados_medidos": [b for b, _, _ in bases],
             "temperatura": float(os.getenv("LLM_TEMPERATURA", "0")),
             # teto de saída: o padrão de entrega do agente. Fixo para todos, e é
             # ele que separa "a gramática falhou" de "o orçamento acabou".
             "max_tokens": int(os.getenv("LLM_MAX_TOKENS", "1500")),
-            "repeticoes": args.repeticoes, "modos": args.modos,
+            "repeticoes": repeticoes, "modos": modos,
             "casos": len(casos), "categorias": sorted({c.categoria for c in casos}),
             # `dados` foi REMOVIDO, e não corrigido. Ele derivava do flag antigo
             # `--producao` e ninguém mais o passa, então toda corrida saía rotulada
@@ -899,7 +900,7 @@ def main(argv: list[str] | None = None) -> int:
         "modelos": [],
     }
 
-    destino = Path(args.saida)
+    destino = Path(saida)
     destino.parent.mkdir(parents=True, exist_ok=True)
     trava = _tomar_a_trava(destino)
 
@@ -907,10 +908,10 @@ def main(argv: list[str] | None = None) -> int:
     # horários diferentes, e um host que trava com dois modelos residentes não
     # perdoa pressa. Juntar corridas só é honesto se o protocolo for o mesmo, então
     # isso é conferido campo a campo e a divergência aborta.
-    alvos = list(args.modelos)
+    alvos = list(modelos)
     # `None` = "meça tudo o que foi pedido"; só o caminho de `--continuar` restringe.
     pendentes: set[tuple[str, str]] | None = None
-    if args.continuar and destino.exists():
+    if continuar and destino.exists():
         anterior = json.loads(destino.read_text(encoding="utf-8"))
         # max_tokens entra aqui porque o teto de saída é o que separa "a gramática
         # falhou" de "o orçamento acabou": juntar uma corrida de 1500 com uma de
@@ -986,7 +987,7 @@ def main(argv: list[str] | None = None) -> int:
         pendentes = {(mo, b) for mo in alvos for b in bases_pedidas
                      if (mo, b) not in feitos}
 
-        if args.refazer:
+        if refazer:
             # `--refazer` quer dizer TODOS os pares pedidos, inclusive os já medidos —
             # senão a flag não faz nada, que foi o que aconteceu na primeira versão
             # desta correção.
@@ -1018,8 +1019,8 @@ def main(argv: list[str] | None = None) -> int:
                            encoding="utf-8")
 
     total = progresso_cli.total_de_execucoes(
-        len(alvos) * len(bases), len(args.modos), len(casos), args.repeticoes)
-    barra = progresso_cli.barra(total, desativada=args.sem_barra)
+        len(alvos) * len(bases), len(modos), len(casos), repeticoes)
+    barra = progresso_cli.barra(total, desativada=sem_barra)
 
     # Modelo por fora, base por dentro: o modelo é o que custa carregar (segundos a
     # minutos de VRAM), e a base é troca de ponteiro. Inverter os laços pagaria a
@@ -1043,11 +1044,11 @@ def main(argv: list[str] | None = None) -> int:
                 gravar()
 
             try:
-                resultado = rodar_modelo(modelo, tuple(args.modos), args.repeticoes,
-                                         args.num_ctx, casos, repo_base,
+                resultado = rodar_modelo(modelo, tuple(modos), repeticoes,
+                                         num_ctx, casos, repo_base,
                                          checkpoint=checkpoint,
-                                         semente_base=args.seed, barra=barra,
-                                         forcar_carga=args.forcar_carga)
+                                         semente_base=seed, barra=barra,
+                                         forcar_carga=forcar_carga)
             except Exception as e:               # um modelo não derruba a bateria
                 # O TRACEBACK vai junto, e isso não é excesso de zelo. Uma bateria
                 # inteira caiu com `FileNotFoundError: [Errno 2] No such file or
@@ -1083,4 +1084,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # A camada de argumentos mora em `src/cli.py`; aqui só se delega, para que
+    # `python -m src.agent.bench` continue aceitando os mesmos flags de sempre.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["bench", *sys.argv[1:]]))

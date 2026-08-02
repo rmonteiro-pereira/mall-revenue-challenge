@@ -1,6 +1,6 @@
 """Mede o HARNESS, não o modelo.
 
-    uv run --no-sync python scripts/medir_harness.py --variantes base,stream
+    mall harness --variantes base,stream
 
 O benchmark da D3 (`docs/BENCHMARK-ROSTER.md`) mediu 4 modelos contra um harness fixo.
 Este script faz o contrário: fixa o modelo e varia o harness, porque a medição anterior
@@ -28,7 +28,6 @@ Regras de medição, porque sem elas o número não vale:
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import statistics
@@ -36,14 +35,11 @@ import sys
 import time
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ))
-
-from src.agent import tools                              # noqa: E402
-from src.agent.agent import Agente                       # noqa: E402
-from src.agent.cli import ROTEIRO                        # noqa: E402
-from src.agent.llm import ClienteLLM                     # noqa: E402
-from src.agent.loader import Repositorio                 # noqa: E402
+from src.agent import tools
+from src.agent.agent import Agente
+from src.agent.cli import ROTEIRO
+from src.agent.llm import ClienteLLM
+from src.agent.loader import Repositorio
 
 
 class Sonda:
@@ -198,30 +194,31 @@ def imprimir(res: dict) -> None:
           f"p50={res['p50_turno']:.2f}s")
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--variantes", default="base",
-                    help="base, stream, pre, pre+stream (separadas por virgula)")
-    ap.add_argument("--repeticoes", type=int, default=2)
-    ap.add_argument("--saida", type=Path, default=None)
-    args = ap.parse_args()
+def executar(variantes: str = "base", repeticoes: int = 2,
+             saida: Path | None = None) -> int:
+    """Mede as variantes do harness (separadas por vírgula) sobre o roteiro da demo.
 
+    Argumentos de linha de comando moram em `src/cli.py`.
+    """
     sys.stdout.reconfigure(encoding="utf-8")
     resultados = []
-    for v in [x.strip() for x in args.variantes.split(",") if x.strip()]:
-        r = medir(v, args.repeticoes)
+    for v in [x.strip() for x in variantes.split(",") if x.strip()]:
+        r = medir(v, repeticoes)
         imprimir(r)
         resultados.append(r)
         # Grava a CADA variante, não no fim. Uma execução destas custa minutos de GPU, e
         # a primeira versão deste script perdeu uma medição inteira por estourar numa
         # linha de relatório depois de todas as rodadas terem rodado.
-        if args.saida:
-            args.saida.parent.mkdir(parents=True, exist_ok=True)
-            args.saida.write_text(json.dumps(resultados, ensure_ascii=False, indent=2),
-                                  encoding="utf-8")
-            print(f"  (parcial gravado em {args.saida})")
+        if saida:
+            saida.parent.mkdir(parents=True, exist_ok=True)
+            saida.write_text(json.dumps(resultados, ensure_ascii=False, indent=2),
+                             encoding="utf-8")
+            print(f"  (parcial gravado em {saida})")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["harness", *sys.argv[1:]]))

@@ -1,6 +1,6 @@
 """Captura a tela da demo em cada estado, inclusive os caminhos de erro.
 
-    uv run --no-sync python scripts/capturar_demo.py --saida _capturas
+    mall capturas --saida _capturas
 
 Existe porque "nenhum erro mostra stack trace" é uma afirmação que só vale
 demonstrada. Cada caminho abaixo é provocado de verdade — servidor derrubado,
@@ -11,12 +11,11 @@ Requer o extra `qa` e o Chromium do Playwright:
     uv sync --extra agent --extra qa
     uv run --no-sync python -m playwright install chromium
 
-O servidor precisa estar no ar (`make demo`) em http://127.0.0.1:8000.
+O servidor precisa estar no ar (`mall demo`) em http://127.0.0.1:8000.
 """
 
 from __future__ import annotations
 
-import argparse
 import sys
 from pathlib import Path
 
@@ -54,12 +53,13 @@ def capturar(page, saida: Path, nome: str) -> None:
     print(f"  {caminho.name}")
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--saida", default="_capturas", type=Path)
-    ap.add_argument("--base", default=BASE)
-    args = ap.parse_args()
-    args.saida.mkdir(parents=True, exist_ok=True)
+def capturar_telas(saida: Path = Path("_capturas"), base: str = BASE) -> int:
+    """Provoca cada estado da demo de verdade e o transforma numa imagem.
+
+    Argumentos de linha de comando moram em `src/cli.py`.
+    """
+    saida = Path(saida)
+    saida.mkdir(parents=True, exist_ok=True)
 
     from playwright.sync_api import sync_playwright
 
@@ -70,9 +70,9 @@ def main() -> int:
         page = navegador.new_page(viewport=VIEWPORT, locale="pt-BR")
 
         # --- 1. estado inicial -------------------------------------------
-        page.goto(args.base, wait_until="networkidle")
+        page.goto(base, wait_until="networkidle")
         page.wait_for_selector("text=Traço de ferramentas")
-        capturar(page, args.saida, "01-inicial")
+        capturar(page, saida, "01-inicial")
         problemas += conferir_sem_stack(page, "01-inicial")
 
         # --- 2. resposta normal, modo offline ----------------------------
@@ -80,14 +80,14 @@ def main() -> int:
         page.wait_for_timeout(400)
         page.get_by_role("button", name="1. descritiva").click()
         page.wait_for_selector(".faixa-ok, .faixa-bloqueado", timeout=60_000)
-        capturar(page, args.saida, "02-resposta-e-traco")
+        capturar(page, saida, "02-resposta-e-traco")
         problemas += conferir_sem_stack(page, "02-resposta-e-traco")
 
         # --- 3. guardrail barrando (violação plantada) -------------------
         page.get_by_label("Plantar violação na próxima resposta").check()
         page.get_by_role("button", name="4. evento").click()
         page.wait_for_selector(".faixa-bloqueado, .faixa-intervencao", timeout=60_000)
-        capturar(page, args.saida, "03-guardrail-bloqueando")
+        capturar(page, saida, "03-guardrail-bloqueando")
         problemas += conferir_sem_stack(page, "03-guardrail-bloqueando")
         page.get_by_label("Plantar violação na próxima resposta").uncheck()
 
@@ -98,7 +98,7 @@ def main() -> int:
         page.get_by_role("button", name="1. descritiva").click()
         try:
             page.wait_for_selector(".erro-card", timeout=90_000)
-            capturar(page, args.saida, "04-erro-modelo-fora")
+            capturar(page, saida, "04-erro-modelo-fora")
             problemas += conferir_sem_stack(page, "04-erro-modelo-fora")
         except Exception:
             print("  (pulado 04: o modo online respondeu — há um modelo no ar aqui)")
@@ -118,4 +118,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["capturas", *sys.argv[1:]]))

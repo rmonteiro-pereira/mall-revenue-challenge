@@ -27,7 +27,6 @@ Três decisões que mudam o que o leitor vê:
 
 from __future__ import annotations
 
-import argparse
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -224,22 +223,21 @@ def montar(rel: dict) -> str:
     ])
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="As 42 perguntas, com as respostas medidas.")
-    ap.add_argument("-f", "--fonte", default=FONTE_PADRAO)
-    ap.add_argument("-d", "--destino", default=DESTINO_PADRAO)
-    ap.add_argument("--stdout", action="store_true")
-    args = ap.parse_args(argv)
-
-    rel = json.loads(Path(args.fonte).read_text(encoding="utf-8"))
+def publicar(fonte: str = FONTE_PADRAO, destino: str = DESTINO_PADRAO,
+             stdout: bool = False) -> int:
+    """Renderiza as 42 perguntas com as respostas medidas do JSON `fonte`."""
+    rel = json.loads(Path(fonte).read_text(encoding="utf-8"))
     bloco = montar(rel)
-    if args.stdout:
+    if stdout:
         print(bloco)
         return 0
-    aplicar(Path(args.destino), bloco)
-    print(f"as perguntas de {args.fonte} escritas em {args.destino}")
+    aplicar(Path(destino), bloco)
+    print(f"as perguntas de {fonte} escritas em {destino}")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["perguntas", *sys.argv[1:]]))

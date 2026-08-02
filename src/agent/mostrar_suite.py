@@ -1,6 +1,6 @@
 """Renderiza a suíte de avaliação como pergunta e resposta, agrupadas por categoria.
 
-    uv run --no-sync python scripts/mostrar_suite.py .bench/suite42.json -o docs/SUITE-RESPOSTAS.md
+    mall suite .bench/suite42.json -o docs/SUITE-RESPOSTAS.md
 
 Existe porque a tabela de percentuais do benchmark não deixa ninguém julgar a
 QUALIDADE de uma resposta. "sucesso 89%" não diz se a recusa foi bem fundamentada,
@@ -14,15 +14,11 @@ leitura humana dele.
 
 from __future__ import annotations
 
-import argparse
 import json
 import sys
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ))
-
-from src.agent import suite  # noqa: E402
+from src.agent import suite
 
 # O título de cada categoria diz o que ela mede. Sem isso o leitor vê nove blocos de
 # perguntas e não sabe por que `f01` e `a01` estão separadas — as duas chamam
@@ -90,7 +86,7 @@ def render(execucoes: list[dict]) -> str:
         "# A suíte de avaliação, pergunta por pergunta",
         "",
         f"{len(casos)} casos em {len(TITULOS)} categorias. Gerado por "
-        "`scripts/mostrar_suite.py` a partir da saída de `src/agent/bench.py` — as "
+        "`src/agent/mostrar_suite.py` a partir da saída de `src/agent/bench.py` — as "
         "respostas abaixo são de execução real, não redigidas à mão.",
         "",
     ]
@@ -127,27 +123,30 @@ def render(execucoes: list[dict]) -> str:
     return "\n".join(out)
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("entrada", type=Path, help="JSON gravado por src.agent.bench")
-    ap.add_argument("-o", "--saida", type=Path, default=None)
-    args = ap.parse_args()
+def publicar(entrada: Path, saida: Path | None = None) -> int:
+    """Renderiza o JSON do bench como pergunta e resposta, por categoria.
 
+    Argumentos de linha de comando moram em `src/cli.py`.
+    """
+    entrada = Path(entrada)
     sys.stdout.reconfigure(encoding="utf-8")
-    dados = json.loads(args.entrada.read_text(encoding="utf-8"))
+    dados = json.loads(entrada.read_text(encoding="utf-8"))
     execucoes = _linhas(dados)
     if not execucoes:
-        raise SystemExit(f"{args.entrada}: nenhuma execução com 'id' e 'resposta'")
+        raise SystemExit(f"{entrada}: nenhuma execução com 'id' e 'resposta'")
 
     texto = render(execucoes)
-    if args.saida:
-        args.saida.parent.mkdir(parents=True, exist_ok=True)
-        args.saida.write_text(texto, encoding="utf-8")
-        print(f"gravado {args.saida} ({len(execucoes)} execuções)")
+    if saida:
+        saida.parent.mkdir(parents=True, exist_ok=True)
+        saida.write_text(texto, encoding="utf-8")
+        print(f"gravado {saida} ({len(execucoes)} execuções)")
     else:
         print(texto)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["suite", *sys.argv[1:]]))

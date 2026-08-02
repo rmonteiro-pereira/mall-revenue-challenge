@@ -94,7 +94,6 @@ def test_refazer_com_subconjunto_de_modos_e_recusado_antes_de_apagar(tmp_path):
     faz este teste cair.
     """
     import json
-    import sys
 
     from src.agent import bench
 
@@ -112,12 +111,12 @@ def test_refazer_com_subconjunto_de_modos_e_recusado_antes_de_apagar(tmp_path):
     }
     destino.write_text(json.dumps(original, ensure_ascii=False), encoding="utf-8")
 
-    argv = ["bench", "-m", "m", "--modos", "gramatica", "--refazer", "--continuar",
-            "-r", "3", "--seed", "0", "-o", str(destino)]
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(sys, "argv", argv)
-        with pytest.raises(SystemExit) as erro:
-            bench.main()
+    # A chamada equivale a `mall bench -m m --modos gramatica --refazer --do-zero
+    # desligado -r 3 --seed 0 -o ...`: a camada de argumentos mora em src/cli.py e
+    # aqui se exercita a função de trabalho diretamente.
+    with pytest.raises(SystemExit) as erro:
+        bench.executar_bateria(["m"], modos=("gramatica",), repeticoes=3, seed=0,
+                               continuar=True, refazer=True, saida=destino)
 
     assert "recusado" in str(erro.value).lower()
     assert json.loads(destino.read_text(encoding="utf-8")) == original, (

@@ -16,7 +16,6 @@ privada.
 
 from __future__ import annotations
 
-import argparse
 import shutil
 import subprocess
 import sys
@@ -187,27 +186,19 @@ def gerar(destino: Path, forcar_fixture: bool, modo: str = "offline") -> Path:
     return destino
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Renderiza o vídeo de backup da demo.")
-    ap.add_argument("--producao", action="store_true",
-                    help="usa data/processed e reports (dado do empregador; sai em reports/, "
-                         "fora do git)")
-    ap.add_argument("--online", action="store_true",
-                    help="grava o modelo local (Ollama) decidindo de verdade, em vez do "
-                         "roteador determinístico")
-    ap.add_argument("-o", "--saida", help="caminho de saída do .mp4")
-    args = ap.parse_args(argv)
-
-    modo = "online" if args.online else "offline"
-    if args.producao:
-        destino = Path(args.saida or "reports/demo-agente-real.mp4")
+def renderizar(producao: bool = False, online: bool = False,
+               saida: str | None = None) -> int:
+    """Renderiza o vídeo de backup da demo. Argumentos de CLI moram em `src/cli.py`."""
+    modo = "online" if online else "offline"
+    if producao:
+        destino = Path(saida or "reports/demo-agente-real.mp4")
         print("ATENÇÃO: vídeo sobre dado do empregador. Não versione; entrega privada.")
     else:
-        sufixo = "-local" if args.online else ""
-        destino = Path(args.saida or f"docs/demo-agente{sufixo}.mp4")
+        sufixo = "-local" if online else ""
+        destino = Path(saida or f"docs/demo-agente{sufixo}.mp4")
 
     try:
-        gerar(destino, forcar_fixture=not args.producao, modo=modo)
+        gerar(destino, forcar_fixture=not producao, modo=modo)
     except Exception as e:
         print(f"falhou: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
@@ -215,4 +206,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Os argumentos moram em `src/cli.py`; aqui só se delega.
+    from src.cli import main as _mall
+
+    raise SystemExit(_mall(["gravar-demo", *sys.argv[1:]]))
