@@ -943,6 +943,9 @@ analysis = [
     { name = "scikit-learn" },
     { name = "statsmodels" },
 ]
+dev = [
+    { name = "jsonschema" },
+]
 qa = [
     { name = "playwright" },
 ]
@@ -952,6 +955,7 @@ requires-dist = [
     { name = "fastapi", marker = "extra == 'agent'", specifier = ">=0.115" },
     { name = "httpx", marker = "extra == 'agent'", specifier = ">=0.28.1" },
     { name = "ipykernel", marker = "extra == 'analysis'", specifier = "==6.29.5" },
+    { name = "jsonschema", marker = "extra == 'dev'", specifier = "==4.26.0" },
     { name = "jupyter", marker = "extra == 'analysis'", specifier = "==1.1.1" },
     { name = "matplotlib", marker = "extra == 'analysis'", specifier = "==3.9.2" },
     { name = "nbconvert", marker = "extra == 'analysis'", specifier = "==7.16.4" },
@@ -966,7 +970,7 @@ requires-dist = [
     { name = "streamlit", marker = "extra == 'agent'", specifier = ">=1.60.0" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'agent'", specifier = ">=0.32" },
 ]
-provides-extras = ["analysis", "agent", "qa"]
+provides-extras = ["analysis", "agent", "qa", "dev"]
 
 [[package]]
 name = "markupsafe"
