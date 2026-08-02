@@ -125,7 +125,7 @@ def montar(
             "claim": "acurácia de previsão fora da amostra",
             "motivo": "um único ciclo sazonal, sem ano de holdout. Todo R² aqui é dentro "
             f"da amostra: {sazonal['r2_in_sample']:.3f} no sazonal, "
-            f"{elasticidade['r2']:.3f} no condicional. Os dados são sintéticos e lisos; "
+            f"{elasticidade['r2']:.3f} no condicional. A série é suave; "
             "R² alto mede suavidade, não acerto futuro.",
             "o_que_resolveria": "um segundo ano, usado inteiro como holdout",
         },
@@ -185,8 +185,8 @@ def montar(
         "camada": "análise",
         "fonte_dos_dados": fonte,
         "escopo": (
-            "10 lojas × 12 meses = 120 linhas, um único ciclo sazonal, dados "
-            "sintéticos e lisos. Tudo abaixo vale dentro desse escopo."
+            "10 lojas × 12 meses = 120 linhas, um único ciclo sazonal, série "
+            "suave. Tudo abaixo vale dentro desse escopo."
         ),
         "modelos": {
             "incondicional": {
@@ -240,7 +240,7 @@ def montar(
         ],
         "avisos_de_uso": [
             "Jamais reportar os R² como acurácia. São ajustes dentro da amostra sobre "
-            "um ano sintético e liso.",
+            "um único ano de série suave.",
             "A projeção anual é extrapolação estruturada, não previsão validada.",
             "Todo número em relatório, slide ou resposta do agente deve sair de um "
             "arquivo em reports/ ou data/processed/. Não há número sem arquivo.",

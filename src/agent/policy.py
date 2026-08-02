@@ -175,9 +175,15 @@ REGRAS: list[tuple[str, re.Pattern, Recusa]] = [
             "Não tenho como afirmar acurácia de previsão, e desconfie de qualquer número "
             "que eu desse aqui. Há **um único ciclo sazonal** na base e nenhum ano de "
             "holdout: não existe nada fora da amostra contra o que testar. O R² alto que "
-            "aparece nos modelos é ajuste **dentro** da amostra sobre dados sintéticos e "
-            "lisos — mede o quanto a curva passa pelos pontos que ela já viu, não o quanto "
-            "acerta o ano que vem.",
+            # NÃO dizer "sobre dados sintéticos" aqui. Esta frase é entregue ao usuário
+            # em toda pergunta sobre acurácia, e ela é hard-coded: era afirmada mesmo
+            # quando a base montada é a do empregador (`_fonte.json` diz `empregador`).
+            # O texto de recusa não consulta a procedência, então qualquer adjetivo sobre
+            # a ORIGEM do dado aqui é chute com cara de fato. O que segue vale nas duas
+            # bases, porque descreve o desenho da amostra e não de onde ela veio.
+            "aparece nos modelos é ajuste **dentro** da amostra, sobre um único ano de "
+            "série suave — mede o quanto a curva passa pelos pontos que ela já viu, não o "
+            "quanto acerta o ano que vem.",
             "Posso mostrar a validação leave-one-store-out, que testa se o padrão sazonal "
             "de 9 lojas prevê a 10ª — é o único teste honesto que esta base permite, e "
             "valida a forma da sazonalidade, não a previsão de um ano futuro.",

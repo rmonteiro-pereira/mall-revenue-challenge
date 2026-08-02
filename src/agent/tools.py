@@ -206,6 +206,29 @@ def _arredondar(x: Any, casas: int = 2) -> Any:
     return x
 
 
+def _degrau_de_julho(repo: Repositorio) -> float | None:
+    """O reajuste de aluguel do 1º para o 2º semestre, em %, medido NA BASE SERVIDA.
+
+    A frase que usa este número é entregue ao usuário e, por isso, os algarismos dela
+    entram na lista de permitidos do verificador de proveniência
+    (`guardrail.coletar_permitidos` lê numerais de dentro das strings do payload). Um
+    literal aqui seria um número se autoautorizando — foi o que aconteceu enquanto o
+    valor esteve fixo em "+3.43%".
+
+    Devolve `None` se a base não tiver os dois semestres: sem os dois lados não há
+    degrau, e inventar um seria repetir o defeito ao contrário.
+    """
+    df = repo.fato
+    primeiro = df.loc[df["mes_num"] <= 6, "aluguel_m2"]
+    segundo = df.loc[df["mes_num"] >= 7, "aluguel_m2"]
+    if primeiro.empty or segundo.empty:
+        return None
+    base = float(primeiro.mean())
+    if not base:
+        return None
+    return 100.0 * (float(segundo.mean()) - base) / base
+
+
 def _com_metricas(repo: Repositorio) -> pd.DataFrame:
     df = repo.fato.copy()
     df["vendas_por_visitante"] = df["vendas_m2"] / df["fluxo_mil"]
@@ -259,10 +282,29 @@ def query_data(repo: Repositorio, metrica: str, agregacao: str = "media",
         )
 
     if metrica == "aluguel_m2":
+        # O DEGRAU SAI DO DADO SERVIDO, e não da memória de quem escreveu a frase.
+        #
+        # Estava fixo em "+3.43%" — transcrição manual de uma medição da base do
+        # empregador. Sobre a base sintética o degrau é outro (o gerador fixa 0.034), e
+        # sobre a fixture idem: a frase entregava um número que NÃO EXISTE no dado que
+        # o agente estava servindo.
+        #
+        # E o furo é pior que uma frase desatualizada, porque ele atravessa a defesa
+        # central do projeto: `guardrail.coletar_permitidos` recolhe numerais de dentro
+        # das strings do payload para a lista de permitidos — de propósito, para o
+        # agente poder repetir uma ressalva. Com o valor fixo, o número que eu digitei
+        # AUTORIZAVA A SI MESMO. O verificador de proveniência via um algarismo com
+        # origem, e a origem era a minha memória.
+        #
+        # Derivado, o mecanismo volta a funcionar: o numeral permitido passa a ser o que
+        # a base sustenta, em qualquer base.
+        degrau = _degrau_de_julho(repo)
         ressalvas.append(
             "O aluguel se comporta como atributo de loja, não como alavanca mensal: varia "
-            "muito mais entre lojas do que dentro da mesma loja, e o único movimento no ano "
-            "é o reajuste contratual de +3.43% em julho."
+            "muito mais entre lojas do que dentro da mesma loja"
+            + (f", e o único movimento no ano é o reajuste contratual de "
+               f"+{_arredondar(degrau, 2)}% em julho." if degrau is not None else
+               ", e o movimento ao longo do ano é pequeno.")
         )
     if metrica == "fluxo_mil":
         ressalvas.append(

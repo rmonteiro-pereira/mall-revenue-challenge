@@ -273,7 +273,7 @@ def renderizar(
 
     a("## 6. Cuidado com o ajuste bom demais")
     a("")
-    a(f"Os dados são sintéticos e quase determinísticos: `{sazonal['formula']}` dá R² "
+    a(f"A série é suave e quase determinística: `{sazonal['formula']}` dá R² "
       f"{sazonal['r2_in_sample']:.3f}, e com fluxo no modelo saturado "
       f"{elasticidade['elasticidade_com_fe_mes_r2']:.3f}. **Nada disso é acurácia.** Todo ajuste é "
       "dentro da amostra, sobre um único ciclo sazonal liso. Não minerei resíduos — não há nada lá, "
