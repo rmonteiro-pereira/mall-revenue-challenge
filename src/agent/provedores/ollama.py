@@ -142,7 +142,12 @@ class ProvedorOllama(Provedor):
         conteudo = (dados.get("message", {}) or {}).get("content") or ""
         decisao = ler_decisao(conteudo)
         if decisao is None:
-            # Só alcançável se o backend ignorar `format`; degrada para texto.
+            # NÃO é "só alcançável se o backend ignorar `format`", como esta linha
+            # afirmou por um tempo: a bateria de 02/08 mediu 308 ocorrências deste
+            # caminho em quatro modelos, todos de raciocínio. A causa segue em
+            # aberto — duas explicações já foram publicadas e derrubadas. Degradar
+            # para texto continua certo; o que não vale é o comentário garantir que
+            # isto quase nunca acontece.
             return RespostaLLM(conteudo, [], dados)
         acao, nome, args = decisao
         if acao == "chamar_ferramenta":

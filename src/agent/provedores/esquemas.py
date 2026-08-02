@@ -237,8 +237,11 @@ def _anulavel(sub: dict) -> dict:
 def ler_decisao(conteudo: str) -> tuple[str, str, dict] | None:
     """Interpreta o JSON restrito. Devolve `(acao, ferramenta, argumentos)` ou None.
 
-    None significa "isto não é uma decisão" — só alcançável se o backend ignorar a
-    restrição de formato. Quem chama degrada para texto, que é o comportamento certo:
+    None significa "isto não é uma decisão". Isso NÃO é raro nem exige que o backend
+    ignore a restrição de formato: 308 ocorrências medidas em quatro modelos na
+    bateria de 02/08, e a causa segue em aberto. `medidas.validar_gramatica` separa
+    conteúdo vazio de conteúdo malformado, porque agregá-los foi o que travou a
+    investigação. Quem chama degrada para texto, que é o comportamento certo:
     uma resposta em prosa é pior que uma decisão, e melhor que uma exceção na frente
     do avaliador.
     """

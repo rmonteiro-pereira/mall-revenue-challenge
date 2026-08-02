@@ -185,10 +185,19 @@ def validar_gramatica(conteudo: str, ferramentas: list[dict]) -> tuple[bool, str
     `content` vazio com a decisão em `message.tool_calls`, e borda do contexto.
     `bench_tabela.tabela_por_que_o_esquema_falhou` separa as três.
     """
+    # Vazio e malformado são causas DIFERENTES e vinham marcadas igual. A bateria de
+    # 02/08 acumulou 308 ocorrências de "json invalido" em quatro modelos, e a
+    # investigação travou exatamente aqui: sem separar os dois, não dá para saber se
+    # o modelo não gerou nada ou gerou algo que o parser recusou — e as duas hipóteses
+    # que eu ofereci para explicar o fenômeno caíram por falta desta distinção.
+    if not (conteudo or "").strip():
+        return False, "content vazio"
     try:
         decisao = json.loads(conteudo)
     except (json.JSONDecodeError, TypeError):
-        return False, "json invalido"
+        # O trecho cru entra na mensagem porque "json invalido" sozinho não deixa
+        # ninguém distinguir prosa de JSON truncado no meio.
+        return False, f"json invalido: {conteudo.strip()[:120]!r}"
     if jsonschema is None:
         return True, "jsonschema ausente: nao verificado"
     try:
