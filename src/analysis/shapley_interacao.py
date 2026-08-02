@@ -18,9 +18,8 @@ from .models import FORMULA_ELASTICIDADE, FORMULA_SATURADA
 # módulos definindo a mesma métrica é como um projeto acaba com dois números
 # para uma quantidade só.
 from .validation import _centrar_por_loja, _erro_pct
-from .shapley_base import EMPATE_PP, FEATURES, GBM_KWARGS, INTERACAO_PLANTADA, N_BOOTSTRAP, N_FOLDS, N_PLACEBO, N_SEMENTES, ORCAMENTOS, PROFUNDIDADES, PROFUNDIDADES_KFOLD, SEED, _gbm, arena, com_fluxo_within
+from .shapley import EMPATE_PP, FEATURES, GBM_KWARGS, INTERACAO_PLANTADA, N_BOOTSTRAP, N_FOLDS, N_PLACEBO, N_SEMENTES, ORCAMENTOS, PROFUNDIDADES, PROFUNDIDADES_KFOLD, SEED, _gbm, arena, com_fluxo_within, decomposicao_analitica
 from .shapley_exact import _pares_de_interacao, interacoes_shapley, share_de_interacao, valores_shapley
-from .shapley_analitico import decomposicao_analitica
 
 
 

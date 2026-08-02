@@ -27,7 +27,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from .paths import DATA_PROCESSED, FATO_LOJA_MES, RAW_CSV, ROOT
+from .io import DATA_PROCESSED, FATO_LOJA_MES, RAW_CSV, ROOT
 
 FONTE_JSON = DATA_PROCESSED / "_fonte.json"
 

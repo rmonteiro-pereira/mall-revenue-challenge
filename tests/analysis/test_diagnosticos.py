@@ -30,6 +30,8 @@ import pytest
 import statsmodels.formula.api as smf
 
 from src.analysis import diagnostics as diag
+from src.analysis import diagnostics_pca as dpca
+from src.analysis import diagnostics_residuos as dres
 from src.analysis.io import MESES, com_logs
 from src.analysis.models import FORMULA_ELASTICIDADE, FORMULA_SATURADA, modelo_elasticidade, vif_do_fluxo
 
@@ -153,7 +155,7 @@ def test_breusch_pagan_rejeita_quando_a_variancia_e_construida_heterogenea():
     escala = (df["fluxo_mil"] / df["fluxo_mil"].mean()).to_numpy() ** 4
     df = df.assign(log_vendas=df["log_vendas"] + rng.normal(0, 0.25 * escala))
 
-    bloco = diag.heterocedasticidade(df)
+    bloco = dres.heterocedasticidade(df)
     assert bloco["condicional"]["breusch_pagan"]["lm_p_valor"] < diag.ALFA
     assert bloco["condicional"]["breusch_pagan"]["veredito"] == "rejeita H0"
 
@@ -164,7 +166,7 @@ def test_white_do_modelo_sazonal_e_marcado_como_nao_utilizavel(painel):
     This is the honesty requirement in test form: a degenerate statistic reported
     as a p-value would read like evidence of homoskedasticity.
     """
-    bloco = diag.heterocedasticidade(painel)
+    bloco = dres.heterocedasticidade(painel)
     completo = bloco["sazonal"]["white_completo"]
 
     assert completo["utilizavel"] is False
@@ -174,7 +176,7 @@ def test_white_do_modelo_sazonal_e_marcado_como_nao_utilizavel(painel):
 
 
 def test_a_leitura_de_heterocedasticidade_concorda_com_o_veredito(painel):
-    bloco = diag.heterocedasticidade(painel)
+    bloco = dres.heterocedasticidade(painel)
     p = bloco["condicional"]["breusch_pagan"]["lm_p_valor"]
 
     if p >= diag.ALFA:
@@ -193,7 +195,7 @@ def test_wooldridge_rejeita_num_painel_com_ar1_injetado():
     same property without pretending the test is deterministic.
     """
     rejeitou = [
-        diag.autocorrelacao(_painel(seed=s, rho=0.7))[
+        dres.autocorrelacao(_painel(seed=s, rho=0.7))[
             "wooldridge_primeira_diferenca"
         ]["p_valor"]
         < diag.ALFA
@@ -204,8 +206,8 @@ def test_wooldridge_rejeita_num_painel_com_ar1_injetado():
 
 def test_durbin_watson_de_painel_cai_quando_ha_ar1_positivo():
     """The descriptive statistic, which is deterministic and does not need power."""
-    sem = diag.autocorrelacao(_painel(seed=5, rho=0.0))["durbin_watson_painel"]
-    com = diag.autocorrelacao(_painel(seed=5, rho=0.7))["durbin_watson_painel"]
+    sem = dres.autocorrelacao(_painel(seed=5, rho=0.0))["durbin_watson_painel"]
+    com = dres.autocorrelacao(_painel(seed=5, rho=0.7))["durbin_watson_painel"]
 
     assert com < sem
     assert com < 2.0
@@ -227,7 +229,7 @@ def test_o_wooldridge_e_super_dimensionado_neste_painel():
     """
     ps = np.array(
         [
-            diag.autocorrelacao(_painel(seed=2000 + s, rho=0.0))[
+            dres.autocorrelacao(_painel(seed=2000 + s, rho=0.0))[
                 "wooldridge_primeira_diferenca"
             ]["p_valor"]
             for s in range(120)
@@ -252,12 +254,12 @@ def test_durbin_watson_de_painel_nao_cruza_a_fronteira_entre_lojas(painel):
     They are different numbers on this data; if a refactor made them equal, the
     panel version stopped being the panel version.
     """
-    bloco = diag.autocorrelacao(painel)
+    bloco = dres.autocorrelacao(painel)
     assert bloco["durbin_watson_painel"] != bloco["durbin_watson_empilhado"]
 
 
 def test_rho_por_loja_tem_uma_entrada_por_loja(painel):
-    bloco = diag.autocorrelacao(painel)
+    bloco = dres.autocorrelacao(painel)
     assert sorted(bloco["rho_lag1_por_loja"]) == sorted(LOJAS)
 
 
@@ -265,7 +267,7 @@ def test_rho_por_loja_tem_uma_entrada_por_loja(painel):
 
 def test_shapiro_e_jarque_bera_rejeitam_com_cauda_injetada():
     df = _painel(seed=9, assimetrico=True)
-    bloco = diag.normalidade(df)
+    bloco = dres.normalidade(df)
 
     assert bloco["condicional"]["shapiro_wilk"]["p_valor"] < diag.ALFA
     assert bloco["condicional"]["assimetria"] < 0
@@ -277,7 +279,7 @@ def test_a_leitura_de_normalidade_nao_afirma_rejeicao_que_o_teste_nao_deu(painel
     A hard-coded "os dois rejeitam" is false the moment JB and SW disagree, which
     is exactly what happens on the employer's base (JB p=0.065, SW p=0.027).
     """
-    bloco = diag.normalidade(painel)
+    bloco = dres.normalidade(painel)
     p_jb = bloco["condicional"]["jarque_bera"]["p_valor"]
     p_sw = bloco["condicional"]["shapiro_wilk"]["p_valor"]
     leitura = bloco["leitura"]
@@ -310,7 +312,7 @@ def test_a_leitura_cobre_o_caso_em_que_os_dois_testes_discordam():
     branch that the hard-coded first draft got wrong and the one no smooth
     fixture would ever exercise.
     """
-    bloco = diag.normalidade(_painel(seed=5, assimetrico=True))
+    bloco = dres.normalidade(_painel(seed=5, assimetrico=True))
     p_jb = bloco["condicional"]["jarque_bera"]["p_valor"]
     p_sw = bloco["condicional"]["shapiro_wilk"]["p_valor"]
 
@@ -325,7 +327,7 @@ def test_uma_observacao_deslocada_aparece_como_influente_e_move_a_elasticidade()
     alvo = (df["loja"] == LOJAS[0]) & (df["mes_num"] == 6)
     df.loc[alvo, "log_vendas"] = df.loc[alvo, "log_vendas"] + 0.9
 
-    bloco = diag.influencia(df)
+    bloco = dres.influencia(df)
     marcadas = {(o["loja"], o["mes_num"]) for o in bloco["acima_do_corte"]["cook"]}
 
     assert (LOJAS[0], 6) in marcadas
@@ -338,7 +340,7 @@ def test_dfbeta_e_exatamente_a_reestimativa_sem_a_observacao(painel):
     If that identity ever stops holding, the field is quietly reporting a
     different quantity than its name promises.
     """
-    bloco = diag.influencia(painel)
+    bloco = dres.influencia(painel)
     pior = bloco["observacao_que_mais_move_a_elasticidade"]
 
     sobra = painel[
@@ -352,12 +354,12 @@ def test_dfbeta_e_exatamente_a_reestimativa_sem_a_observacao(painel):
 
 
 def test_leave_one_store_out_tem_as_dez_lojas(painel):
-    bloco = diag.influencia(painel)
+    bloco = dres.influencia(painel)
     assert sorted(bloco["elasticidade_deixando_uma_loja_de_fora"]) == sorted(LOJAS)
 
 
 def test_a_leitura_de_influencia_concorda_com_a_contencao_no_ic95(painel):
-    bloco = diag.influencia(painel)
+    bloco = dres.influencia(painel)
     ic = bloco["ic95_agrupado_por_loja"]
     valores = [
         bloco["reestimativa_sem_as_marcadas_por_cook"]["elasticidade"],
@@ -374,7 +376,7 @@ def test_a_leitura_de_influencia_concorda_com_a_contencao_no_ic95(painel):
 def test_painel_balanceado_nao_produz_ponto_de_alavanca(painel):
     """10x12 balanced: hat is ~p/n everywhere. Worth pinning — it is why Cook,
     not leverage, is the binding diagnostic in this lane."""
-    bloco = diag.influencia(painel)
+    bloco = dres.influencia(painel)
     assert bloco["contagem_acima_do_corte"]["leverage"] == 0
 
 
@@ -387,7 +389,7 @@ def test_kmo_e_bartlett_coincidem_entre_as_duas_escalas_within(painel):
     pins WHY the gap exists: it is covariance, not correlation. If these ever
     diverge, one of the two matrices stopped being a rescaling of the other.
     """
-    bloco = diag.diagnosticos_pca(painel)
+    bloco = dpca.diagnosticos_pca(painel)
     a, b = bloco["within"], bloco["within_escala_preservada"]
 
     assert a["kmo_geral"] == b["kmo_geral"]
@@ -398,17 +400,17 @@ def test_kmo_e_bartlett_coincidem_entre_as_duas_escalas_within(painel):
 
 
 def test_bartlett_das_escalas_within_desconta_as_medias_de_loja(painel):
-    bloco = diag.diagnosticos_pca(painel)
+    bloco = dpca.diagnosticos_pca(painel)
     assert bloco["agrupado"]["bartlett_esfericidade"]["n_usado"] == 120
     assert bloco["within"]["bartlett_esfericidade"]["n_usado"] == 110
 
 
 def test_kmo_fica_entre_zero_e_um_e_traz_o_rotulo(painel):
-    bloco = diag.diagnosticos_pca(painel)
+    bloco = dpca.diagnosticos_pca(painel)
     for escala in ("agrupado", "within", "within_escala_preservada"):
         kmo = bloco[escala]["kmo_geral"]
         assert 0.0 <= kmo <= 1.0
-        assert bloco[escala]["kmo_rotulo"] == diag._rotulo_kmo(kmo)
+        assert bloco[escala]["kmo_rotulo"] == dpca._rotulo_kmo(kmo)
 
 
 def test_scree_reproduz_a_variancia_explicada_que_o_pca_publica(painel):
@@ -416,7 +418,7 @@ def test_scree_reproduz_a_variancia_explicada_que_o_pca_publica(painel):
     from src.analysis.pca import rodar_pcas
 
     publicado = rodar_pcas(painel)
-    bloco = diag.diagnosticos_pca(painel)
+    bloco = dpca.diagnosticos_pca(painel)
     for escala in ("agrupado", "within", "within_escala_preservada"):
         assert bloco[escala]["scree_var_explicada"] == pytest.approx(
             publicado[escala]["var_explicada"], abs=1e-4
@@ -425,7 +427,7 @@ def test_scree_reproduz_a_variancia_explicada_que_o_pca_publica(painel):
 
 def test_comunalidade_em_k_igual_ao_numero_de_variaveis_seria_um(painel):
     """Sanity on the loading algebra: all components explain everything."""
-    bloco = diag.diagnosticos_pca(painel)["agrupado"]
+    bloco = dpca.diagnosticos_pca(painel)["agrupado"]
     for coluna, valor in bloco["comunalidades"]["k=2"].items():
         assert 0.0 <= valor <= 1.0 + 1e-9, coluna
         assert valor >= bloco["comunalidades"]["k=1"][coluna]

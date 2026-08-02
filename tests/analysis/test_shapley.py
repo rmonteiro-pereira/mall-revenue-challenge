@@ -42,6 +42,8 @@ from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.linear_model import LinearRegression
 
 from src.analysis import shapley as sh
+from src.analysis import shapley_exact as sx
+from src.analysis import shapley_interacao as si
 from src.analysis.io import MESES, com_logs
 from src.analysis.models import FORMULA_ELASTICIDADE, FORMULA_SATURADA
 
@@ -142,7 +144,7 @@ def test_forma_fechada_do_linear_e_a_enumeracao_model_agnostic_dao_o_mesmo(paine
     lin = LinearRegression().fit(X, y)
 
     fechado = (X - X.mean(axis=0)) * lin.coef_
-    enumerado = sh.valores_shapley(lin.predict, X, X)
+    enumerado = sx.valores_shapley(lin.predict, X, X)
 
     assert np.abs(fechado - enumerado).max() < 1e-10
 
@@ -151,7 +153,7 @@ def test_acuracia_local_vale_para_o_gbm(painel):
     """Axioma de Lundberg: Σφ = f(x) − E[f]. Vale para qualquer modelo."""
     X, y, _ = sh.arena(painel)
     gbm = GradientBoostingRegressor(**sh.GBM_KWARGS).fit(X, y)
-    phi = sh.valores_shapley(gbm.predict, X, X)
+    phi = sx.valores_shapley(gbm.predict, X, X)
 
     previsto = gbm.predict(X)
     assert np.abs(phi.sum(axis=1) - (previsto - previsto.mean())).max() < 1e-10
@@ -160,7 +162,7 @@ def test_acuracia_local_vale_para_o_gbm(painel):
 def test_a_matriz_de_interacao_e_simetrica_e_fecha_na_previsao(painel):
     X, y, _ = sh.arena(painel)
     gbm = GradientBoostingRegressor(**sh.GBM_KWARGS).fit(X, y)
-    phi, Phi = sh.interacoes_shapley(gbm.predict, X, X)
+    phi, Phi = sx.interacoes_shapley(gbm.predict, X, X)
 
     assert np.abs(Phi - np.transpose(Phi, (0, 2, 1))).max() < 1e-12
     assert np.abs(Phi.sum(axis=(1, 2)) - phi.sum(axis=1)).max() < 1e-10
@@ -169,9 +171,9 @@ def test_a_matriz_de_interacao_e_simetrica_e_fecha_na_previsao(painel):
 def test_o_estimador_devolve_zero_num_modelo_sem_interacao(painel):
     """Controle negativo: um linear não tem interação, e o número tem de ser 0."""
     X, y, _ = sh.arena(painel)
-    _, Phi = sh.interacoes_shapley(LinearRegression().fit(X, y).predict, X, X)
+    _, Phi = sx.interacoes_shapley(LinearRegression().fit(X, y).predict, X, X)
 
-    assert sh.share_de_interacao(Phi) < 1e-12
+    assert sx.share_de_interacao(Phi) < 1e-12
 
 
 def test_o_estimador_acha_interacao_num_modelo_que_e_so_interacao(painel):
@@ -183,8 +185,8 @@ def test_o_estimador_acha_interacao_num_modelo_que_e_so_interacao(painel):
         Zn = (Z - X.mean(axis=0)) / X.std(axis=0)
         return Zn[:, 0] * Zn[:, 2]
 
-    _, Phi = sh.interacoes_shapley(produto, Xn * X.std(axis=0) + X.mean(axis=0), X)
-    assert sh.share_de_interacao(Phi) > 0.4
+    _, Phi = sx.interacoes_shapley(produto, Xn * X.std(axis=0) + X.mean(axis=0), X)
+    assert sx.share_de_interacao(Phi) > 0.4
 
 
 # ---------------------------------------- B. o detector tem de acordar quando há
@@ -193,7 +195,7 @@ def test_o_teste_f_rejeita_inclinacao_comum_quando_a_elasticidade_varia(
     painel_heterogeneo,
 ):
     """O fixture VIOLA a premissa do modelo condicional. O teste tem de ver isso."""
-    bloco = sh.teste_de_inclinacoes_heterogeneas(painel_heterogeneo)
+    bloco = si.teste_de_inclinacoes_heterogeneas(painel_heterogeneo)
 
     assert bloco["rejeita_inclinacao_comum"] is True
     assert bloco["p_valor"] < 0.05
@@ -204,7 +206,7 @@ def test_o_teste_f_rejeita_inclinacao_comum_quando_a_elasticidade_varia(
 
 
 def test_o_teste_f_nao_rejeita_quando_a_elasticidade_e_unica(painel):
-    bloco = sh.teste_de_inclinacoes_heterogeneas(painel)
+    bloco = si.teste_de_inclinacoes_heterogeneas(painel)
 
     assert bloco["rejeita_inclinacao_comum"] is False
     assert bloco["p_valor"] >= 0.05
@@ -212,8 +214,8 @@ def test_o_teste_f_nao_rejeita_quando_a_elasticidade_e_unica(painel):
 
 def test_o_excesso_sobre_o_placebo_sobe_quando_ha_interacao(painel, painel_heterogeneo):
     """O número que o veredito lê. Sem esta comparação ele não separaria nada."""
-    aditivo = sh.interacao_no_gbm(painel)["arena_fluxo_within"]
-    com_interacao = sh.interacao_no_gbm(painel_heterogeneo)["arena_fluxo_within"]
+    aditivo = si.interacao_no_gbm(painel)["arena_fluxo_within"]
+    com_interacao = si.interacao_no_gbm(painel_heterogeneo)["arena_fluxo_within"]
 
     assert com_interacao["excesso_sobre_o_placebo"] > aditivo["excesso_sobre_o_placebo"]
     assert com_interacao["excesso_sobre_o_placebo"] > 0.01
@@ -226,7 +228,7 @@ def test_a_ablacao_de_profundidade_paga_quando_ha_interacao(painel):
     braço aditivo empatasse ganhando mais árvores, o que faltava a ele era
     capacidade, não forma funcional, e a ablação estaria medindo a coisa errada.
     """
-    bloco = sh.ablacao_de_profundidade(sh.com_interacao_plantada(painel))
+    bloco = si.ablacao_de_profundidade(si.com_interacao_plantada(painel))
 
     assert bloco["compra_alguma_coisa"] is True
     assert bloco["ganho_com_orcamento_casado_pp"] > sh.EMPATE_PP
@@ -239,7 +241,7 @@ def test_a_ablacao_desconta_o_orcamento_de_arvores_do_ganho(painel):
     Sobre um painel ADITIVO não pode sobrar ganho depois do desconto — e o
     tamanho do desconto é a medida de quanto o teste ingênuo teria errado.
     """
-    bloco = sh.ablacao_de_profundidade(painel)
+    bloco = si.ablacao_de_profundidade(painel)
 
     assert bloco["melhor_aditivo"]["n_estimators"] in sh.ORCAMENTOS
     assert bloco["melhor_interativo"]["n_estimators"] in sh.ORCAMENTOS
@@ -262,16 +264,16 @@ def test_o_veredito_vira_quando_a_premissa_e_violada(analise, analise_heterogene
 
 def test_a_interacao_plantada_e_mesmo_uma_interacao(painel):
     """A calibração só vale se o que ela planta for detectável em princípio."""
-    plantada = sh.com_interacao_plantada(painel)
+    plantada = si.com_interacao_plantada(painel)
 
-    assert sh.teste_de_inclinacoes_heterogeneas(plantada)["p_valor"] < 0.01
+    assert si.teste_de_inclinacoes_heterogeneas(plantada)["p_valor"] < 0.01
     # E nada além da interação pode ter mudado: o fluxo é o mesmo.
     assert np.allclose(plantada["log_fluxo"], painel["log_fluxo"])
 
 
 def test_a_calibracao_de_potencia_acorda_os_detectores(painel):
     """Sem nenhum detector com potência, "não achei interação" não diz nada."""
-    bloco = sh.calibracao_de_potencia(painel, n_bootstrap=30)
+    bloco = si.calibracao_de_potencia(painel, n_bootstrap=30)
 
     assert bloco["com_potencia_demonstrada"], "veredito construído sobre detector cego"
     assert "teste_f_de_inclinacoes" in bloco["com_potencia_demonstrada"]
@@ -301,7 +303,7 @@ def test_o_placebo_nao_e_zero_num_painel_sem_interacao_nenhuma(painel):
     correlacionados. Enquanto este número for materialmente maior que zero,
     publicar o share observado sozinho é publicar artefato.
     """
-    bloco = sh.interacao_no_gbm(painel)["arena_saturada"]
+    bloco = si.interacao_no_gbm(painel)["arena_saturada"]
 
     assert bloco["share_interacao_placebo_aditivo"] > 0.03
     assert bloco["share_interacao"] > 0.03
@@ -320,13 +322,13 @@ def test_o_ruido_do_placebo_importa_e_nao_e_detalhe(painel):
     X, _, _ = sh.arena(d)
     fit = smf.ols(FORMULA_SATURADA, data=d).fit()
 
-    sem_ruido = sh.share_de_interacao(
-        sh.interacoes_shapley(
+    sem_ruido = sx.share_de_interacao(
+        sx.interacoes_shapley(
             sh._gbm(X, np.asarray(fit.fittedvalues, dtype=float)).predict, X, X
         )[1]
     )
     com_ruido = float(
-        np.median(sh._share_placebo(d, X, np.random.default_rng(0), draws=5))
+        np.median(si._share_placebo(d, X, np.random.default_rng(0), draws=5))
     )
 
     assert com_ruido > sem_ruido
@@ -334,7 +336,7 @@ def test_o_ruido_do_placebo_importa_e_nao_e_detalhe(painel):
 
 def test_centrar_o_fluxo_na_loja_zera_a_redundancia_com_a_identidade_da_loja(painel):
     """A redundância entre fluxo e identidade de loja aparece como interação."""
-    bloco = sh.interacao_no_gbm(painel)
+    bloco = si.interacao_no_gbm(painel)
     assert bloco["redundancia_entre_regressores"][
         "share_variancia_entre_lojas_do_log_fluxo"
     ] > 0.3
@@ -445,7 +447,7 @@ def test_a_ordenacao_compara_ordem_e_nao_escala(analise):
 
 def test_a_discordancia_de_ordem_e_reamostrada_antes_de_virar_achado(painel):
     """Ordem de 3 blocos com 10 clusters vira por acaso. Tem de vir com frequência."""
-    bloco = sh.estabilidade_da_ordenacao(painel, n_reamostras=20)
+    bloco = si.estabilidade_da_ordenacao(painel, n_reamostras=20)
 
     assert 0.0 <= bloco["fracao_de_reamostras_em_que_concordam"] <= 1.0
     assert set(bloco["ordem_modal_linear"]) == set(bloco["ordem_modal_gbm"])

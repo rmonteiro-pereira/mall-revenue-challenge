@@ -67,73 +67,232 @@ existe para consertar.
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
-
+from sklearn.ensemble import GradientBoostingRegressor
 from .models import FORMULA_ELASTICIDADE, FORMULA_SATURADA, FORMULA_SAZONAL
 
-# A fachada reexporta a superfície inteira: testes e `verify.py` acessam tudo
-# como atributo de `shapley` (sh.arena, sh._gbm, ...), e é assim que o corte em
-# módulos fica invisível a jusante — o contrato é o dict de `analisar()`.
-from .shapley_base import (  # noqa: F401
-    FEATURES,
-    GBM_KWARGS,
-    SEED,
-    N_BOOTSTRAP,
-    N_SEMENTES,
-    N_PLACEBO,
-    PROFUNDIDADES,
-    N_FOLDS,
-    ORCAMENTOS,
-    PROFUNDIDADES_KFOLD,
-    INTERACAO_PLANTADA,
-    EMPATE_PP,
-    _ROTULO_DE_TERMO,
-    arena,
-    com_fluxo_within,
-    _gbm,
-)
-from .shapley_exact import (  # noqa: F401
-    _pesos_shapley,
-    _pesos_interacao,
-    valores_de_coalizao,
-    _phi_de_v,
-    valores_shapley,
-    interacoes_shapley,
-    share_de_interacao,
-    _pares_de_interacao,
-)
-from .shapley_analitico import (  # noqa: F401
-    _bloco_do_regressor,
-    decomposicao_analitica,
-    exemplo_local,
-)
-from .shapley_interacao import (  # noqa: F401
-    _alvo_placebo,
-    _share_placebo,
-    _bloco_de_arena,
-    _redundancia_entre_loja_e_fluxo,
-    teste_de_inclinacoes_heterogeneas,
-    interacao_no_gbm,
-    _loso_por_profundidade,
-    _kfold_ape,
-    _bootstrap_da_diferenca,
-    ablacao_de_profundidade,
-    _share_e_placebo,
-    bootstrap_do_excesso,
-    instabilidade,
-    com_interacao_plantada,
-    calibracao_de_potencia,
-    _ordem_dos_dois,
-    estabilidade_da_ordenacao,
-    ordenacao_gbm_versus_linear,
-)
+
+FEATURES = ("loja_ordem", "mes_num", "log_fluxo")
+
+# Os mesmos hiperparâmetros do GBM de `validation.py`. A pergunta é sobre AQUELE
+# boosting; trocar a configuração aqui responderia sobre outro modelo.
+GBM_KWARGS = dict(n_estimators=300, learning_rate=0.05, max_depth=2, random_state=0)
+
+SEED = 0
+N_BOOTSTRAP = 120
+N_SEMENTES = 20
+N_PLACEBO = 5
+PROFUNDIDADES = (1, 2, 3)
+# 5 dobras, não 10. Com 120 linhas a diferença de viés entre 5 e 10 é pequena, e
+# a grade de ablação é varrida duas vezes (uma na medição, outra na calibração de
+# potência): 10 dobras dobrariam o custo do `run_all` para comprar um decimal que
+# o intervalo de bootstrap engole.
+N_FOLDS = 5
+
+# Os dois braços da ablação varrem o MESMO orçamento de árvores, e o publicado é
+# o melhor de cada um. Sem isso a ablação compara forma funcional E capacidade ao
+# mesmo tempo: profundidade 2 não dá só interação, dá também mais capacidade por
+# árvore, e o braço aditivo com 300 tocos ainda não convergiu. Medido nesta base:
+# a maior parte do "ganho de interação" com orçamento igual era orçamento.
+# A grade é simétrica de propósito — dar orçamento extra só ao aditivo trocaria o
+# viés de lado em vez de removê-lo.
+ORCAMENTOS = (300, 1200, 3600)
+PROFUNDIDADES_KFOLD = (1, 2)
+
+# Tamanho da interação PLANTADA na calibração de potência: a elasticidade passa a
+# variar ±0.45 em torno da estimada, ou seja, de ~0,5 a ~1,4 entre a menor e a
+# maior loja. É heterogeneidade grosseira de propósito — um detector que não
+# acorda com isto não acorda com nada, e saber disso muda o que "não detectei"
+# vale como evidência.
+INTERACAO_PLANTADA = 0.45
+
+# Abaixo disto a diferença de MAE é "empate" — o mesmo corte que
+# `validation.veredito` usa para decidir GBM contra linear. Reaproveitado aqui
+# para a ablação não inventar um critério próprio.
+EMPATE_PP = 0.1
 
 
+# ------------------------------------------------------------------------ arena
 
-# ------------------------------------------------------------------ o bloco todo
+def arena(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, dict]:
+    """Os três blocos da especificação saturada, na codificação que uma árvore usa.
+
+    `loja_ordem` é a loja ordenada pela própria média anual de vendas/m², e não um
+    índice arbitrário: uma árvore corta um inteiro por limiar, então numerar as
+    lojas na ordem em que aparecem no CSV faria a partição significar "alfabeto".
+    Ordenadas por tamanho, um corte em `loja_ordem` significa "lojas maiores
+    contra menores", e `loja_ordem × log_fluxo` passa a ser exatamente a pergunta
+    que o modelo condicional entregue supõe respondida: a elasticidade é a mesma
+    em toda loja?
+    """
+    ordem = df.groupby("loja")["vendas_m2"].mean().sort_values()
+    posicao = {loja: i for i, loja in enumerate(ordem.index)}
+    X = np.column_stack(
+        [
+            df["loja"].map(posicao).to_numpy(dtype=float),
+            df["mes_num"].to_numpy(dtype=float),
+            df["log_fluxo"].to_numpy(dtype=float),
+        ]
+    )
+    return X, df["log_vendas"].to_numpy(dtype=float), posicao
+
+
+def com_fluxo_within(df: pd.DataFrame) -> pd.DataFrame:
+    """A mesma base com `log_fluxo` medido contra a própria loja.
+
+    Existe porque 63% da variância de log(fluxo) é ENTRE lojas nesta base: no
+    nível, fluxo e identidade de loja são o mesmo regressor com dois nomes, e
+    qualquer atribuição tem de repartir a informação comum entre os dois — o que
+    aparece como "interação" sem que haja interação. Centrado dentro da loja, o
+    fluxo vira sinal puramente within e a redundância some.
+    """
+    out = df.copy()
+    out["log_fluxo"] = out.groupby("loja")["log_fluxo"].transform(lambda s: s - s.mean())
+    return out
+
+
+def _gbm(X: np.ndarray, y: np.ndarray, **kwargs) -> GradientBoostingRegressor:
+    return GradientBoostingRegressor(**{**GBM_KWARGS, **kwargs}).fit(X, y)
+
+
+# ----------------------------------------------- 1. decomposição analítica exata
+
+_ROTULO_DE_TERMO = {"C(loja)": "efeito_fixo_loja", "C(mes_num)": "efeito_fixo_mes_evento"}
+
+
+def _bloco_do_regressor(nome: str) -> str:
+    for prefixo, rotulo in _ROTULO_DE_TERMO.items():
+        if nome.startswith(prefixo):
+            return rotulo
+    return nome
+
+
+def decomposicao_analitica(fit) -> dict:
+    """`φᵢ = βᵢ(xᵢ − E[xᵢ])`, em forma fechada, sobre um ajuste do statsmodels.
+
+    Os regressores de um mesmo termo categórico são somados num bloco só. A soma
+    é **livre de base**: trocar a loja de referência muda os βs e o intercepto,
+    mas `Σ_d β_d (x_d − x̄_d) = g(nível) − E[g]` não muda. É a mesma propriedade
+    que `models.modelo_sazonal` já compra lendo os efeitos de uma grade de
+    previsão — nenhuma loja de referência arbitrária vaza para o JSON.
+    """
+    X = np.asarray(fit.model.exog, dtype=float)
+    nomes = list(fit.model.exog_names)
+    beta = np.asarray(fit.params, dtype=float)
+    phi = (X - X.mean(axis=0)) * beta          # (n, p); a coluna do intercepto dá zero
+
+    blocos: dict[str, np.ndarray] = {}
+    for j, nome in enumerate(nomes):
+        if nome == "Intercept":
+            continue
+        rotulo = _bloco_do_regressor(nome)
+        blocos[rotulo] = blocos.get(rotulo, np.zeros(len(X))) + phi[:, j]
+
+    ajustado = np.asarray(fit.fittedvalues, dtype=float)
+    soma = np.sum(list(blocos.values()), axis=0)
+    erro_aditividade = float(np.max(np.abs(ajustado - (ajustado.mean() + soma))))
+
+    # A identidade que torna SHAP redundante no linear: para um regressor
+    # contínuo, média|φ| é exatamente |β| vezes o desvio absoluto médio de x.
+    identidade = {}
+    for j, nome in enumerate(nomes):
+        if nome == "Intercept" or _bloco_do_regressor(nome) != nome:
+            continue
+        desvio = float(np.abs(X[:, j] - X[:, j].mean()).mean())
+        esperado = abs(beta[j]) * desvio
+        identidade[nome] = {
+            "beta": round(float(beta[j]), 6),
+            "desvio_absoluto_medio_do_x": round(desvio, 6),
+            "media_abs_phi": round(float(np.abs(phi[:, j]).mean()), 6),
+            "beta_vezes_desvio": round(esperado, 6),
+            "diferenca": float(abs(np.abs(phi[:, j]).mean() - esperado)),
+        }
+
+    return {
+        "formula": fit.model.formula,
+        "forma_fechada": "phi_i(x) = beta_i * (x_i - media(x_i))",
+        "media_abs_phi_por_bloco": {
+            k: round(float(np.abs(v).mean()), 6) for k, v in blocos.items()
+        },
+        "desvio_padrao_phi_por_bloco": {
+            k: round(float(np.std(v, ddof=1)), 6) for k, v in blocos.items()
+        },
+        "ordem_por_importancia": [
+            k
+            for k, _ in sorted(
+                ((k, float(np.abs(v).mean())) for k, v in blocos.items()),
+                key=lambda t: -t[1],
+            )
+        ],
+        "valor_base_e_ajuste_medio": round(float(ajustado.mean()), 6),
+        "erro_maximo_de_aditividade": erro_aditividade,
+        "aditividade_nota": (
+            "acurácia local (axioma de Lundberg): f(x) = E[f] + Σφ. O erro máximo "
+            "acima é precisão de ponto flutuante, não aproximação — a decomposição "
+            "do linear é exata por construção, não estimada."
+        ),
+        "identidade_com_a_tabela_de_coeficientes": identidade,
+        "identidade_nota": (
+            "média|φᵢ| = |βᵢ|·E|xᵢ − x̄ᵢ|. A 'importância SHAP' de um regressor "
+            "contínuo no linear é o coeficiente vezes a dispersão do regressor — o "
+            "coeficiente padronizado, com outro nome. Diferença medida: zero."
+        ),
+        "phi": blocos,
+    }
+
+
+def exemplo_local(df: pd.DataFrame, fit, decomposicao: dict) -> dict:
+    """Onde φ NÃO é ornamental nem no linear: explicar UMA observação.
+
+    A tabela de coeficientes responde "quanto vale o fluxo em média"; φ responde
+    "por que ESTA loja neste mês ficou onde ficou", e responde com uma soma que
+    fecha na previsão. É a forma que a CH-3 consegue narrar sem inventar.
+    """
+    posicional = int(np.argmax(df["vendas_m2"].to_numpy(dtype=float)))
+    linha = df.iloc[posicional]
+    partes = {k: float(v[posicional]) for k, v in decomposicao["phi"].items()}
+    base = decomposicao["valor_base_e_ajuste_medio"]
+    return {
+        "observacao": {
+            "loja": str(linha["loja"]),
+            "mes_num": int(linha["mes_num"]),
+            "evento": str(linha["evento"]),
+            "vendas_m2": round(float(linha["vendas_m2"]), 2),
+        },
+        "valor_base_log": round(base, 6),
+        "contribuicoes_log": {k: round(v, 6) for k, v in partes.items()},
+        "contribuicoes_multiplicativas": {
+            k: round(float(np.exp(v)), 4) for k, v in partes.items()
+        },
+        "soma_log": round(float(base + sum(partes.values())), 6),
+        "ajustado_log": round(
+            float(np.asarray(fit.fittedvalues, dtype=float)[posicional]), 6
+        ),
+        "leitura": (
+            f"{linha['loja']} em {linha['evento']}: a decomposição da linha fecha na "
+            "previsão — "
+            + " × ".join(f"{np.exp(v):.3f} ({k})" for k, v in partes.items())
+            + f" sobre a base de {np.exp(base):.1f} R$/m². Este é o uso de SHAP que a "
+            "tabela de coeficientes NÃO cobre: ela dá o efeito médio, não a conta desta "
+            "observação."
+        ),
+    }
+
 
 def analisar(df: pd.DataFrame, n_bootstrap: int = N_BOOTSTRAP) -> dict:
+    # Import tardio, e o motivo é o ciclo: os detectores importam a arena e as
+    # constantes deste módulo; o orquestrador só precisa deles na hora de rodar.
+    from .shapley_interacao import (
+        ablacao_de_profundidade,
+        calibracao_de_potencia,
+        estabilidade_da_ordenacao,
+        instabilidade,
+        interacao_no_gbm,
+        ordenacao_gbm_versus_linear,
+    )
+
     fit_sazonal = smf.ols(FORMULA_SAZONAL, data=df).fit()
     fit_condicional = smf.ols(FORMULA_ELASTICIDADE, data=df).fit()
     fit_saturado = smf.ols(FORMULA_SATURADA, data=df).fit()

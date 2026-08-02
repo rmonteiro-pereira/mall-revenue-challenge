@@ -23,7 +23,7 @@ import sys
 
 import numpy as np
 
-from . import paths
+from . import io
 from .io import NUMERICAS, com_logs, demean_por_loja, load_fato
 from .proveniencia import e_sintetico, resolver as resolver_proveniencia
 
@@ -142,23 +142,23 @@ def checar_schema() -> Checador:
     c = Checador()
 
     exigido = {
-        paths.PCA_JSON: ["agrupado", "within"],
-        paths.MODELO_SAZONAL_JSON: [
+        io.PCA_JSON: ["agrupado", "within"],
+        io.MODELO_SAZONAL_JSON: [
             "tipo", "r2_in_sample", "efeitos_loja", "multiplicadores_mes",
             "residuo_sigma", "validacao", "nao_validavel",
         ],
-        paths.MODELO_ELASTICIDADE_JSON: [
+        io.MODELO_ELASTICIDADE_JSON: [
             "tipo", "elasticidade", "ic95", "r2", "corr_por_loja", "aviso",
         ],
-        paths.MODEL_CARD_JSON: [
+        io.MODEL_CARD_JSON: [
             "pode_afirmar", "nao_pode_afirmar", "dados_que_eu_pediria",
         ],
-        paths.DIAGNOSTICOS_JSON: [
+        io.DIAGNOSTICOS_JSON: [
             "regime_amostral", "multicolinearidade", "heterocedasticidade",
             "autocorrelacao", "normalidade", "influencia", "pca",
             "especificacao_funcional", "o_que_muda_nas_conclusoes",
         ],
-        paths.SHAP_JSON: [
+        io.SHAP_JSON: [
             "decomposicao_analitica_do_linear", "interacao_no_gbm_shapley",
             "interacao_por_ablacao_de_profundidade", "estabilidade",
             "potencia_dos_detectores", "veredito_sobre_a_frase_publicada",
@@ -176,8 +176,8 @@ def checar_schema() -> Checador:
         for chave in chaves:
             c.cond(f"{nome}:{chave}", chave in dados)
 
-    if paths.PCA_JSON.exists():
-        pca = json.loads(paths.PCA_JSON.read_text(encoding="utf-8"))
+    if io.PCA_JSON.exists():
+        pca = json.loads(io.PCA_JSON.read_text(encoding="utf-8"))
         for bloco in ("agrupado", "within"):
             if bloco in pca:
                 for chave in ("var_explicada", "cargas_pc1", "interpretacao"):
@@ -217,8 +217,8 @@ def checar_schema() -> Checador:
     # `por_que_nao_empilhar` claim is true. Checked as `cond`, so a synthetic run
     # is held to it too — a value check would be waived there and this is exactly
     # the claim that must not be waived.
-    if paths.DIAGNOSTICOS_JSON.exists():
-        d = json.loads(paths.DIAGNOSTICOS_JSON.read_text(encoding="utf-8"))
+    if io.DIAGNOSTICOS_JSON.exists():
+        d = json.loads(io.DIAGNOSTICOS_JSON.read_text(encoding="utf-8"))
         m = d["multicolinearidade"]
         c.cond(
             "VIF do fluxo abaixo do corte sem FE de mes",
@@ -243,8 +243,8 @@ def checar_schema() -> Checador:
     # média|φ| = |β|·E|x − x̄| e a acurácia local são propriedades da álgebra, não
     # do dado; o share de interação de um modelo LINEAR é zero por construção; e
     # um detector que decide o veredito tem de trazer sua potência declarada.
-    if paths.SHAP_JSON.exists():
-        s = json.loads(paths.SHAP_JSON.read_text(encoding="utf-8"))
+    if io.SHAP_JSON.exists():
+        s = json.loads(io.SHAP_JSON.read_text(encoding="utf-8"))
         cond = s["decomposicao_analitica_do_linear"]["condicional_elasticidade"]
         ident = cond["identidade_com_a_tabela_de_coeficientes"]["log_fluxo"]
         c.cond(
@@ -283,12 +283,12 @@ def checar_schema() -> Checador:
             bool(s["potencia_dos_detectores"]["com_potencia_demonstrada"]),
         )
 
-    if paths.MODELO_SAZONAL_JSON.exists():
-        m = json.loads(paths.MODELO_SAZONAL_JSON.read_text(encoding="utf-8"))
+    if io.MODELO_SAZONAL_JSON.exists():
+        m = json.loads(io.MODELO_SAZONAL_JSON.read_text(encoding="utf-8"))
         c.num("R2 sazonal", m["r2_in_sample"], 0.963, 0.0006)
 
-    if paths.MODELO_ELASTICIDADE_JSON.exists():
-        m = json.loads(paths.MODELO_ELASTICIDADE_JSON.read_text(encoding="utf-8"))
+    if io.MODELO_ELASTICIDADE_JSON.exists():
+        m = json.loads(io.MODELO_ELASTICIDADE_JSON.read_text(encoding="utf-8"))
         c.num("elasticidade", m["elasticidade"], 0.93, 0.006)
         c.num("R2 condicional", m["r2"], 0.967, 0.0006)
         c.num("elasticidade com FE de mes (nao usar)", m["elasticidade_com_fe_mes"], 1.36, 0.006)

@@ -12,7 +12,7 @@ import pandas as pd
 from scipy import stats as sps
 from .io import NUMERICAS
 from .pca import matrizes as matrizes_pca
-from .diagnostics_base import _p, _r, _veredito
+from .diagnostics import _p, _r, _veredito
 
 
 

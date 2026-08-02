@@ -19,7 +19,7 @@ import json
 
 import pytest
 
-from src.analysis import paths, proveniencia as prov
+from src.analysis import io as paths, proveniencia as prov
 from src.analysis.run_all import destinos
 
 DOCS = {paths.MODEL_CARD_MD, paths.ANALISE_MD}

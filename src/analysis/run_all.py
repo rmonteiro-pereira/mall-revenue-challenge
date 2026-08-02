@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import sys
 
-from . import paths
+from . import io
 from .analise_md import renderizar as renderizar_analise
 from .diagnostics import diagnosticar
 from .insights import gerar_insights
@@ -35,7 +35,7 @@ def _escrever_json(caminho, dados: dict) -> None:
     caminho.write_text(
         json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print(f"  escrito {caminho.relative_to(paths.ROOT)}")
+    print(f"  escrito {caminho.relative_to(io.ROOT)}")
 
 
 def destinos(proveniencia: dict) -> tuple:
@@ -57,10 +57,10 @@ def destinos(proveniencia: dict) -> tuple:
     **comprovadamente** sintético toca `docs/`; a dúvida vai para a entrega.
     """
     if e_sintetico(proveniencia):
-        return paths.MODEL_CARD_MD, paths.ANALISE_MD, None
+        return io.MODEL_CARD_MD, io.ANALISE_MD, None
     return (
-        paths.DIR_ENTREGA / "model_card.md",
-        paths.DIR_ENTREGA / "CH2-ANALISE.md",
+        io.DIR_ENTREGA / "model_card.md",
+        io.DIR_ENTREGA / "CH2-ANALISE.md",
         f"proveniência {proveniencia.get('rotulo')!r} não é comprovadamente sintética: "
         "docs/ fica com a versão sintética; este render vai para a pasta de entrega",
     )
@@ -83,7 +83,7 @@ def main() -> int:
     print("\nPCA (agrupado + within)")
     pca = rodar_pcas(df)
     pca["fonte_dos_dados"] = proveniencia
-    _escrever_json(paths.PCA_JSON, pca)
+    _escrever_json(io.PCA_JSON, pca)
 
     print("\nmodelos")
     sazonal, _ = modelo_sazonal(df)
@@ -95,14 +95,14 @@ def main() -> int:
     print("\nSHAP (forma fechada no linear, interação exata no GBM, placebo, bootstrap)")
     shap = analisar_shap(df)
     shap["fonte_dos_dados"] = proveniencia
-    _escrever_json(paths.SHAP_JSON, shap)
+    _escrever_json(io.SHAP_JSON, shap)
 
     # `por_que_gbm_nao_ganha` era prosa sem número, e o GBM que a comparação usa
     # recebe UMA coluna — não podia achar interação nem se houvesse. O resumo
     # abaixo põe a medição ao lado da frase, no arquivo onde a frase mora.
     validacao["interacao_medida"] = shap["resumo_para_validacao"]
     validacao["fonte_dos_dados"] = proveniencia
-    _escrever_json(paths.VALIDACAO_JSON, validacao)
+    _escrever_json(io.VALIDACAO_JSON, validacao)
 
     sazonal["validacao"] = {
         "metodo": "leave-one-store-out",
@@ -116,7 +116,7 @@ def main() -> int:
     }
     sazonal["nao_validavel"] = NAO_VALIDAVEL_SAZONAL
     sazonal["fonte_dos_dados"] = proveniencia
-    _escrever_json(paths.MODELO_SAZONAL_JSON, sazonal)
+    _escrever_json(io.MODELO_SAZONAL_JSON, sazonal)
 
     elasticidade["validacao"] = {
         "metodo": "leave-one-store-out",
@@ -128,22 +128,22 @@ def main() -> int:
         "detalhe": "reports/validacao.json",
     }
     elasticidade["fonte_dos_dados"] = proveniencia
-    _escrever_json(paths.MODELO_ELASTICIDADE_JSON, elasticidade)
+    _escrever_json(io.MODELO_ELASTICIDADE_JSON, elasticidade)
 
     print("\ndiagnósticos estatísticos (VIF, BP/White, DW/Wooldridge, JB/SW, Cook, PCA, RESET)")
     diagnosticos = diagnosticar(df)
     diagnosticos["fonte_dos_dados"] = proveniencia
-    _escrever_json(paths.DIAGNOSTICOS_JSON, diagnosticos)
+    _escrever_json(io.DIAGNOSTICOS_JSON, diagnosticos)
 
     print("\ndiagnóstico do aluguel")
     aluguel = diagnosticar_aluguel(df)
     aluguel["fonte_dos_dados"] = proveniencia
-    _escrever_json(paths.DIAGNOSTICO_ALUGUEL_JSON, aluguel)
+    _escrever_json(io.DIAGNOSTICO_ALUGUEL_JSON, aluguel)
 
     print("\ninsights")
     insights = gerar_insights(df, elasticidade["elasticidade"])
     insights["fonte_dos_dados"] = proveniencia
-    _escrever_json(paths.INSIGHTS_JSON, insights)
+    _escrever_json(io.INSIGHTS_JSON, insights)
 
     print("\nmodel card")
     card = montar(
@@ -155,7 +155,7 @@ def main() -> int:
         aluguel=aluguel,
         insights=insights,
     )
-    _escrever_json(paths.MODEL_CARD_JSON, card)
+    _escrever_json(io.MODEL_CARD_JSON, card)
 
     destino_card, destino_analise, aviso = destinos(proveniencia)
     if aviso:
@@ -163,7 +163,7 @@ def main() -> int:
 
     def _relativo(p) -> str:
         try:
-            return str(p.relative_to(paths.ROOT))
+            return str(p.relative_to(io.ROOT))
         except ValueError:          # pasta de entrega fora do repositório
             return str(p)
 

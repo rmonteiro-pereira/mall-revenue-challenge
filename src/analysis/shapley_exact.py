@@ -11,7 +11,6 @@ from __future__ import annotations
 import itertools
 from math import factorial
 import numpy as np
-from .shapley_base import FEATURES
 
 
 
@@ -121,6 +120,10 @@ def share_de_interacao(Phi: np.ndarray) -> float:
 
 
 def _pares_de_interacao(Phi: np.ndarray) -> dict:
+    # Import tardio: FEATURES é da arena (shapley.py), e importá-la no topo
+    # criaria ciclo com o orquestrador, que importa este motor.
+    from .shapley import FEATURES
+
     m = np.abs(Phi).mean(axis=0)
     total = m.sum()
     return {
