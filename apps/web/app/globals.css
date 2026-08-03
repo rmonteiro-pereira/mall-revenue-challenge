@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.recharts-wrapper,
+.recharts-wrapper *,
+.recharts-surface,
+.recharts-sector { outline: none !important; }
+.recharts-wrapper:focus,
+.recharts-wrapper:focus-visible,
+.recharts-wrapper *:focus,
+.recharts-wrapper *:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+@layer components {
+  .page-title { @apply text-3xl font-bold tracking-tight text-ink md:text-4xl; }
+  .page-kicker { @apply mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-teal; }
+  .card { @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-card; }
+  .metric-label { @apply text-sm font-medium text-slate-500; }
+  .metric-value { @apply mt-2 text-2xl font-bold text-ink; }
+  .button-primary { @apply rounded-xl bg-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50; }
+  .input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/20; }
+  .filter-select { @apply mt-2 w-full rounded-md border border-white/40 bg-white/10 px-2.5 py-2.5 text-xs text-white outline-none; }
+  .filter-select option { @apply text-ink; }
+  .filter-chip { @apply min-h-8 rounded-md border border-white/35 bg-white/10 px-1 text-[11px] leading-3 text-white transition hover:bg-white/20; }
+  .filter-chip-active { @apply border-cyan-400 bg-cyan-500/10; }
+  .executive-card { @apply rounded-lg border border-slate-200 bg-white shadow-[0_2px_8px_rgba(15,35,70,0.08)]; }
+}
