@@ -1,0 +1,16 @@
+version: v2
+provider: ollama
+base_url: http://127.0.0.1:11434
+dataset: data/eval/agent_cases.jsonl
+models:
+  - qwen3.5:9b
+  - qwen3-coder:30b
+  - qwen3.6:27b
+  - hf.co/unsloth/Llama-3_3-Nemotron-Super-49B-v1_5-GGUF:Q3_K_S
+  - gpt-oss:20b
+modes: [grammar, native]
+repetitions: 3
+num_ctx: 8192
+max_tokens: 1200
+seed: 0
+output: reports/benchmark-roster-v2.json

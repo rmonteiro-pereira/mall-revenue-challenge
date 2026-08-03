@@ -1,0 +1,19 @@
+version: v2
+dataset: data/eval/agent_cases.jsonl
+repetitions: 1
+scorers:
+  - task_success
+  - tool_selection_accuracy
+  - argument_accuracy
+  - schema_compliance
+  - grounding_rate
+  - abstention_accuracy
+  - required_terms_rate
+  - forbidden_terms_rate
+  - evidence_compliance
+  - uncertainty_compliance
+  - tool_error_recovery
+  - composite_success
+tracking:
+  enabled: false
+  uri: ./mlruns

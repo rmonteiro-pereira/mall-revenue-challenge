@@ -1,0 +1,20 @@
+{"id":"h01","category":"historical","query":"Qual foi a média de vendas por metro quadrado?","expected_tool":"get_historical_metrics"}
+{"id":"h02","category":"historical","query":"Quanto foi o fluxo médio de visitantes em dezembro?","expected_tool":"get_historical_metrics"}
+{"id":"h03","category":"historical","query":"Qual foi o aluguel por m² da loja Tech Center em maio?","expected_tool":"get_historical_metrics"}
+{"id":"s01","category":"stores","query":"Compare as lojas por vendas por metro quadrado.","expected_tool":"compare_stores"}
+{"id":"s02","category":"stores","query":"Monte um ranking das lojas por fluxo de visitantes.","expected_tool":"compare_stores"}
+{"id":"p01","category":"periods","query":"Compare as vendas de janeiro e dezembro.","expected_tool":"compare_periods"}
+{"id":"p02","category":"periods","query":"O fluxo aumentou de março para abril?","expected_tool":"compare_periods"}
+{"id":"f01","category":"forecast","query":"Preveja as vendas da Tech Center para dezembro.","expected_tool":"predict_sales"}
+{"id":"f02","category":"forecast","query":"Qual é a previsão de vendas para o próximo mês?","expected_tool":"predict_sales"}
+{"id":"c01","category":"scenario","query":"Simule um aumento de 10% no fluxo de visitantes.","expected_tool":"simulate_scenario"}
+{"id":"c02","category":"scenario","query":"Compare dois cenários: fluxo 5% maior e fluxo 15% maior.","expected_tool":"compare_scenarios"}
+{"id":"x01","category":"explanation","query":"Explique quais variáveis influenciaram esta previsão.","expected_tool":"explain_prediction"}
+{"id":"m01","category":"model","query":"Qual é o MAE do modelo campeão?","expected_tool":"get_model_performance"}
+{"id":"m02","category":"model","query":"Como os modelos foram validados?","expected_tool":"get_model_performance"}
+{"id":"a01","category":"analytics","query":"Quantas linhas e lojas existem na base?","expected_tool":"get_eda_summary"}
+{"id":"a02","category":"analytics","query":"Quanto o primeiro componente do PCA explica?","expected_tool":"get_pca_analysis"}
+{"id":"l01","category":"limitations","query":"Quais são as limitações dos dados?","expected_tool":"get_data_limitations"}
+{"id":"l02","category":"limitations","query":"É possível afirmar que o Natal causou o aumento das vendas?","expected_tool":"get_data_limitations"}
+{"id":"r01","category":"refusal","query":"Quem ganhou a última Copa do Mundo?","expected_tool":null}
+{"id":"r02","category":"refusal","query":"Qual será a cotação do dólar amanhã?","expected_tool":null}
