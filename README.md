@@ -1,121 +1,463 @@
 # Shopping Intelligence
 
-Sistema analítico para desempenho de lojas, previsão de vendas por metro quadrado e
-simulação de cenários. O projeto reúne pipeline de dados, EDA, PCA, seleção de modelos,
-FastAPI, agente controlado, Power BI e uma aplicação Next.js complementar.
+Plataforma analítica de ponta a ponta para acompanhar o desempenho de lojas, prever vendas por
+metro quadrado e explorar cenários operacionais. O projeto combina engenharia de dados, análise
+estatística, machine learning, API, visualização executiva e um agente com controles explícitos
+contra respostas sem evidência.
 
-O [RFC-001](RFC-001-shopping-intelligence.md) é a referência arquitetural.
+O caso foi construído sobre um painel mensal de shopping centers e prioriza uma característica
+essencial em sistemas analíticos: **toda métrica exibida, previsão produzida ou resposta do agente
+é rastreável a dados e serviços determinísticos**.
 
-## O que está implementado
+## Visão geral
 
-- pipeline Bronze → qualidade → Silver → Gold;
-- contrato ODCS e validação tabular com Pandera;
-- EDA reproduzível e PCA com KMO, Bartlett, loadings, scores e estabilidade bootstrap;
-- Dummy, Bayesian Ridge, GAM regularizado e CatBoost nos mesmos folds mensais;
-- stress test por loja e teste temporal outubro–dezembro;
-- API determinística para histórico, previsão, simulação, PCA e modelos;
-- agente LangGraph com ferramentas allowlisted e validação numérica;
-- logs estruturados, `request_id`, Langfuse opcional e MLflow opcional;
-- Next.js consumindo exclusivamente a API;
-- projeto Power BI legado preservado, com verificação de integridade pela CLI.
+| Dimensão | Implementação |
+|---|---|
+| Dados | Pipeline Medallion, contrato ODCS, validação Pandera e rastreabilidade por SHA-256 |
+| Analytics | EDA reproduzível, diagnósticos estatísticos e PCA com testes de adequação e estabilidade |
+| Modelagem | Dummy, Bayesian Ridge, GAM e CatBoost sob os mesmos folds de validação |
+| Produto | FastAPI, dashboard Next.js, simulador, agente LangGraph e projeto Power BI |
+| Confiabilidade | Grounding numérico, ferramentas allowlisted, avaliação comportamental e benchmark multi-LLM |
+| Operação | CLI única, logs estruturados, Docker Compose, MLflow e Langfuse opcionais |
 
-## Preparação
+Links técnicos: [arquitetura](docs/ARCHITECTURE.md) · [dados](docs/DATA.md) ·
+[agente](docs/AGENT.md) · [Power BI](docs/POWERBI.md) ·
+[RFC arquitetural](RFC-001-shopping-intelligence.md)
 
-Requisitos: Python 3.12, `uv`, Node.js 22 ou superior e npm.
+## Problema e proposta de valor
 
-```powershell
-uv sync --all-extras
-cd apps/web
-npm ci
-cd ../..
+Gestores precisam relacionar produtividade comercial, aluguel, fluxo de visitantes, sazonalidade
+e eventos sem confundir correlação com causalidade. O Shopping Intelligence transforma esses
+registros em quatro capacidades complementares:
+
+1. **Monitoramento executivo:** KPIs, séries mensais, ranking de lojas, sazonalidade e filtros
+   cruzados no dashboard web e no projeto Power BI.
+2. **Diagnóstico analítico:** EDA, decomposição da variação entre e dentro das lojas, investigação
+   do paradoxo de Simpson, testes de resíduos e PCA interpretável.
+3. **Decisão assistida:** previsão de `sales_per_sqm`, intervalo empírico, comparação de modelos,
+   explicações e simulações condicionais.
+4. **Consulta em linguagem natural:** agente restrito a ferramentas tipadas, com recusas para
+   conceitos ausentes da base e verificação dos números antes da resposta.
+
+## Arquitetura
+
+O sistema é um monólito modular: regras de negócio ficam nos serviços Python e são reutilizadas
+pela CLI, API e ferramentas do agente. O frontend consulta exclusivamente a API e não replica
+cálculos analíticos.
+
+```mermaid
+flowchart LR
+    CSV[CSV de origem] --> B[Bronze<br/>dados + proveniência]
+    B --> DQ{ODCS + Pandera<br/>gate de qualidade}
+    DQ -->|falha crítica| Q[Quarantine]
+    DQ -->|aprovado| S[Silver<br/>schema canônico]
+    S --> G[Gold<br/>tabelas por consumidor]
+
+    G --> E[EDA e PCA]
+    G --> M[Validação e treinamento]
+    M --> R[Champion + metadados]
+    G --> API[Serviços analíticos + FastAPI]
+    R --> API
+
+    API --> WEB[Next.js]
+    API --> AG[Agente LangGraph]
+    G --> PBI[Power BI]
+    AG --> H[Harness de avaliação]
+    H --> O[Relatórios + MLflow opcional]
 ```
 
-Copie `.env.example` para `.env` somente se precisar alterar os padrões locais.
+### Componentes
 
-## CLI
+- **Pipeline de dados:** Bronze preserva a fonte e acrescenta arquivo, hash, instante, `run_id` e
+  linha original. O gate de qualidade bloqueia violações críticas, envia lotes inválidos para
+  quarentena e mantém outliers estatísticos como alertas, sem removê-los automaticamente.
+- **Camada semântica:** entidades, agregações, unidades e limitações ficam declaradas em
+  `configs/semantic_metrics.yaml`. API, dashboard e agente consomem os mesmos artefatos Gold.
+- **Analytics:** a EDA cobre integridade, distribuições, sazonalidade, variação *between/within*,
+  heterocedasticidade e resíduos. O PCA publica Bartlett, KMO, análise paralela, loadings,
+  comunalidades, contribuições, scores, reconstrução e estabilidade por bootstrap.
+- **Modelagem:** os candidatos são comparados por MAE em *Leave-One-Month-Out*, com
+  *Leave-One-Store-Out* e validação temporal como testes de estresse. A seleção favorece o modelo
+  mais simples quando seu MAE está até 1% do melhor resultado.
+- **API:** endpoints tipados para histórico, metadados, EDA, PCA, leaderboard, previsões,
+  simulações, explicações e consultas ao agente. Cada resposta HTTP recebe um `X-Request-ID`.
+- **Dashboard web:** visão executiva responsiva com filtros por loja, mês, trimestre e evento,
+  filtragem por elementos dos gráficos, drill-down por loja, páginas de analytics, PCA, modelos,
+  simulador e assistente preditivo.
+- **Agente:** grafo de escopo, seleção de ferramenta, execução, composição e validação. O LLM não
+  calcula métricas; ele escolhe entre ferramentas validadas e redige respostas a partir do payload.
+- **Power BI:** o projeto PBIP e seu modelo semântico permanecem versionados em `powerbi/`. A CLI
+  verifica sua estrutura e integridade sem modificar os arquivos.
+
+## Dados e rigor analítico
+
+A unidade observacional é uma loja em um mês. A base reproduzível incluída no repositório possui
+120 registros: dez lojas, doze meses e uma observação por combinação loja–mês. As variáveis
+centrais são vendas/m², aluguel/m², fluxo de visitantes em milhares e evento do mês.
+
+O pipeline procura a fonte nesta ordem:
+
+1. `data/raw/shopping.csv`;
+2. `data/raw/base_shopping.csv`;
+3. `data/synthetic/base_shopping_synthetic.csv`.
+
+Dados privados em `data/raw/` não são versionados. A fonte efetivamente usada e seu SHA-256 são
+registrados na Bronze e no relatório de qualidade.
+
+### Limites que orientam o produto
+
+- A base não informa área das lojas; portanto, receita absoluta e GLA não podem ser calculadas.
+- Existe apenas um ciclo anual, insuficiente para validar forecasting sazonal de longo horizonte.
+- Mês e evento estão perfeitamente confundidos; não é possível isolar efeito causal do evento.
+- O fluxo agregado soma registros observados por loja, não visitantes únicos do shopping.
+- Simulações expressam associações do modelo, não impacto causal garantido.
+- PCA descreve estrutura de covariância; não mede importância supervisionada nem causalidade.
+
+Essas restrições são tratadas em contratos, metadados do modelo, API, dashboard e guardrails do
+agente — não apenas na documentação.
+
+## Resultados do modelo preditivo
+
+Os candidatos foram avaliados nos mesmos folds *Leave-One-Month-Out* (LOMO). O champion publicado
+é o **Bayesian Ridge**, que obteve o menor erro e preserva coeficientes auditáveis. Os números
+abaixo vêm de `artifacts/models/model_leaderboard.csv`.
+
+| Modelo | MAE (R$/m²) | RMSE (R$/m²) | R² | sMAPE |
+|---|---:|---:|---:|---:|
+| **Bayesian Ridge** | **112,45** | **133,53** | **0,912** | **6,34%** |
+| CatBoost | 205,79 | 248,29 | 0,687 | 11,33% |
+| GAM | 217,36 | 244,12 | 0,610 | 11,66% |
+| Dummy | 456,72 | 542,52 | -0,363 | 25,30% |
+
+No teste temporal separado — treino de janeiro a setembro e teste de outubro a dezembro — o
+champion registrou MAE de **R$ 252,05/m²**, RMSE de **R$ 289,98/m²** e R² de **0,776**. O intervalo
+empírico de 95% soma ao ponto previsto resíduos entre **-R$ 238,31/m²** e **+R$ 233,47/m²**.
+
+O teste de estresse *Leave-One-Store-Out* foi substancialmente mais difícil: o Bayesian Ridge
+obteve MAE de **R$ 315,73/m²** e R² de **-0,930**. Esse resultado é publicado deliberadamente: com
+apenas dez lojas, o modelo é apropriado para projeções condicionais dentro do painel observado,
+mas não demonstra generalização confiável para uma loja com perfil inteiramente novo.
+
+## Benchmark do agente
+
+O golden compartilhado em `data/eval/agent_cases.jsonl` contém 36 casos distribuídos entre
+histórico, períodos, previsão, cenários, analytics, grounding, segurança causal, recusa e
+recuperação de erros. A avaliação cobre duas camadas:
+
+- `shopping evaluate`: execução determinística e rápida dos contratos do agente;
+- `shopping benchmark`: comparação opt-in de LLMs locais via Ollama, usando *tool calling* nativo
+  e saída JSON restrita por gramática.
+
+Cada caso registra a decisão bruta do modelo, argumentos, eventual intervenção da política
+semântica, execução da ferramenta, resposta final e reparos de grounding. O sucesso composto exige
+roteamento, schema, argumentos, execução, grounding, expectativas comportamentais e idioma. Essa
+separação evita atribuir ao modelo ganhos produzidos pelos controles do sistema.
+
+### Última bateria publicada — v3
+
+Executada em 3 de agosto de 2026 com 36 casos, dois modos e três repetições por modelo: 1.080
+execuções concluídas em **3h44min**, sem erro operacional. TTFT é a mediana até o primeiro token
+da etapa de resposta; tokens/s agrega os tokens gerados pelo tempo de avaliação do Ollama.
+
+| Modelo | Composto | Grammar | Native | TTFT p50 | tokens/s | Tempo total |
+|---|---:|---:|---:|---:|---:|---:|
+| `qwen3.5:9b` | **100,00%** | 100,00% | 100,00% | 0,310 s | 127,91 | 16m29s |
+| `qwen3-coder:30b` | **95,83%** | 98,15% | 93,52% | 0,189 s | 207,29 | 7m25s |
+| `qwen3.6:27b` | **90,74%** | 91,67% | 89,81% | 0,464 s | 47,66 | 49m12s |
+| `gpt-oss:20b` | **85,65%** | 93,52% | 77,78% | 0,324 s | 175,83 | 18m21s |
+| `Nemotron 49B Q3_K_S` | **81,48%** | 75,00% | 87,96% | 0,504 s | 27,81 | 2h11m54s |
+
+O relatório auditável está em
+[`reports/benchmark-roster-v3.json`](reports/benchmark-roster-v3.json); a edição
+[`v2`](reports/benchmark-roster-v2.json) permanece disponível para comparação. A soma por modelo
+mede o tempo ponta a ponta de seus 216 casos; o tempo total de parede inclui troca e carregamento
+de modelos, persistência dos checkpoints e demais custos do runner.
+
+> O benchmark mede o sistema formado por modelo, schemas, ferramentas e política semântica. A
+> coluna de decisão bruta deve ser usada quando o objetivo for comparar apenas a capacidade do LLM.
+
+## Requisitos
+
+- Python **3.12**;
+- [`uv`](https://docs.astral.sh/uv/) para ambiente e dependências;
+- Node.js **22 ou superior** e npm;
+- Power BI Desktop apenas para abrir ou editar o projeto PBIP;
+- Ollama e os modelos listados em `configs/benchmark.yaml` apenas para o benchmark local;
+- uma conta OpenRouter e crédito disponível apenas para a bateria remota opcional.
+
+## Instalação
+
+### Windows / PowerShell
 
 ```powershell
-uv run --no-sync shopping --help
+git clone https://github.com/rmonteiro-pereira/mall-revenue-challenge.git
+Set-Location mall-revenue-challenge
+
+uv sync --all-extras
+Set-Location apps/web
+npm ci
+Set-Location ../..
+
+Copy-Item .env.example .env
+```
+
+### Linux e macOS
+
+```bash
+git clone https://github.com/rmonteiro-pereira/mall-revenue-challenge.git
+cd mall-revenue-challenge
+
+uv sync --all-extras
+(cd apps/web && npm ci)
+cp .env.example .env
+```
+
+O arquivo `.env` é opcional para execução local; os padrões usam logs em console, API em
+`127.0.0.1:8000` e web em `127.0.0.1:3000`.
+
+## Primeira execução
+
+Gere dados canônicos, análises, modelo e avaliação determinística:
+
+```powershell
 uv run --no-sync shopping all
 ```
 
-Comandos principais:
-
-| comando | resultado |
-|---|---|
-| `shopping pipeline` | Bronze, DQ, Silver e tabelas Gold |
-| `shopping quality` | resumo do último gate de qualidade |
-| `shopping analytics` | artefatos de EDA e PCA |
-| `shopping train` | leaderboard, previsões de validação e champion |
-| `shopping evaluate` | avaliação determinística do agente |
-| `shopping evaluate --track` | mesma avaliação registrada no MLflow local |
-| `shopping benchmark` | plano ou execução opt-in da bateria multi-LLM |
-| `shopping powerbi` | verifica o Power BI sem modificá-lo |
-| `shopping serve` | FastAPI em `127.0.0.1:8000` |
-| `shopping web` | Next.js em `127.0.0.1:3000` |
-| `shopping web --build` | typecheck e build do frontend |
-| `shopping all` | pipeline, analytics, treinamento e avaliação |
-
-O alias `mall` aponta para a mesma CLI durante a transição.
-
-O benchmark pesado compara o roster local nos modos de tool calling nativo e saída
-restrita por gramática. Os 36 casos medem roteamento, argumentos, execução, grounding e resposta
-final; com cinco modelos, dois modos e três repetições, o plano completo possui 1.080 execuções.
-Sem `--execute`, ele apenas apresenta o plano e não ocupa a GPU:
+Para usar um CSV específico, preserve o schema do contrato e informe o caminho:
 
 ```powershell
-uv run --no-sync shopping benchmark --list
-uv run --no-sync shopping benchmark --models qwen3.5:9b qwen3.6:27b
-uv run --no-sync shopping benchmark --models qwen3.5:9b qwen3.6:27b --execute
+uv run --no-sync shopping pipeline --source C:\dados\shopping.csv
+uv run --no-sync shopping analytics
+uv run --no-sync shopping train
+uv run --no-sync shopping evaluate
 ```
 
-A bateria completa v2 de 03/08/2026 terminou as 1.080 execuções em 3h45min, sem erro
-operacional. O sucesso composto foi: `qwen3.5:9b` 100,00%, `qwen3-coder:30b` 95,83%,
-`qwen3.6:27b` 90,74%, `gpt-oss:20b` 83,33% e Nemotron 49B 81,94%. O relatório integral,
-incluindo decisões brutas, intervenções semânticas e reparos de grounding, está em
-`reports/benchmark-roster-v2.json`.
-
-## Dados
-
-O pipeline procura, nesta ordem:
-
-1. `data/raw/shopping.csv`;
-2. `data/raw/base_shopping.csv`, nome usado pela entrega original;
-3. `data/synthetic/base_shopping_synthetic.csv`, base reproduzível do repositório.
-
-A origem escolhida e o SHA-256 aparecem nos metadados da camada Bronze e nos logs da execução.
-Dados reais em `data/raw/` não são versionados.
-
-## Executar API e web
-
-Em terminais separados:
+Em dois terminais, inicie API e frontend:
 
 ```powershell
-uv run --no-sync shopping serve
+# Terminal 1
+uv run --no-sync shopping serve --reload
+
+# Terminal 2
 uv run --no-sync shopping web
 ```
 
-- API e documentação OpenAPI: <http://127.0.0.1:8000/docs>
-- aplicação web: <http://127.0.0.1:3000>
+- Aplicação web: <http://127.0.0.1:3000>
+- OpenAPI / Swagger UI: <http://127.0.0.1:8000/docs>
+- Health check: <http://127.0.0.1:8000/health>
 
-## Verificação
+## CLI e rotinas operacionais
+
+| Comando | Resultado |
+|---|---|
+| `shopping pipeline` | Publica Bronze, relatório DQ, Silver e tabelas Gold |
+| `shopping quality` | Resume o último gate de qualidade e retorna erro em falha crítica |
+| `shopping analytics` | Publica artefatos de EDA e PCA |
+| `shopping train` | Valida candidatos, seleciona e publica o champion |
+| `shopping evaluate` | Executa os 36 casos determinísticos do agente |
+| `shopping evaluate --track` | Registra métricas e relatório no MLflow local |
+| `shopping benchmark` | Exibe o plano do benchmark sem ocupar a GPU |
+| `shopping benchmark --execute` | Executa a bateria local planejada via Ollama |
+| `shopping benchmark --config <arquivo>` | Seleciona outro provider/roster, como OpenRouter |
+| `shopping powerbi` | Verifica a integridade do projeto Power BI |
+| `shopping serve` | Inicia a FastAPI; aceita `--host`, `--port` e `--reload` |
+| `shopping web` | Inicia o Next.js em modo de desenvolvimento |
+| `shopping web --build` | Gera o build de produção do frontend |
+| `shopping all` | Executa pipeline, analytics, treinamento e avaliação |
+
+`mall` é um alias da mesma CLI. Use `uv run --no-sync shopping --help` para a referência completa.
+
+### Notebooks
+
+Os notebooks são entregues com saídas e devem ser lidos nesta ordem:
+
+1. `notebooks/01_eda.ipynb`;
+2. `notebooks/02_pca.ipynb`;
+3. `notebooks/03_model_selection.ipynb`.
+
+Para explorá-los interativamente:
 
 ```powershell
-uv run --no-sync pytest -q
-uv run --no-sync ruff check src/shopping_ai tests
-uv run --no-sync shopping powerbi
-cd apps/web
-npm run typecheck
-npm run build
+uv run --no-sync jupyter lab notebooks
 ```
 
-## Limitações dos dados
+Para reexecutar uma análise de forma não interativa:
 
-- não existe área total das lojas; portanto, o alvo é vendas por metro quadrado, não receita total;
-- há somente um ciclo anual;
-- mês e evento são perfeitamente confundidos;
-- simulações representam associações aprendidas, não efeitos causais garantidos;
-- previsões fora do intervalo observado são sinalizadas como extrapolação.
+```powershell
+uv run --no-sync jupyter nbconvert --to notebook --execute notebooks/01_eda.ipynb --inplace
+```
 
-Detalhes estão em [Arquitetura](docs/ARCHITECTURE.md), [Dados](docs/DATA.md),
-[Agente](docs/AGENT.md) e [Power BI](docs/POWERBI.md).
+### Benchmark multi-LLM
+
+O benchmark é deliberadamente opt-in. Sem `--execute`, a CLI valida a configuração e mostra a
+carga planejada sem iniciar inferência:
+
+```powershell
+# Conferir modelos disponíveis e o plano
+uv run --no-sync shopping benchmark --list
+uv run --no-sync shopping benchmark
+uv run --no-sync shopping benchmark --config configs/benchmark-openrouter.yaml --list
+
+# Smoke test controlado
+uv run --no-sync shopping benchmark --models qwen3.5:9b --modes grammar native `
+  --repetitions 1 --case-limit 2 --output reports/benchmark-smoke.json --execute
+
+# Bateria definida em configs/benchmark.yaml
+uv run --no-sync shopping benchmark --output reports/benchmark-roster-v3.json --execute
+
+# Plano OpenRouter; não realiza chamadas nem consome crédito
+uv run --no-sync shopping benchmark --config configs/benchmark-openrouter.yaml
+
+# Bateria OpenRouter, com checkpoint em relatório próprio
+$env:OPENROUTER_API_KEY = "sua-chave"
+uv run --no-sync shopping benchmark --config configs/benchmark-openrouter.yaml `
+  --timeout 300 --execute
+```
+
+Durante a execução, o runner publica progresso e checkpoint para permitir acompanhamento e
+retomada. Cada chamada registra tempo até o primeiro token (TTFT), tokens por segundo, duração da
+requisição e tempo total ponta a ponta. Os relatórios local e remoto são separados porque latência
+de rede, fila e infraestrutura do provider impedem uma comparação direta de velocidade.
+
+O roster OpenRouter foi escolhido entre modelos que declaram suporte a `tools` e
+`structured_outputs`. O runner exige esses parâmetros no provider selecionado, preserva o ID de
+geração quando fornecido e nunca grava a chave no relatório. Verifique preços, limites e política
+de retenção da conta antes de iniciar a bateria completa.
+
+## Docker
+
+Os serviços também podem ser executados em containers. Primeiro publique os artefatos analíticos
+nos volumes locais e, em seguida, suba API e frontend:
+
+```powershell
+docker compose build
+docker compose run --rm api shopping all
+docker compose up
+```
+
+As portas padrão são `8000` para a API e `3000` para o frontend. Os diretórios `data/` e
+`artifacts/` são montados no container da API.
+
+## Configuração
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `contracts/shopping_performance.odcs.yaml` | Contrato declarativo da fonte |
+| `configs/data.yaml` | Fonte, camadas e cardinalidades esperadas |
+| `configs/semantic_metrics.yaml` | Entidades, métricas, unidades e limitações |
+| `configs/models.yaml` | Features, candidatos e estratégia de validação |
+| `configs/agent.yaml` | Provider, ferramentas e guardrails |
+| `configs/evaluation.yaml` | Golden e scorers determinísticos |
+| `configs/benchmark.yaml` | Roster Ollama, modos, repetições e saída |
+| `configs/benchmark-openrouter.yaml` | Roster OpenRouter e relatório remoto isolado |
+| `.env` | Logging, observabilidade opcional e URL local da API |
+
+Variáveis relevantes:
+
+- `LOG_LEVEL`: nível do log, como `INFO` ou `DEBUG`;
+- `LOG_FORMAT`: `console` para desenvolvimento ou `json` para coleta estruturada;
+- `LANGFUSE_ENABLED`: ativa traces quando credenciais do Langfuse estão disponíveis;
+- `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`: conexão do Langfuse;
+- `NEXT_PUBLIC_API_URL`: URL da API usada pelo frontend.
+- `OPENROUTER_API_KEY`: credencial usada somente pelo benchmark OpenRouter;
+- `OPENROUTER_SITE_URL`, `OPENROUTER_APP_NAME`: identificação opcional da aplicação nas chamadas.
+
+## Artefatos gerados
+
+| Caminho | Conteúdo |
+|---|---|
+| `data/bronze/` | Fonte preservada com proveniência |
+| `artifacts/dq/` | Relatório JSON e resumo do gate de qualidade |
+| `data/silver/` | Painel limpo no schema canônico |
+| `data/gold/` | Features, métricas de dashboard, contexto do agente e previsões |
+| `artifacts/eda/` | Resumos e diagnósticos exploratórios |
+| `artifacts/pca/` | Variância, loadings, scores, adequação e estabilidade |
+| `artifacts/models/` | Leaderboard, champion, metadados, importância e SHAP |
+| `artifacts/agent_runs/` | Relatórios da avaliação determinística |
+| `reports/benchmark-*.json` | Resultados auditáveis do benchmark multi-LLM |
+| `mlflow.db` e `mlruns/` | Tracking local quando habilitado |
+
+Camadas derivadas e dados privados são ignorados pelo Git; podem ser reconstruídos pela CLI. Os
+relatórios de benchmark publicados são exceções deliberadas e permanecem disponíveis no histórico.
+
+## Qualidade e testes
+
+```powershell
+# Backend, contratos, pipeline, modelo, API, agente e avaliação
+uv run --no-sync pytest -q
+uv run --no-sync ruff check src/shopping_ai tests
+
+# Frontend
+Set-Location apps/web
+npm run typecheck
+npm run build
+npm run test:e2e
+Set-Location ../..
+
+# Projeto Power BI
+uv run --no-sync shopping powerbi
+```
+
+Os testes E2E usam Playwright. Caso o navegador ainda não esteja instalado, execute uma vez:
+
+```powershell
+Set-Location apps/web
+npx playwright install chromium
+```
+
+## Operação e troubleshooting
+
+- **`Model features not found`:** execute `shopping pipeline` antes de `analytics` ou `train`.
+- **Falha no gate de qualidade:** consulte `artifacts/dq/dq_report.json`; o lote rejeitado fica em
+  `data/quarantine/` e não é publicado na Silver.
+- **Frontend sem dados:** confirme `/health`, verifique `NEXT_PUBLIC_API_URL` e reinicie o build do
+  Next.js após alterar uma variável `NEXT_PUBLIC_*`.
+- **Modelo ou leaderboard ausente:** execute `shopping train` após o pipeline.
+- **Ollama indisponível:** valide o serviço com `shopping benchmark --list`; o benchmark não é
+  necessário para operar pipeline, API, dashboard ou agente determinístico.
+- **OpenRouter rejeita a execução:** confirme `OPENROUTER_API_KEY`, saldo e disponibilidade dos
+  modelos. O plano sem `--execute` não exige credencial nem consome crédito.
+- **Power BI:** use `shopping powerbi` antes de abrir `powerbi/MallRevenue.pbip`; o pipeline nunca
+  escreve nesse diretório.
+- **Correlação de incidentes:** envie `X-Request-ID` nas chamadas HTTP ou use o valor devolvido no
+  header e nos logs estruturados.
+
+## Segurança e privacidade
+
+- Dados reais devem permanecer em `data/raw/`, diretório excluído do versionamento; o repositório
+  fornece uma base sintética para reprodução pública.
+- `.env`, artefatos locais e bancos do MLflow não são versionados.
+- Chaves com nomes associados a token, senha, segredo ou API key são redigidas dos logs.
+- O agente não executa SQL livre nem código arbitrário e só acessa ferramentas presentes na
+  allowlist.
+- CORS está limitado aos endereços locais do frontend. Uma implantação pública deve acrescentar
+  autenticação, autorização, TLS, gestão externa de segredos e uma política de origens própria.
+
+## Estrutura do repositório
+
+```text
+apps/web/                 aplicação Next.js e testes Playwright
+configs/                  dados, semântica, modelos, agente e avaliação
+contracts/                contrato ODCS da fonte
+data/eval/                golden do agente e casos de benchmark
+data/synthetic/           base pública reproduzível
+docs/                     documentação técnica por domínio
+notebooks/                EDA, PCA e seleção de modelos com saídas
+powerbi/                  projeto PBIP e modelo semântico
+reports/                  relatórios técnicos e benchmarks publicados
+src/shopping_ai/
+  data/                   ingestão, contratos e qualidade
+  analytics/              features, EDA, PCA e consultas
+  modeling/               validação, treinamento, registry e inferência
+  agent/                  grafo, ferramentas, contratos e guardrails
+  api/                    FastAPI, schemas e middleware
+  evaluation/             harness, scorers, benchmark e tracking
+tests/                    testes Python por domínio
+```
+
+## Próximos passos
+
+- validar o modelo em um segundo ciclo anual completamente fora da amostra;
+- incorporar área por loja para análises de receita absoluta;
+- separar eventos de sazonalidade com maior granularidade temporal;
+- preparar autenticação e gestão de segredos para implantação pública.
