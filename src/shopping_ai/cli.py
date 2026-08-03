@@ -78,10 +78,14 @@ def _evaluate(args: argparse.Namespace) -> int:
 
 
 def _benchmark(args: argparse.Namespace) -> int:
-    from shopping_ai.evaluation.benchmark import list_ollama_models, run_benchmark
+    from shopping_ai.evaluation.benchmark import list_benchmark_models, run_benchmark
 
     if args.list:
-        print(json.dumps(list_ollama_models(timeout=args.timeout), indent=2))
+        print(
+            json.dumps(
+                list_benchmark_models(config_path=args.config, timeout=args.timeout), indent=2
+            )
+        )
         return 0
     result = run_benchmark(
         models=args.models,
@@ -91,6 +95,7 @@ def _benchmark(args: argparse.Namespace) -> int:
         output=args.output,
         execute=args.execute,
         timeout=args.timeout,
+        config_path=args.config,
     )
     printable = {key: value for key, value in result.items() if key != "results"}
     if "results" in result:
@@ -179,6 +184,9 @@ def build_parser() -> argparse.ArgumentParser:
             else argparse.SUPPRESS,
         )
         benchmark.add_argument("--models", nargs="+", default=None)
+        benchmark.add_argument(
+            "--config", type=Path, default=None, help="Benchmark provider YAML configuration."
+        )
         benchmark.add_argument(
             "--modes", nargs="+", choices=["grammar", "gramatica", "native"], default=None
         )

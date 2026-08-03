@@ -1,9 +1,10 @@
-"""Multi-model Ollama benchmark for tool selection and structured output."""
+"""Provider-aware multi-model benchmark for tool selection and structured output."""
 
 from __future__ import annotations
 
 import json
 import math
+import os
 import statistics
 import sys
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from typing import Any
 
 import httpx
 import yaml
+from dotenv import load_dotenv
 
 from shopping_ai.agent.guards import unsupported_data_reason, validate_numeric_grounding
 from shopping_ai.agent.tools import AgentTools
@@ -133,6 +135,7 @@ def summarize_runs(runs: list[dict[str, Any]]) -> dict[str, float | int]:
         "schema_validity": sum(bool(row["schema_valid"]) for row in runs) / len(runs),
         "latency_p50_seconds": statistics.median(latencies),
         "latency_p95_seconds": percentile(latencies, 0.95),
+        "end_to_end_total_seconds": sum(latencies),
     }
     for metric in (
         "argument_accuracy",
@@ -158,12 +161,51 @@ def summarize_runs(runs: list[dict[str, Any]]) -> dict[str, float | int]:
         if repaired
         else 1.0
     )
+    calls = [call for row in runs for call in row.get("llm_calls", [])]
+    summary["llm_calls"] = len(calls)
+    summary["llm_request_total_seconds"] = sum(
+        float(call.get("request_elapsed_seconds") or 0) for call in calls
+    )
+    summary["ollama_total_duration_seconds"] = sum(
+        float(call.get("ollama_total_duration_seconds") or 0) for call in calls
+    )
+    summary["load_duration_total_seconds"] = sum(
+        float(call.get("load_duration_seconds") or 0) for call in calls
+    )
+    summary["prompt_eval_duration_total_seconds"] = sum(
+        float(call.get("prompt_eval_duration_seconds") or 0) for call in calls
+    )
+    summary["eval_duration_total_seconds"] = sum(
+        float(call.get("eval_duration_seconds") or 0) for call in calls
+    )
+    summary["output_tokens_total"] = sum(int(call.get("output_tokens") or 0) for call in calls)
+    for phase in ("routing", "answer", "repair"):
+        phase_calls = [call for call in calls if call.get("phase") == phase]
+        ttfts = [float(call["ttft_seconds"]) for call in phase_calls]
+        throughputs = [
+            float(call["tokens_per_second"])
+            for call in phase_calls
+            if call.get("tokens_per_second") is not None
+        ]
+        if ttfts:
+            summary[f"{phase}_ttft_p50_seconds"] = statistics.median(ttfts)
+            summary[f"{phase}_ttft_p95_seconds"] = percentile(ttfts, 0.95)
+        if throughputs:
+            summary[f"{phase}_tokens_per_second_p50"] = statistics.median(throughputs)
+    eval_tokens = sum(int(call.get("output_tokens") or 0) for call in calls)
+    eval_seconds = sum(float(call.get("eval_duration_seconds") or 0) for call in calls)
+    if eval_seconds:
+        summary["aggregate_tokens_per_second"] = eval_tokens / eval_seconds
     return summary
 
 
 @dataclass(frozen=True)
 class BenchmarkConfig:
+    provider: str
     base_url: str
+    api_key_env: str | None
+    app_url: str | None
+    app_name: str | None
     dataset: Path
     models: tuple[str, ...]
     modes: tuple[str, ...]
@@ -174,11 +216,21 @@ class BenchmarkConfig:
     output: Path
 
 
-def load_benchmark_config(settings: Settings | None = None) -> BenchmarkConfig:
+def load_benchmark_config(
+    settings: Settings | None = None, config_path: Path | None = None
+) -> BenchmarkConfig:
     settings = settings or load_settings()
-    raw = yaml.safe_load((settings.root / "configs" / "benchmark.yaml").read_text("utf-8"))
+    load_dotenv(settings.root / ".env", override=False)
+    source = config_path or settings.root / "configs" / "benchmark.yaml"
+    if not source.is_absolute():
+        source = settings.root / source
+    raw = yaml.safe_load(source.read_text("utf-8"))
     return BenchmarkConfig(
+        provider=str(raw.get("provider", "ollama")).lower(),
         base_url=str(raw["base_url"]).rstrip("/"),
+        api_key_env=raw.get("api_key_env"),
+        app_url=raw.get("app_url"),
+        app_name=raw.get("app_name"),
         dataset=settings.root / raw["dataset"],
         models=tuple(raw["models"]),
         modes=tuple(raw["modes"]),
@@ -338,6 +390,43 @@ class OllamaBenchmarkClient:
                 return
             sleep(0.5)
 
+    def _stream_chat(self, payload: dict[str, Any]) -> dict[str, Any]:
+        request = dict(payload, stream=True)
+        started = perf_counter()
+        first_token_at: float | None = None
+        content: list[str] = []
+        thinking: list[str] = []
+        tool_calls: list[dict[str, Any]] = []
+        final: dict[str, Any] = {}
+        with self.client.stream("POST", f"{self.base_url}/api/chat", json=request) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if not line.strip():
+                    continue
+                chunk = json.loads(line)
+                message = chunk.get("message") or {}
+                chunk_content = str(message.get("content") or "")
+                chunk_thinking = str(message.get("thinking") or "")
+                chunk_tools = message.get("tool_calls") or []
+                if first_token_at is None and (chunk_content or chunk_thinking or chunk_tools):
+                    first_token_at = perf_counter()
+                content.append(chunk_content)
+                thinking.append(chunk_thinking)
+                tool_calls.extend(chunk_tools)
+                final.update({key: value for key, value in chunk.items() if key != "message"})
+        finished = perf_counter()
+        final["message"] = {
+            "role": "assistant",
+            "content": "".join(content),
+            "thinking": "".join(thinking),
+            "tool_calls": tool_calls,
+        }
+        final["_telemetry"] = {
+            "ttft_seconds": round((first_token_at or finished) - started, 6),
+            "request_elapsed_seconds": round(finished - started, 6),
+        }
+        return final
+
     def decide(
         self,
         model: str,
@@ -370,7 +459,7 @@ class OllamaBenchmarkClient:
         payload: dict[str, Any] = {
             "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            "stream": False,
+            "stream": True,
             "keep_alive": -1,
             "options": {
                 "temperature": 0,
@@ -390,9 +479,7 @@ class OllamaBenchmarkClient:
                 + json.dumps(_decision_schema(), ensure_ascii=False)
             )
             payload["format"] = _decision_schema()
-        response = self.client.post(f"{self.base_url}/api/chat", json=payload)
-        response.raise_for_status()
-        raw = response.json()
+        raw = self._stream_chat(payload)
         message = raw.get("message", {})
         if mode == "native":
             calls = message.get("tool_calls") or []
@@ -444,15 +531,14 @@ class OllamaBenchmarkClient:
             {"question": query, "tool": tool_name, "arguments": arguments, "result": payload},
             ensure_ascii=False,
         )
-        response = self.client.post(
-            f"{self.base_url}/api/chat",
-            json={
+        raw = self._stream_chat(
+            {
                 "model": model,
                 "messages": [
                     {"role": "system", "content": system},
                     {"role": "user", "content": content},
                 ],
-                "stream": False,
+                "stream": True,
                 "keep_alive": -1,
                 "think": False,
                 "options": {
@@ -461,11 +547,181 @@ class OllamaBenchmarkClient:
                     "num_ctx": num_ctx,
                     "num_predict": max_tokens,
                 },
-            },
+            }
         )
-        response.raise_for_status()
-        raw = response.json()
         return str(raw.get("message", {}).get("content", "")).strip(), raw
+
+
+class OpenRouterBenchmarkClient(OllamaBenchmarkClient):
+    """OpenAI-compatible OpenRouter transport with streaming telemetry."""
+
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        *,
+        app_url: str | None = None,
+        app_name: str | None = None,
+        timeout: float = 300.0,
+    ) -> None:
+        if not api_key:
+            raise ValueError("OPENROUTER_API_KEY is required to execute this benchmark")
+        self.base_url = base_url.rstrip("/")
+        headers = {"Authorization": f"Bearer {api_key}"}
+        if app_url:
+            headers["HTTP-Referer"] = app_url
+        if app_name:
+            headers["X-OpenRouter-Title"] = app_name
+        self.client = httpx.Client(timeout=timeout, headers=headers)
+
+    def catalog(self) -> dict[str, dict[str, Any]]:
+        response = self.client.get(f"{self.base_url}/models")
+        response.raise_for_status()
+        return {item["id"]: item for item in response.json().get("data", [])}
+
+    def unload_all(self) -> None:
+        return
+
+    @staticmethod
+    def _openai_payload(payload: dict[str, Any]) -> dict[str, Any]:
+        request = dict(payload)
+        request.pop("keep_alive", None)
+        request.pop("think", None)
+        options = request.pop("options", {})
+        request["temperature"] = options.get("temperature", 0)
+        request["seed"] = options.get("seed", 0)
+        request["max_tokens"] = options.get("num_predict", 1200)
+        request["stream"] = True
+        request["stream_options"] = {"include_usage": True}
+        request["provider"] = {"require_parameters": True}
+        schema = request.pop("format", None)
+        if schema is not None:
+            request["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "shopping_intelligence_decision",
+                    "strict": True,
+                    "schema": schema,
+                },
+            }
+        return request
+
+    def _stream_chat(self, payload: dict[str, Any]) -> dict[str, Any]:
+        request = self._openai_payload(payload)
+        started = perf_counter()
+        first_token_at: float | None = None
+        content: list[str] = []
+        reasoning: list[str] = []
+        tool_fragments: dict[int, dict[str, Any]] = {}
+        usage: dict[str, Any] = {}
+        response_model: str | None = None
+        generation_id: str | None = None
+        with self.client.stream(
+            "POST", f"{self.base_url}/chat/completions", json=request
+        ) as response:
+            response.raise_for_status()
+            generation_id = response.headers.get("X-Generation-Id")
+            for line in response.iter_lines():
+                if not line.startswith("data:"):
+                    continue
+                data = line.removeprefix("data:").strip()
+                if not data or data == "[DONE]":
+                    continue
+                chunk = json.loads(data)
+                response_model = chunk.get("model") or response_model
+                usage = chunk.get("usage") or usage
+                choice = (chunk.get("choices") or [{}])[0]
+                delta = choice.get("delta") or {}
+                chunk_content = str(delta.get("content") or "")
+                chunk_reasoning = str(
+                    delta.get("reasoning") or delta.get("reasoning_content") or ""
+                )
+                chunk_tools = delta.get("tool_calls") or []
+                if first_token_at is None and (
+                    chunk_content or chunk_reasoning or chunk_tools
+                ):
+                    first_token_at = perf_counter()
+                content.append(chunk_content)
+                reasoning.append(chunk_reasoning)
+                for fragment in chunk_tools:
+                    index = int(fragment.get("index", 0))
+                    target = tool_fragments.setdefault(
+                        index,
+                        {
+                            "id": "",
+                            "type": "function",
+                            "function": {"name": "", "arguments": ""},
+                        },
+                    )
+                    target["id"] += str(fragment.get("id") or "")
+                    function = fragment.get("function") or {}
+                    target["function"]["name"] += str(function.get("name") or "")
+                    target["function"]["arguments"] += str(
+                        function.get("arguments") or ""
+                    )
+        finished = perf_counter()
+        tool_calls = []
+        for _, item in sorted(tool_fragments.items()):
+            arguments = item["function"]["arguments"] or "{}"
+            try:
+                item["function"]["arguments"] = json.loads(arguments)
+            except json.JSONDecodeError:
+                item["function"]["arguments"] = {}
+            tool_calls.append(item)
+        prompt_tokens = usage.get("prompt_tokens")
+        output_tokens = usage.get("completion_tokens")
+        generation_seconds = finished - (first_token_at or finished)
+        return {
+            "model": response_model,
+            "generation_id": generation_id,
+            "message": {
+                "role": "assistant",
+                "content": "".join(content),
+                "thinking": "".join(reasoning),
+                "tool_calls": tool_calls,
+            },
+            "prompt_eval_count": prompt_tokens,
+            "eval_count": output_tokens,
+            "usage": usage,
+            "_telemetry": {
+                "ttft_seconds": round((first_token_at or finished) - started, 6),
+                "request_elapsed_seconds": round(finished - started, 6),
+                "generation_elapsed_seconds": round(generation_seconds, 6),
+            },
+        }
+
+
+def _call_telemetry(raw: dict[str, Any], *, phase: str, attempt: int = 0) -> dict[str, Any]:
+    def seconds(field: str) -> float | None:
+        value = raw.get(field)
+        return round(float(value) / 1_000_000_000, 6) if value is not None else None
+
+    eval_seconds = seconds("eval_duration") or raw.get("_telemetry", {}).get(
+        "generation_elapsed_seconds"
+    )
+    output_tokens = raw.get("eval_count")
+    return {
+        "phase": phase,
+        "attempt": attempt,
+        "ttft_seconds": raw.get("_telemetry", {}).get("ttft_seconds"),
+        "request_elapsed_seconds": raw.get("_telemetry", {}).get(
+            "request_elapsed_seconds"
+        ),
+        "generation_elapsed_seconds": raw.get("_telemetry", {}).get(
+            "generation_elapsed_seconds"
+        ),
+        "ollama_total_duration_seconds": seconds("total_duration"),
+        "load_duration_seconds": seconds("load_duration"),
+        "prompt_eval_duration_seconds": seconds("prompt_eval_duration"),
+        "eval_duration_seconds": eval_seconds,
+        "prompt_tokens": raw.get("prompt_eval_count"),
+        "output_tokens": output_tokens,
+        "tokens_per_second": (
+            round(float(output_tokens) / eval_seconds, 3)
+            if output_tokens is not None and eval_seconds
+            else None
+        ),
+    }
 
 
 def benchmark_plan(
@@ -477,14 +733,18 @@ def benchmark_plan(
 ) -> dict[str, Any]:
     return {
         "models": models,
+        "provider": config.provider,
         "modes": modes,
         "cases": len(cases),
         "repetitions": repetitions,
         "executions": len(models) * len(modes) * len(cases) * repetitions,
         "num_ctx": config.num_ctx,
+        "max_tokens": config.max_tokens,
+        "seed": config.seed,
         "dataset": str(config.dataset),
         "output": str(config.output),
         "requires_execute": True,
+        "telemetry": "streaming_ttft_tokens_per_second_and_total_time",
     }
 
 
@@ -510,9 +770,20 @@ def _format_progress(
 
 def _same_plan(existing: dict[str, Any], plan: dict[str, Any], dataset_hash: str) -> bool:
     previous = existing.get("plan", {})
-    keys = ("models", "modes", "cases", "repetitions", "num_ctx", "dataset")
+    keys = (
+        "models",
+        "provider",
+        "modes",
+        "cases",
+        "repetitions",
+        "num_ctx",
+        "max_tokens",
+        "seed",
+        "dataset",
+        "telemetry",
+    )
     return (
-        existing.get("benchmark_version") == "v2"
+        existing.get("benchmark_version") == "v3"
         and existing.get("dataset_hash") == dataset_hash
         and all(previous.get(key) == plan.get(key) for key in keys)
     )
@@ -534,8 +805,9 @@ def run_benchmark(
     execute: bool = False,
     timeout: float = 300.0,
     settings: Settings | None = None,
+    config_path: Path | None = None,
 ) -> dict[str, Any]:
-    config = load_benchmark_config(settings)
+    config = load_benchmark_config(settings, config_path)
     selected_models = models or list(config.models)
     selected_modes = [
         "grammar" if item == "gramatica" else item for item in (modes or list(config.modes))
@@ -554,7 +826,21 @@ def run_benchmark(
 
     destination = output or config.output
     destination.parent.mkdir(parents=True, exist_ok=True)
-    client = OllamaBenchmarkClient(config.base_url, timeout=timeout)
+    if config.provider == "ollama":
+        client: OllamaBenchmarkClient = OllamaBenchmarkClient(
+            config.base_url, timeout=timeout
+        )
+    elif config.provider == "openrouter":
+        key_name = config.api_key_env or "OPENROUTER_API_KEY"
+        client = OpenRouterBenchmarkClient(
+            config.base_url,
+            os.getenv(key_name, ""),
+            app_url=os.getenv("OPENROUTER_SITE_URL", config.app_url or "") or None,
+            app_name=os.getenv("OPENROUTER_APP_NAME", config.app_name or "") or None,
+            timeout=timeout,
+        )
+    else:
+        raise ValueError(f"Unsupported benchmark provider: {config.provider}")
     tools = AgentTools()
     benchmark_started = perf_counter()
     dataset_hash = sha256(config.dataset.read_bytes()).hexdigest()
@@ -583,7 +869,7 @@ def run_benchmark(
     try:
         catalog = client.catalog()
         report: dict[str, Any] = existing or {
-            "benchmark_version": "v2",
+            "benchmark_version": "v3",
             "created_at": datetime.now(UTC).isoformat(),
             "dataset_hash": dataset_hash,
             "plan": plan,
@@ -641,6 +927,7 @@ def run_benchmark(
                                 seed=config.seed + repetition - 1,
                                 context=case.get("context"),
                             )
+                            llm_calls = [_call_telemetry(raw, phase="routing")]
                             raw_decision = {
                                 "tool": decision.get("tool"),
                                 "arguments": decision.get("arguments") or {},
@@ -687,6 +974,7 @@ def run_benchmark(
                                 max_tokens=config.max_tokens,
                                 seed=config.seed + repetition - 1,
                             )
+                            llm_calls.append(_call_telemetry(answer_raw, phase="answer"))
                             grounded, unsupported = validate_numeric_grounding(
                                 answer,
                                 {
@@ -711,6 +999,11 @@ def run_benchmark(
                                     unsupported_numbers=unsupported,
                                 )
                                 answer_raw = repair_raw
+                                llm_calls.append(
+                                    _call_telemetry(
+                                        repair_raw, phase="repair", attempt=repair_attempts
+                                    )
+                                )
                                 grounded, unsupported = validate_numeric_grounding(
                                     answer,
                                     {
@@ -777,6 +1070,7 @@ def run_benchmark(
                                     "initial_unsupported_numbers": initial_unsupported,
                                     "repair_attempted": repair_attempts > 0,
                                     "repair_attempts": repair_attempts,
+                                    "llm_calls": llm_calls,
                                     "expectations_rate": expectations_ok,
                                     "language_compliance": language_ok,
                                     "composite_success": composite,
@@ -884,3 +1178,38 @@ def list_ollama_models(timeout: float = 10.0) -> list[dict[str, Any]]:
         ]
     finally:
         client.close()
+
+
+def list_benchmark_models(
+    config_path: Path | None = None, timeout: float = 10.0
+) -> list[dict[str, Any]]:
+    """List local models or describe the configured remote roster."""
+    config = load_benchmark_config(config_path=config_path)
+    if config.provider == "ollama":
+        client = OllamaBenchmarkClient(config.base_url, timeout=timeout)
+        try:
+            return [
+                {"name": name, "size_bytes": item.get("size"), "digest": item.get("digest")}
+                for name, item in sorted(client.catalog().items())
+            ]
+        finally:
+            client.close()
+    if config.provider != "openrouter":
+        raise ValueError(f"Unsupported benchmark provider: {config.provider}")
+    headers: dict[str, str] = {}
+    key_name = config.api_key_env or "OPENROUTER_API_KEY"
+    if api_key := os.getenv(key_name):
+        headers["Authorization"] = f"Bearer {api_key}"
+    response = httpx.get(f"{config.base_url}/models", headers=headers, timeout=timeout)
+    response.raise_for_status()
+    catalog = {item["id"]: item for item in response.json().get("data", [])}
+    return [
+        {
+            "name": name,
+            "available": name in catalog,
+            "context_length": catalog.get(name, {}).get("context_length"),
+            "supported_parameters": catalog.get(name, {}).get("supported_parameters", []),
+            "pricing": catalog.get(name, {}).get("pricing"),
+        }
+        for name in config.models
+    ]

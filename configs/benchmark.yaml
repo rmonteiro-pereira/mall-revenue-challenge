@@ -1,4 +1,4 @@
-version: v2
+version: v3
 provider: ollama
 base_url: http://127.0.0.1:11434
 dataset: data/eval/agent_cases.jsonl
@@ -13,4 +13,4 @@ repetitions: 3
 num_ctx: 8192
 max_tokens: 1200
 seed: 0
-output: reports/benchmark-roster-v2.json
+output: reports/benchmark-roster-v3.json

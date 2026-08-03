@@ -1,5 +1,11 @@
+import json
+
+import httpx
+
 from shopping_ai.evaluation.benchmark import (
+    OpenRouterBenchmarkClient,
     _apply_semantic_policy,
+    _call_telemetry,
     _decision_schema,
     _format_progress,
     load_benchmark_config,
@@ -77,6 +83,117 @@ def test_percentile_uses_nearest_rank_for_small_samples() -> None:
     assert percentile(values, 0.95) == 2.807
 
 
+def test_call_telemetry_uses_ollama_generation_duration() -> None:
+    call = _call_telemetry(
+        {
+            "_telemetry": {"ttft_seconds": 0.25, "request_elapsed_seconds": 2.0},
+            "prompt_eval_count": 100,
+            "eval_count": 50,
+            "total_duration": 2_000_000_000,
+            "load_duration": 100_000_000,
+            "prompt_eval_duration": 400_000_000,
+            "eval_duration": 1_000_000_000,
+        },
+        phase="answer",
+    )
+    assert call["ttft_seconds"] == 0.25
+    assert call["tokens_per_second"] == 50.0
+    assert call["ollama_total_duration_seconds"] == 2.0
+
+
+def test_openrouter_payload_translates_ollama_options_and_json_schema() -> None:
+    schema = {"type": "object", "properties": {"tool": {"type": "string"}}}
+    request = OpenRouterBenchmarkClient._openai_payload(
+        {
+            "model": "qwen/qwen3.5-9b",
+            "messages": [{"role": "user", "content": "teste"}],
+            "keep_alive": -1,
+            "format": schema,
+            "options": {"temperature": 0, "seed": 7, "num_predict": 321},
+        }
+    )
+    assert request["max_tokens"] == 321
+    assert request["seed"] == 7
+    assert request["stream_options"] == {"include_usage": True}
+    assert request["provider"] == {"require_parameters": True}
+    assert request["response_format"]["json_schema"]["schema"] == schema
+    assert "keep_alive" not in request
+    assert "options" not in request
+
+
+def test_openrouter_stream_reassembles_tool_calls_and_usage() -> None:
+    chunks = [
+        {
+            "model": "qwen/qwen3.5-9b",
+            "choices": [
+                {
+                    "delta": {
+                        "tool_calls": [
+                            {
+                                "index": 0,
+                                "id": "call_1",
+                                "function": {
+                                    "name": "get_historical_",
+                                    "arguments": '{"metric":"sales_',
+                                },
+                            }
+                        ]
+                    }
+                }
+            ],
+        },
+        {
+            "choices": [
+                {
+                    "delta": {
+                        "tool_calls": [
+                            {
+                                "index": 0,
+                                "function": {
+                                    "name": "metrics",
+                                    "arguments": 'per_sqm"}',
+                                },
+                            }
+                        ]
+                    }
+                }
+            ],
+            "usage": {"prompt_tokens": 42, "completion_tokens": 9},
+        },
+    ]
+    body = "".join(f"data: {json.dumps(chunk)}\n\n" for chunk in chunks)
+    body += "data: [DONE]\n\n"
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            text=body,
+            headers={"content-type": "text/event-stream", "X-Generation-Id": "gen_1"},
+        )
+
+    client = OpenRouterBenchmarkClient.__new__(OpenRouterBenchmarkClient)
+    client.base_url = "https://openrouter.ai/api/v1"
+    client.client = httpx.Client(transport=httpx.MockTransport(handler))
+    try:
+        raw = client._stream_chat(
+            {
+                "model": "qwen/qwen3.5-9b",
+                "messages": [{"role": "user", "content": "teste"}],
+                "tools": [],
+                "options": {"num_predict": 20},
+            }
+        )
+    finally:
+        client.close()
+
+    function = raw["message"]["tool_calls"][0]["function"]
+    assert function["name"] == "get_historical_metrics"
+    assert function["arguments"] == {"metric": "sales_per_sqm"}
+    assert raw["prompt_eval_count"] == 42
+    assert raw["eval_count"] == 9
+    assert raw["generation_id"] == "gen_1"
+
+
 def test_heavy_benchmark_uses_the_same_behavioral_golden() -> None:
     config = load_benchmark_config()
     assert config.dataset.name == "agent_cases.jsonl"
@@ -124,3 +241,5 @@ def test_benchmark_summary_includes_end_to_end_behavior() -> None:
     assert summary["raw_tool_selection_accuracy"] == 0.0
     assert summary["semantic_override_rate"] == 0.0
     assert summary["numeric_repair_rate"] == 0.0
+    assert summary["end_to_end_total_seconds"] == 3.0
+    assert summary["llm_calls"] == 0

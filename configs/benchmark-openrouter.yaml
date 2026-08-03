@@ -1,0 +1,19 @@
+version: v3
+provider: openrouter
+base_url: https://openrouter.ai/api/v1
+api_key_env: OPENROUTER_API_KEY
+app_url: https://github.com/
+app_name: Shopping Intelligence Benchmark
+dataset: data/eval/agent_cases.jsonl
+models:
+  - qwen/qwen3.5-9b
+  - qwen/qwen3-coder-30b-a3b-instruct
+  - qwen/qwen3.6-27b
+  - nvidia/nemotron-3-super-120b-a12b
+  - openai/gpt-oss-20b
+modes: [grammar, native]
+repetitions: 3
+num_ctx: 8192
+max_tokens: 1200
+seed: 0
+output: reports/benchmark-openrouter-v3.json
