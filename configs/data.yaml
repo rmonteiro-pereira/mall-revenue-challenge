@@ -1,0 +1,10 @@
+source: data/raw/shopping.csv
+layers:
+  bronze: data/bronze/shopping_raw.parquet
+  silver: data/silver/shopping_clean.parquet
+  gold: data/gold
+quality:
+  expected_rows: 120
+  expected_stores: 10
+  expected_months: 12
+

@@ -1,31 +1,5 @@
-# Final de linha dos CSVs rastreados — isto é sobre procedência, não estilo.
-#
-# `data/processed/_fonte.json` grava o sha256 do arquivo de origem, e é esse
-# hash que responde "estes números vieram deste byte exato". Sem a regra abaixo,
-# o Git converte LF em CRLF ao fazer checkout no Windows (core.autocrlf), então
-# o MESMO commit produz bytes diferentes — e portanto sha256 diferente — no
-# Windows e no Linux.
-#
-# Medido no CI: o runner Linux registrou 342c9f4c... e a máquina Windows
-# d8a46b00... para o mesmo `data/synthetic/base_shopping_synthetic.csv`, no
-# mesmo commit. Duas pessoas leriam duas procedências diferentes para dados
-# idênticos e concluiriam, com razão, que rodaram bases distintas. É exatamente
-# a confusão que o `_fonte.json` existe para eliminar.
-#
-# `eol=lf` fixa a cópia de trabalho em LF em qualquer sistema. pandas lê os dois
-# formatos, então nada a jusante muda além do hash passar a ser o mesmo em
-# qualquer máquina.
+* text=auto
 *.csv text eol=lf
-
-# O TMDL do Power BI é o contrário: o parser do Power BI Desktop RECUSA o arquivo se
-# ele não vier em CRLF, e a mensagem não ajuda em nada — "Parsing error type
-# InvalidLineType / Unexpected line type: Empty!", apontando o número da linha em
-# branco em vez do problema. Foi assim que o projeto inteiro deixou de abrir: dos dez
-# `.tmdl` do modelo, nove estavam em CRLF e só `relationships.tmdl` em LF.
-#
-# `-text` e não `text eol=crlf` de propósito: com `-text` o git não converte nada em
-# nenhuma direção, então os bytes commitados são exatamente os bytes que o Power BI
-# lê. `text eol=crlf` normalizaria o índice para LF e reescreveria os dez arquivos —
-# funcionaria, mas trocaria uma garantia simples por uma que depende do checkout
-# estar configurado certo.
+*.json text eol=lf
+*.md text eol=lf
 *.tmdl -text

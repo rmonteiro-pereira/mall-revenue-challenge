@@ -1,0 +1,24 @@
+entities:
+  store: {key: store_id, label: store_name}
+  month: {key: month_number, label: month_name}
+  event: {key: event_name, label: event_name}
+metrics:
+  average_sales_per_sqm:
+    field: sales_per_sqm
+    aggregation: mean
+    unit: BRL/m²
+    description: Average sales per square metre.
+  average_rent_per_sqm:
+    field: rent_per_sqm
+    aggregation: mean
+    unit: BRL/m²
+    description: Average rent per square metre.
+  total_visitor_flow:
+    field: visitor_flow_thousands
+    aggregation: sum
+    unit: thousand visitors
+    description: Sum of observed visitor-flow records within the selected grain.
+limitations:
+  - Total revenue is unavailable because store area is not provided.
+  - Month and event effects cannot be separated with this dataset.
+

@@ -1,0 +1,19 @@
+provider: deterministic
+temperature: 0
+max_steps: 6
+timeout_seconds: 30
+tools:
+  - get_historical_metrics
+  - compare_stores
+  - compare_periods
+  - predict_sales
+  - simulate_scenario
+  - compare_scenarios
+  - explain_prediction
+  - get_model_performance
+  - get_eda_summary
+  - get_pca_analysis
+  - get_data_limitations
+guards:
+  numeric_grounding: true
+  reject_out_of_scope: true

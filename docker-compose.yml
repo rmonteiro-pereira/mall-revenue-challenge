@@ -1,0 +1,20 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      LOG_FORMAT: json
+      LANGFUSE_ENABLED: "false"
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+  web:
+    build: ./apps/web
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://api:8000
+    depends_on:
+      - api
+

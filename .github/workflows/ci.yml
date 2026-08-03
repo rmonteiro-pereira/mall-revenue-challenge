@@ -1,15 +1,5 @@
 name: CI
 
-# Roda exatamente o que o avaliador roda, na situação em que ele roda:
-# um clone limpo, sem data/raw/, portanto sobre o substituto sintético.
-#
-# Até agora o "verde" deste repositório era verificação manual por clone limpo.
-# Isso não é gate: depende de alguém lembrar de rodar. Este arquivo transforma
-# aquela checagem no que ela precisava ser.
-#
-# Sem docker e sem chave de API por construção: o agente da CH-3 tem caminho
-# offline, e `mall all` não chama serviço externo nenhum.
-
 on:
   push:
     branches: [main]
@@ -24,197 +14,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  reproduz:
-    name: Clone limpo reproduz a entrega
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-
-      - name: Dado do empregador não pode estar versionado
-        run: |
-          # Regra 1 do contrato. Um gate barato para a falha mais cara: o
-          # .gitignore protege data/raw/, mas nada impedia um `git add -f`.
-          if [ -n "$(git ls-files data/raw)" ]; then
-            echo "::error::data/raw/ está versionado - é dado do empregador"
-            git ls-files data/raw
-            exit 1
-          fi
-          echo "ok  data/raw/ não está no índice"
-
-      - name: O runner não tem data/raw (é a situação do avaliador)
-        run: |
-          if [ -e data/raw/base_shopping.csv ]; then
-            echo "::error::o runner tem data/raw - este job existe para provar o caminho sintético"
-            exit 1
-          fi
-          echo "ok  sem data/raw; o pipeline vai usar data/synthetic/"
-
-      # O notebook COMMITADO carrega as saídas de propósito. O gate que proibia isso saiu
-      # daqui: ele existia para impedir que valores da base do empregador chegassem ao
-      # repositório pelas saídas do `mall eda`, e a base deixou de ser confidencial. Com o
-      # notebook vazio, quem abre o repo lê o código da análise sem ver um número nem um
-      # gráfico — o `eda.ipynb` é entregável, não script.
-      #
-      # O que continua valendo: `data/raw/` segue fora do índice (gate acima), e o passo
-      # "O notebook executou sem erro", depois do `mall all`, continua provando que ele roda
-      # num clone limpo. `mall clean-notebook` segue disponível para quem quiser a versão
-      # limpa.
-
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-
-      - name: uv sync --all-extras
-        run: uv sync --all-extras
-
-      - name: O PBIP commitado abre no Power BI Desktop
+      - name: Install Python dependencies
+        run: uv sync --extra analysis --extra agent --extra dev
+      - name: Verify Power BI integrity
+        run: uv run --no-sync shopping powerbi
+      - name: Build data, analytics, models and agent evaluation
+        run: uv run --no-sync shopping all
+      - name: Test and lint Python
         run: |
-          # Roda ANTES do `mall all` e valida o que está no índice, não o que o runner
-          # acabou de gerar. `report.json` já foi commitado sem duas propriedades que o
-          # schema declarado nele mesmo exige, e o Desktop recusava abrir o projeto: a
-          # entrega do dashboard não existia, e nenhum job ficava vermelho por isso.
-          # Os schemas são vendorizados em src/reporting/pbir_schemas/ — este passo não usa rede.
-          uv run --no-sync mall pbip
-
-      - name: mall all
-        run: uv run --no-sync mall all
-
-      - name: O CI é o dono de docs/model_card.md e docs/CH2-ANALISE.md
-        run: |
-          # CONTRATO-ISSUES #21: a versão versionada é SEMPRE a sintética — a
-          # única que qualquer clone reproduz. O `mall all` acima acabou de
-          # renderizar os dois no clone limpo; se o que está commitado divergir
-          # do que este runner renderiza, o arquivo ficou obsoleto (ou alguém
-          # commitou um render sobre o dado do empregador) e este gate morde.
-          if ! git diff --exit-code -- docs/model_card.md docs/CH2-ANALISE.md; then
-            echo "::error::docs/model_card.md ou docs/CH2-ANALISE.md commitado diverge do render sintético do clone limpo. Rode 'uv run --no-sync mall pipeline --source synthetic && uv run --no-sync mall analysis' e commite o resultado."
-            exit 1
-          fi
-          echo "ok  docs/ == render sintético do clone limpo"
-
-      - name: A procedência diz sintético, e chegou nos entregáveis
-        run: |
-          uv run --no-sync python - <<'PY'
-          import glob, json, sys
-
-          fonte = json.load(open("data/processed/_fonte.json", encoding="utf-8"))
-          assert fonte["rotulo"] == "sintetico", fonte["rotulo"]
-          print(f"ok  _fonte.json rotulo={fonte['rotulo']} sha256={fonte['sha256'][:12]}...")
-
-          # O ponto que motivou o _fonte.json: sem isto, um número lido no
-          # relatório não diz de qual das duas bases ele veio.
-          #
-          # Os JSON do benchmark do roster nao saem do pipeline: eles medem o LLM sobre a
-          # fixture do agente (src/agent/fixtures/), que nao e nem a base do empregador nem
-          # data/synthetic/. A obrigacao de declarar a origem e a mesma; o rotulo legitimo
-          # e que e outro. O esperado e fixado POR ARQUIVO de proposito - aceitar "qualquer
-          # rotulo conhecido" deixaria um report do pipeline passar mal rotulado, e ai o
-          # gate teria parado de morder.
-          esperado_por_arquivo = {
-              "reports/benchmark-roster.json": "fixture-agente",
-              "reports/benchmark-teto-saida.json": "fixture-agente",
-          }
-          faltando = []
-          for p in sorted(glob.glob("reports/*.json")):
-              bloco = json.load(open(p, encoding="utf-8")).get("fonte_dos_dados")
-              esperado = esperado_por_arquivo.get(p.replace("\\", "/"), fonte["rotulo"])
-              if not isinstance(bloco, dict) or bloco.get("rotulo") != esperado \
-                 or not bloco.get("origem"):
-                  faltando.append(f"{p} (esperado rotulo={esperado!r})")
-          if faltando:
-              sys.exit(f"reports sem procedência propagada: {faltando}")
-          print(f"ok  {len(glob.glob('reports/*.json'))} reports com rotulo e origem")
-
-          for artefato in ("reports/RELATORIO.md", "slides/slide.html"):
-              texto = open(artefato, encoding="utf-8").read().lower()
-              if "sintétic" not in texto and "sintetic" not in texto:
-                  sys.exit(f"{artefato} não declara a procedência")
-              print(f"ok  {artefato} declara a procedência")
-          PY
-
-      - name: O notebook executou sem erro
-        run: |
-          uv run --no-sync python - <<'PY'
-          import sys
-          import nbformat
-
-          nb = nbformat.read("notebooks/eda.ipynb", as_version=4)
-          erros = [o for c in nb.cells if c.cell_type == "code"
-                   for o in c.get("outputs", []) if o.output_type == "error"]
-          graficos = sum(1 for c in nb.cells for o in c.get("outputs", [])
-                         if "image/png" in o.get("data", {}))
-          print(f"celulas={len(nb.cells)} erros={len(erros)} graficos={graficos}")
-          if erros:
-              sys.exit(f"notebook com {len(erros)} erro(s): {erros[0].get('ename')}")
-          if graficos == 0:
-              sys.exit("notebook executou sem produzir gráfico - mall eda rodou?")
-          PY
-
-      - name: Suíte de testes
-        run: uv run --no-sync python -m pytest tests/ -q -rs
-
-      # O SPA da demo. Um front-end que só constrói na máquina do autor é o mesmo
-      # defeito de empacotamento que já custou caro neste portfólio, então o build
-      # é gate: se quebrar, o PR reprova.
+          uv run --no-sync pytest -q
+          uv run --no-sync ruff check src/shopping_ai tests
+      - name: Confirm Power BI was not regenerated
+        run: git diff --exit-code -- powerbi
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "22"
           cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      - name: Construir o SPA
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Build Next.js
+        working-directory: apps/web
         run: |
-          cd web
           npm ci --no-audit --no-fund
+          npm run typecheck
           npm run build
-          test -f dist/index.html || { echo "::error::build não produziu dist/index.html"; exit 1; }
-          echo "ok  dist/ construído"
-          ls -la dist dist/assets
-
-      - name: A demo sobe e responde sem chave de API
-        run: |
-          # Prova o caminho que o avaliador percorre: servidor no ar, SPA servido,
-          # e uma pergunta respondida de ponta a ponta no modo offline — sem
-          # Ollama, sem chave, sem rede.
-          uv run --no-sync python -m src.agent.api &
-          SERVIDOR=$!
-          trap 'kill $SERVIDOR 2>/dev/null || true' EXIT
-          for _ in $(seq 1 40); do
-            curl -sf http://127.0.0.1:8000/api/saude >/dev/null && break
-            sleep 0.5
-          done
-
-          curl -sf http://127.0.0.1:8000/api/saude | tee /tmp/saude.json
-          grep -q '"spa_construido":true' /tmp/saude.json \
-            || { echo "::error::a API não enxergou web/dist"; exit 1; }
-
-          curl -sf http://127.0.0.1:8000/ | grep -qi '<div id="root">' \
-            || { echo "::error::a raiz não serviu o index.html do SPA"; exit 1; }
-          echo "ok  SPA servido em /"
-
-          curl -sf -X POST http://127.0.0.1:8000/api/perguntar \
-            -H 'Content-Type: application/json' \
-            -d '{"pergunta":"Qual loja teve a maior venda por m² em dezembro?","modo":"offline"}' \
-            > /tmp/turno.json
-          uv run --no-sync python - <<'PY'
-          import json, sys
-          t = json.load(open("/tmp/turno.json", encoding="utf-8"))["turno"]
-          assert t["passos"], "o turno não registrou nenhuma chamada de ferramenta"
-          assert t["veredito"] is not None, "o guardrail não rodou"
-          print(f"ok  ferramentas={[p['ferramenta'] for p in t['passos']]} "
-                f"guardrail_ok={t['veredito']['ok']}")
-          PY
-
-      - name: Guardar os entregáveis gerados
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: entregaveis-sinteticos
-          path: |
-            reports/
-            slides/
-            data/processed/
-          if-no-files-found: warn
-          retention-days: 14

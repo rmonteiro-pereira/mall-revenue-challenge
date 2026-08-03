@@ -1,0 +1,33 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: shopping-performance
+version: 2.0.0
+status: active
+name: Shopping performance
+description:
+  purpose: Canonical monthly performance data for analytics, prediction and controlled agent tools.
+  limitations: One annual cycle; month and event are perfectly confounded; no store area is available.
+team:
+  - username: shopping-intelligence
+    role: owner
+servers:
+  production:
+    type: local
+    path: data/silver/shopping_clean.parquet
+schema:
+  - name: shopping_clean
+    physicalType: table
+    properties:
+      - {name: month_number, physicalType: integer, required: true, primaryKey: true}
+      - {name: month_name, physicalType: string, required: true}
+      - {name: store_id, physicalType: string, required: true, primaryKey: true}
+      - {name: store_name, physicalType: string, required: true}
+      - {name: sales_per_sqm, physicalType: number, required: true, description: Sales per square metre in BRL}
+      - {name: rent_per_sqm, physicalType: number, required: true, description: Rent per square metre in BRL}
+      - {name: visitor_flow_thousands, physicalType: number, required: true, description: Visitor flow in thousands}
+      - {name: event_name, physicalType: string, required: true}
+quality:
+  - {type: sql, description: Unique store and month, query: "store_id + month_number is unique"}
+  - {type: custom, description: Exactly 12 months per store}
+  - {type: custom, description: Exactly 10 stores per month}
+

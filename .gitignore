@@ -1,71 +1,37 @@
-# Dado do empregador — NUNCA comitar. Entregue em repo privado, nao no publico.
-data/raw/
-# O .pbix EMBUTE os dados. Versao com dado real vai so na entrega privada.
-powerbi/*-real.pbix
-*.pbix.bak
-
-# SPA da demo: artefato derivado nao entra no git, mesma regra dos renders.
-# O pacote de entrega leva o dist/ ja construido para ninguem depender de ter
-# Node na hora da apresentacao; o repositorio constroi do fonte com `make demo`.
-web/node_modules/
-web/dist/
-web/tsconfig.tsbuildinfo
-_capturas/
-
 .venv/
-# Aponta o interpretador para o .venv local e destrava o kernel do notebook no VS Code.
-# E configuracao de maquina, nao do projeto: quem usa outro editor nao precisa, e o caminho
-# so vale para quem criou o venv aqui.
-.vscode/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 __pycache__/
 *.pyc
-.ipynb_checkpoints/
 .env
 .env.*
 !.env.example
-data/processed/*.csv
-# _fonte.json: proveniencia de cada build. Reescrito a cada execucao do pipeline
-# e carrega o hash do arquivo do empregador - artefato local, como os CSVs ao lado.
-data/processed/*.json
+.vscode/
+
+data/raw/
+data/bronze/
+data/quarantine/
+data/silver/
+data/gold/
+data/processed/
+artifacts/
+mlruns/
+mlflow.db
 reports/*.json
-!reports/.gitkeep
-# Excecao deliberada: os JSON brutos do benchmark do roster de LLMs. reports/*.json e
-# ignorado porque os artefatos do pipeline (modelo_sazonal, pca, insights...) carregam
-# valores apurados sobre a base do empregador. Estes nao: `src.agent.bench` roda sobre a
-# fixture sintetica do agente (forcar_fixture=True) e o arquivo guarda metricas do
-# MODELO - ferramenta escolhida, validade de esquema, latencia, VRAM - mais trechos das
-# respostas, que sobre a fixture nao sao medicoes do shopping. Sao a fonte de todo numero
-# de docs/BENCHMARK-ROSTER.md; sem eles versionados, a tabela vira afirmacao sem arquivo.
-# Sao dois porque o contra-experimento roda com outro teto de saida, e protocolos
-# diferentes nao se misturam num arquivo so.
-!reports/benchmark-roster.json
-!reports/benchmark-teto-saida.json
-
-# --- Comunicacao: entregaveis renderizados sobre dado REAL ---
-# O relatorio, o slide e as tabelas de apoio sao gerados a partir de data/processed/, que ja esta
-# protegido acima. Renderizados sobre a base do empregador eles reproduzem os mesmos valores
-# (projecao.csv traz serie_mensal linha a linha; o SVG do slide codifica os 12 meses nas coordenadas),
-# entao commita-los anularia a protecao. Mesma logica do *-real.pbix.
-# Regenerar com: mall report build && mall report exportar
-powerbi/dados_apoio/*.csv
+reports/*.html
+reports/*.pdf
 reports/RELATORIO.md
-reports/RELATORIO.html
-reports/RELATORIO.pdf
-slides/slide.html
-slides/slide.pdf
-slides/slide.png
+
+apps/web/node_modules/
+apps/web/.next/
+apps/web/out/
+
+*.pbix.bak
+powerbi/*-real.pbix
 powerbi/BUILD.md
-powerbi/VALORES-ESPERADOS.md
-dashboard/index.html
-
-# Pasta de entrega: renders sobre o dado REAL (model_card, CH2-ANALISE) quando
-# OFL_DIR_ENTREGA nao aponta para fora do repositorio. Ver CONTRATO-ISSUES #21:
-# a versao versionada de docs/model_card.md e docs/CH2-ANALISE.md e SEMPRE a
-# sintetica, e o CI compara o render do clone limpo com o commitado.
+dashboard/
 entrega/
-
-# Saida de benchmark local de LLM: log de `ollama pull` e sondas do runner. Nao e
-# entregavel, nao e reproduzivel entre maquinas (depende de GPU e de quais modelos
-# estao baixados), e chega a centenas de KB de barra de progresso. Estava sem
-# rastreio E sem ignore, que e o estado em que um `git add` distraido publica.
+slides/
+_capturas/
 .bench/
