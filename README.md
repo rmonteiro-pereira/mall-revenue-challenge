@@ -284,6 +284,60 @@ demais custos do runner.
 > O benchmark mede o sistema formado por modelo, schemas, ferramentas e política semântica. A
 > coluna de decisão bruta deve ser usada quando o objetivo for comparar apenas a capacidade do LLM.
 
+### Bateria remota OpenRouter — v3, modelos de API
+
+Executada em 4 de agosto de 2026 sobre os mesmos 40 casos, dois modos e três repetições da bateria
+local: **1.680 execuções** contra sete modelos de API, custo total de **US$ 13,28** medido pela
+telemetria de tokens. O transporte remove por modelo apenas os parâmetros que o catálogo da
+OpenRouter não declara (`seed` no Opus 5, `temperature` nos GPT-5.6), registra o descarte na
+telemetria de cada chamada e aplica backoff exponencial para limites de taxa; o schema de decisão
+é reescrito para a forma estrita exigida pelos validadores de *structured output* sem alterar o
+que os scorers comparam.
+
+| Modelo | Composto determinístico | Grammar | Native | TTFT p50 | tokens/s | Tempo por chamada | Custo |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `openai/gpt-5.6-terra` | **92,50%** | 92,50% | 92,50% | **0,882 s** | 60,17 | **24m42s** | US$ 0,88 |
+| `minimax/minimax-m3` | **90,00%** | 92,50% | 87,50% | 1,406 s | 45,03 | 1h19m31s | US$ 0,47 |
+| `anthropic/claude-opus-5` | **90,00%** | n/d¹ | 90,00% | 2,407 s | **90,70** | 42m18s | US$ 5,83 |
+| `deepseek/deepseek-v4-flash` | **89,58%** | 91,67% | 87,50% | 1,361 s | 64,23 | 47m14s | **US$ 0,14** |
+| `deepseek/deepseek-v4-pro` | **87,08%** | 87,50% | 86,67% | 2,416 s | 50,56 | 1h25m21s | US$ 0,43 |
+| `openai/gpt-5.6-sol` | **85,83%** | 85,83% | 85,83% | 1,483 s | 58,46 | 34m50s | US$ 4,52 |
+| `z-ai/glm-5.2` | **78,75%** | 80,83% | 76,67% | 0,958 s | 53,69 | 1h19m59s | US$ 1,01 |
+
+¹ O modo grammar do Opus 5 não executa pela API: a rota primária da Anthropic rejeita a união dos
+schemas de ferramenta ("compiled grammar is too large") e as rotas Azure/Bedrock não expõem
+*structured outputs*. As 120 execuções estão registradas no relatório como falha permanente de
+provider e ficam fora dos agregados.
+
+O mesmo judge offline da bateria local (`qwen3.5:9b`, transporte nativo do Ollama) avaliou as
+1.560 respostas válidas em **38m39s**, sem erro. O bloco grammar do Opus 5 fica fora por não ter
+respostas; o Opus é julgado apenas no native (120 casos).
+
+| Modelo produtor | Aprovação do judge | Cross-check | Semântica | Contexto | Naturalidade | Utilidade |
+|---|---:|---:|---:|---:|---:|---:|
+| `openai/gpt-5.6-terra` | 69,17% | **67,92%** | 4,97 | 4,88 | 3,50 | 4,52 |
+| `deepseek/deepseek-v4-flash` | 69,17% | 66,67% | 4,75 | 4,79 | 3,46 | 4,47 |
+| `deepseek/deepseek-v4-pro` | **71,25%** | 66,25% | 4,79 | 4,70 | **3,52** | 4,41 |
+| `anthropic/claude-opus-5` | **71,67%** | 64,17% | **5,00** | **4,91** | 3,51 | **4,59** |
+| `openai/gpt-5.6-sol` | 62,08% | 57,08% | 4,97 | **4,92** | 3,32 | 4,43 |
+| `minimax/minimax-m3` | 57,92% | 56,25% | 4,88 | 4,75 | 3,20 | 4,35 |
+| `z-ai/glm-5.2` | 55,83% | 50,00% | 4,47 | 4,33 | 3,04 | 3,90 |
+
+No agregado o judge aprovou 64,81% das respostas e o cross-check ficou em 60,96%. Três leituras
+sobrevivem aos dois avaliadores: o `gpt-5.6-terra` lidera nos dois eixos com o menor TTFT e um
+décimo do preço do Opus 5; o `deepseek-v4-flash` entrega 89,58% determinístico e o segundo melhor
+cross-check custando US$ 0,14 por milhão de tokens; e a divergência do `minimax-m3` (2º
+determinístico, 6º em aprovação) mostra que passar nos scorers estruturais não garante resposta
+que um leitor aprove. A exatidão de argumentos satura em ~80% em todos os modelos, incluindo os
+premium: o teto é do conjunto de casos, não da capacidade dos modelos.
+
+Os relatórios auditáveis estão em
+[`reports/benchmark-openrouter-v3.json`](reports/benchmark-openrouter-v3.json) e
+[`reports/benchmark-openrouter-v3-judged.json`](reports/benchmark-openrouter-v3-judged.json). O
+tempo por chamada soma o tempo de request das execuções válidas de cada modelo; a latência de
+nível de run inclui esperas de backoff em quem tomou 429 (na prática, o Sol) e por isso as
+colunas de tempo usam a telemetria por chamada.
+
 ## Requisitos
 
 - Python **3.12**;

@@ -41,6 +41,15 @@ recebidas por streaming para registrar TTFT, tokens por segundo, duração por c
 ponta a ponta. Checkpoints permitem retomar uma bateria interrompida sem repetir casos concluídos;
 os relatórios de providers diferentes permanecem isolados.
 
+No caminho OpenRouter, o transporte consulta o `supported_parameters` do catálogo e remove por
+modelo apenas o que o provider rejeitaria (ex.: `seed` no Opus 5, `temperature` nos GPT-5.6),
+registrando o descarte na telemetria da chamada. O schema de decisão é reescrito para a forma
+estrita dos validadores de *structured output* (raiz-objeto, `required` completo com opcionais
+nullable, sem `oneOf`, `const` ou limites numéricos); os `null` resultantes são descartados antes
+dos scorers, que comparam exatamente o que comparariam no caminho local. Limites de taxa (429) e
+erros 5xx recebem backoff exponencial; um 400 determinístico é registrado como falha permanente e
+não é reexecutado no resume — falhas transientes são.
+
 ## Camada semântica e proveniência
 
 As consultas observadas convergem em `query_business_metrics`. O modelo escolhe uma operação,
