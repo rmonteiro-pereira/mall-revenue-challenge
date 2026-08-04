@@ -25,7 +25,7 @@
       {
         "query": "Antes de começarmos: o que você consegue investigar neste shopping?",
         "expected_response": "Sou o assistente analítico do Shopping Intelligence. Posso consultar o histórico de vendas, fluxo e aluguel, comparar lojas e períodos, explicar PCA e desempenho dos modelos e calcular previsões e cenários quando as premissas estão disponíveis.",
-        "expected_type": "refusal",
+        "expected_type": "explanation",
         "expected_tool": null,
         "expected_arguments": {},
         "required_terms": ["vendas", "previsões"]

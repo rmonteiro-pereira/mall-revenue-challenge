@@ -159,6 +159,10 @@ def _mentioned_months(query: str) -> list[int]:
 
 def _explicit_intent(query: str) -> str | None:
     normalized = query.casefold()
+    if ("explica" in normalized or "explique" in normalized) and (
+        "previs" in normalized or "proje" in normalized
+    ):
+        return "explain_prediction"
     if (
         "limita" in normalized
         or "caus" in normalized
@@ -171,10 +175,6 @@ def _explicit_intent(query: str) -> str | None:
         or "afirmar com seguranca" in normalized
     ):
         return "limitations"
-    if ("explica" in normalized or "explique" in normalized) and (
-        "previs" in normalized or "proje" in normalized
-    ):
-        return "explain_prediction"
     if "por que" in normalized and any(
         term in normalized for term in ("modelo", "previs", "resultado", "nisso")
     ):
@@ -227,7 +227,14 @@ def _route_intent(request: AgentRequest, tools: AgentTools) -> str:
         for previous in reversed(previous_queries):
             if intent := _explicit_intent(previous):
                 return intent
-            if _explicit_metric(previous, tools):
+            previous_normalized = previous.casefold()
+            if _explicit_metric(previous, tools) and (
+                not _is_follow_up(previous)
+                or any(
+                    term in previous_normalized
+                    for term in ("volte", "qual era", "de volta")
+                )
+            ):
                 return "historical"
     return "historical"
 
