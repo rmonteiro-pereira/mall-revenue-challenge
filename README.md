@@ -24,6 +24,40 @@ Links técnicos: [arquitetura](docs/ARCHITECTURE.md) · [dados](docs/DATA.md) ·
 [agente](docs/AGENT.md) · [Power BI](docs/POWERBI.md) ·
 [RFC arquitetural](RFC-001-shopping-intelligence.md)
 
+A mesma visão executiva existe em duas superfícies, com a mesma linguagem visual e os mesmos
+números:
+
+| Dashboard web (Next.js) | Power BI (projeto PBIP) |
+|---|---|
+| ![Visão executiva no dashboard web](docs/images/dashboard-web.png) | ![Visão executiva no Power BI](docs/images/powerbi-dashboard.png) |
+
+### Slide de insights
+
+O resumo de uma lâmina pedido pelo desafio fica em [`slides/slide.html`](slides/slide.html) —
+16:9 no formato do PowerPoint, com [PDF](slides/slide.pdf) pronto para apresentação. Ele usa a
+paleta e os componentes dos dois dashboards, e todo número vem de `reports/*.json`; nenhum é
+digitado. Para regerar o PNG e o PDF a partir do HTML: `node apps/web/scripts/render-slide.mjs`.
+
+![Slide de insights — Mais fluxo, não mais aluguel](slides/slide.png)
+
+## Produtos analíticos
+
+### Power BI — produto executivo principal
+
+O projeto [`powerbi/MallRevenue.pbip`](powerbi/MallRevenue.pbip) entrega três páginas navegáveis:
+visão executiva, estrutura multivariada/PCA e modelo/cenário. O modelo semântico TMDL e o relatório
+PBIR são versionados como código; os números abaixo foram carregados da mesma camada Gold usada
+pela API e pelo dashboard web.
+
+![Visão executiva do Power BI com dados reais](docs/images/powerbi-dashboard.png)
+
+### Dashboard web — exploração e interação
+
+A aplicação Next.js complementa o Power BI com cross-filter entre gráficos, filtros combináveis,
+drill-through por loja, páginas analíticas, simulador conectado à API e assistente multi-turno.
+
+![Dashboard web do Shopping Intelligence](docs/images/dashboard-web.png)
+
 ## Problema e proposta de valor
 
 Gestores precisam relacionar produtividade comercial, aluguel, fluxo de visitantes, sazonalidade
@@ -38,6 +72,21 @@ registros em quatro capacidades complementares:
    explicações e simulações condicionais.
 4. **Consulta em linguagem natural:** agente restrito a ferramentas tipadas, com recusas para
    conceitos ausentes da base e verificação dos números antes da resposta.
+
+## Cobertura do enunciado
+
+| Requisito solicitado | Resposta entregue | Evidência reproduzível |
+|---|---|---|
+| Analisar vendas/m², aluguel/m² e fluxo | EDA descritiva e relacional, decomposição entre/dentro das lojas e diferenças mensais | `notebooks/01_eda.ipynb`, `artifacts/eda/`, página **Analytics** |
+| Incorporar sazonalidade e eventos | Índices mensais, filtros e visualizações; confundimento mês–evento declarado explicitamente | `data/gold/dashboard_metrics.parquet`, Power BI e dashboard web |
+| Construir pipeline Python | Bronze → gate ODCS/Pandera → Silver → Gold, com proveniência, quarentena e execução idempotente | `shopping pipeline`, `contracts/`, `src/shopping_ai/data/` |
+| Produzir relatório Power BI | PBIP com visão executiva, PCA e modelo/cenário, consumindo tabelas Gold e dados de apoio publicados | `powerbi/MallRevenue.pbip`, `shopping powerbi`, `docs/POWERBI.md` |
+| Aplicar PCA às variáveis relevantes | Padronização, KMO, Bartlett, análise paralela, variância, cargas, scores e bootstrap por loja | `notebooks/02_pca.ipynb`, `artifacts/pca/`, páginas **PCA** web e Power BI |
+| Desenvolver modelo preditivo | Dummy, Bayesian Ridge, GAM e CatBoost comparados em rolling origin; holdout final e transferência para lojas | `notebooks/03_model_selection.ipynb`, `artifacts/models/`, tabela nesta página |
+| Criar agente LLM preditivo | Consultas históricas, comparação, previsão, cenário, analytics e recusas seguras por ferramentas determinísticas | `src/shopping_ai/agent/`, página **Assistente**, `docs/demo/AGENT_GOLDEN_CONVERSATION.md` |
+| Apresentar insights de negócio | Sazonalidade, heterogeneidade entre lojas, relações condicionais, incerteza e limites causais | `reports/technical_report.md`, Power BI e páginas **Analytics**, **PCA** e **Modelos** |
+| Entregar código e documentação | Instalação, arquitetura, operação, testes e troubleshooting documentados no repositório | este README, `docs/`, `RFC-001-shopping-intelligence.md` |
+| Entregar relatório e demonstração | Relatório técnico, roteiro reproduzível e conversa golden de demonstração | `reports/technical_report.md`, `reports/demo_script.md`, `data/demo/golden_conversation.json` |
 
 ## Arquitetura
 

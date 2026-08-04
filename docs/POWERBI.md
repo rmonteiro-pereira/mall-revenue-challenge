@@ -5,6 +5,8 @@ azul-marinho com filtros de loja, mês, evento e trimestre; mesmos seis KPIs; a 
 previsão tracejada depois de dezembro; ranking e distribuição por loja; matriz de sazonalidade;
 o painel de simulação; e as páginas de estrutura (PCA) e de modelo & cenário.
 
+![Visão executiva no Power BI Desktop](images/powerbi-dashboard.png)
+
 Nada dele é editado à mão. O modelo (TMDL) e o relatório (PBIR) são emitidos por
 `src/shopping_ai/powerbi/` e conferidos por gates que rodam offline:
 
