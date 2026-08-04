@@ -33,12 +33,12 @@ números:
 
 ### Slide de insights
 
-O resumo de uma lâmina pedido pelo desafio fica em [`slides/slide.html`](slides/slide.html) —
-16:9 no formato do PowerPoint, com [PDF](slides/slide.pdf) pronto para apresentação. Ele usa a
+O resumo de uma lâmina pedido pelo desafio fica em [`slides/slide.html`](slides/slide.html),
+em 16:9 no formato do PowerPoint, com [PDF](slides/slide.pdf) pronto para apresentação. Ele usa a
 paleta e os componentes dos dois dashboards, e todo número vem de `reports/*.json`; nenhum é
 digitado. Para regerar o PNG e o PDF a partir do HTML: `node apps/web/scripts/render-slide.mjs`.
 
-![Slide de insights — Mais fluxo, mais aluguel](slides/slide.png)
+![Slide de insights: Mais fluxo, mais aluguel](slides/slide.png)
 
 ## Produtos analíticos
 
@@ -204,7 +204,7 @@ inteiramente novo permanece fraca e é reportada separadamente do forecast de lo
 
 ## Benchmark do agente
 
-O golden compartilhado em `data/eval/agent_cases.jsonl` contém 36 casos distribuídos entre
+O golden compartilhado em `data/eval/agent_cases.jsonl` contém 40 casos distribuídos entre
 histórico, períodos, previsão, cenários, analytics, grounding, segurança causal, recusa e
 recuperação de erros. A avaliação cobre duas camadas:
 
@@ -223,25 +223,47 @@ O LLM-as-judge é executado offline em baterias noturnas e de release, fora do c
 API. A política, a cadência e as proteções contra otimização enviesada estão documentadas em
 [`docs/evaluation/LLM_JUDGE_POLICY.md`](docs/evaluation/LLM_JUDGE_POLICY.md).
 
-### Última bateria publicada — v3
+### Última bateria publicada — v4, com cross-check por LLM-as-judge
 
-Executada em 3 de agosto de 2026 com 36 casos, dois modos e três repetições por modelo: 1.080
-execuções concluídas em **3h44min**, sem erro operacional. TTFT é a mediana até o primeiro token
-da etapa de resposta; tokens/s agrega os tokens gerados pelo tempo de avaliação do Ollama.
+Executada em 4 de agosto de 2026 com 40 casos, dois modos e três repetições por modelo: **1.200
+execuções** concluídas em **4h55min46s**, sem erro operacional. TTFT é a mediana até o primeiro
+token da etapa de resposta; tokens/s agrega os tokens gerados pelo tempo de avaliação do Ollama.
 
-| Modelo | Composto | Grammar | Native | TTFT p50 | tokens/s | Tempo total |
+| Modelo | Composto determinístico | Grammar | Native | TTFT p50 | tokens/s | Tempo total |
 |---|---:|---:|---:|---:|---:|---:|
-| `qwen3.5:9b` | **100,00%** | 100,00% | 100,00% | 0,310 s | 127,91 | 16m29s |
-| `qwen3-coder:30b` | **95,83%** | 98,15% | 93,52% | 0,189 s | 207,29 | 7m25s |
-| `qwen3.6:27b` | **90,74%** | 91,67% | 89,81% | 0,464 s | 47,66 | 49m12s |
-| `gpt-oss:20b` | **85,65%** | 93,52% | 77,78% | 0,324 s | 175,83 | 18m21s |
-| `Nemotron 49B Q3_K_S` | **81,48%** | 75,00% | 87,96% | 0,504 s | 27,81 | 2h11m54s |
+| `qwen3.5:9b` | **95,00%** | 92,50% | **97,50%** | 0,317 s | 125,70 | 19m26s |
+| `qwen3.6:27b` | **92,08%** | 92,50% | 91,67% | 0,503 s | 47,08 | 1h03m25s |
+| `qwen3-coder:30b` | **85,83%** | 84,17% | 87,50% | **0,201 s** | **206,68** | **8m46s** |
+| `Nemotron 49B Q3_K_S` | **85,83%** | 76,67% | 95,00% | 0,598 s | 28,17 | 2h59m25s |
+| `gpt-oss:20b` | **74,58%** | 85,00% | 64,17% | 0,326 s | 176,77 | 23m16s |
 
-O relatório auditável está em
-[`reports/benchmark-roster-v3.json`](reports/benchmark-roster-v3.json); a edição
-[`v2`](reports/benchmark-roster-v2.json) permanece disponível para comparação. A soma por modelo
-mede o tempo ponta a ponta de seus 216 casos; o tempo total de parede inclui troca e carregamento
-de modelos, persistência dos checkpoints e demais custos do runner.
+O judge avaliou offline exatamente as respostas persistidas nessa bateria; não repetiu a chamada
+ao modelo produtor. Para reduzir autoavaliação, `qwen3.6:27b` julgou as respostas de
+`qwen3.5:9b`, enquanto `qwen3.5:9b` julgou os demais modelos. As 1.200 avaliações terminaram em
+**35m25s**, sem erro. “Cross-check” exige simultaneamente sucesso determinístico e aprovação do
+judge; as quatro notas usam escala de 1 a 5.
+
+| Modelo produtor | Aprovação do judge | Cross-check | Semântica | Contexto | Naturalidade | Utilidade |
+|---|---:|---:|---:|---:|---:|---:|
+| `qwen3.5:9b` | **100,00%** | **95,00%** | **5,00** | **5,00** | **4,44** | **4,90** |
+| `qwen3-coder:30b` | 74,17% | 65,83% | **5,00** | 4,83 | 3,66 | 4,55 |
+| `qwen3.6:27b` | 69,58% | 65,83% | 4,97 | 4,82 | 3,59 | 4,58 |
+| `Nemotron 49B Q3_K_S` | 75,83% | 65,42% | 4,97 | 4,78 | 3,65 | 4,68 |
+| `gpt-oss:20b` | 49,58% | 41,25% | 4,80 | 4,70 | 3,07 | 4,03 |
+
+No agregado, o judge aprovou 73,83% das respostas e o cross-check ficou em 66,67%. O resultado
+mais relevante é consistente entre os dois avaliadores: `qwen3.5:9b` lidera em qualidade, contexto,
+naturalidade e utilidade, enquanto `qwen3-coder:30b` é o mais rápido. A diferença entre aprovação
+do judge e cross-check também expõe falhas estruturadas de roteamento, argumentos ou execução que
+uma resposta linguisticamente boa pode ocultar.
+
+Os relatórios auditáveis estão em
+[`reports/benchmark-roster-v4.json`](reports/benchmark-roster-v4.json) e
+[`reports/benchmark-roster-v4-judged.json`](reports/benchmark-roster-v4-judged.json). As edições
+[`v3`](reports/benchmark-roster-v3.json) e [`v2`](reports/benchmark-roster-v2.json) permanecem
+disponíveis para comparação. A soma por modelo mede o tempo ponta a ponta de seus 240 casos; o
+tempo total de parede inclui troca e carregamento de modelos, persistência dos checkpoints e
+demais custos do runner.
 
 > O benchmark mede o sistema formado por modelo, schemas, ferramentas e política semântica. A
 > coluna de decisão bruta deve ser usada quando o objetivo for comparar apenas a capacidade do LLM.
