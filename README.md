@@ -239,6 +239,34 @@ O LLM-as-judge é executado offline em baterias noturnas e de release, fora do c
 API. A política, a cadência e as proteções contra otimização enviesada estão documentadas em
 [`docs/evaluation/LLM_JUDGE_POLICY.md`](docs/evaluation/LLM_JUDGE_POLICY.md).
 
+### Leaderboard unificado — local × API
+
+Mesmos 40 casos, mesmos dois modos, mesmos scorers e mesmo juiz offline nas duas baterias; o que
+muda é a origem: os locais rodam quantizados via Ollama numa única GPU de 24 GB, os de API rodam
+na precisão servida pelo provider. O composto determinístico é diretamente comparável; o
+cross-check carrega a política anti-autoavaliação (juízes distintos por produtor) e deve ser lido
+como tendência, não como régua fina.
+
+| Modelo | Origem | Composto | Grammar | Native | Cross-check | TTFT p50 |
+|---|---|---:|---:|---:|---:|---:|
+| `qwen3.5:9b` | Local | **95,00%** | 92,50% | **97,50%** | **95,00%** | 0,317 s |
+| `openai/gpt-5.6-terra` | API | 92,50% | 92,50% | 92,50% | 67,92% | 0,882 s |
+| `qwen3.6:27b` | Local | 92,08% | 92,50% | 91,67% | 65,83% | 0,503 s |
+| `minimax/minimax-m3` | API | 90,00% | 92,50% | 87,50% | 56,25% | 1,406 s |
+| `anthropic/claude-opus-5` | API | 90,00% | n/d | 90,00% | 64,17% | 2,407 s |
+| `deepseek/deepseek-v4-flash` | API | 89,58% | 91,67% | 87,50% | 66,67% | 1,361 s |
+| `deepseek/deepseek-v4-pro` | API | 87,08% | 87,50% | 86,67% | 66,25% | 2,416 s |
+| `openai/gpt-5.6-sol` | API | 85,83% | 85,83% | 85,83% | 57,08% | 1,483 s |
+| `qwen3-coder:30b` | Local | 85,83% | 84,17% | 87,50% | 65,83% | **0,201 s** |
+| `Nemotron 49B Q3_K_S` | Local | 85,83% | 76,67% | 95,00% | 65,42% | 0,598 s |
+| `z-ai/glm-5.2` | API | 78,75% | 80,83% | 76,67% | 50,00% | 0,958 s |
+| `gpt-oss:20b` | Local | 74,58% | 85,00% | 64,17% | 41,25% | 0,326 s |
+
+A leitura mais importante da tabela: o campeão geral é um 9B **local** — o sistema de schemas,
+política semântica e guards faz um modelo pequeno e bem acoplado superar modelos de API dezenas de
+vezes maiores neste domínio fechado. Entre os de API, o `gpt-5.6-terra` é o único que encosta, e o
+`deepseek-v4-flash` é o melhor custo-benefício. Os detalhes de cada bateria seguem abaixo.
+
 ### Última bateria publicada — v4, com cross-check por LLM-as-judge
 
 Executada em 4 de agosto de 2026 com 40 casos, dois modos e três repetições por modelo: **1.200
