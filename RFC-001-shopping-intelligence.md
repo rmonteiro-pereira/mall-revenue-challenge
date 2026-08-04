@@ -430,14 +430,17 @@ O PCA **não determina causalmente** quais variáveis aumentam vendas e não sub
 A análise principal utilizará variáveis numéricas padronizadas, com versão documentada da matriz. A configuração inicial será:
 
 ```text
-sales_per_sqm
 rent_per_sqm
-visitor_flow_thousands
+sales_lag1
+visitor_flow_lag1
 month_sin
 month_cos
+promotional_period
+rent_increased
 ```
 
-A presença de `sales_per_sqm` permite analisar sua covariação com os demais indicadores no PCA descritivo. Essa matriz não será reutilizada como entrada do modelo preditivo de forma a causar vazamento.
+`sales_per_sqm` permanece fora da matriz do PCA. O fluxo entra como `visitor_flow_lag1`, conhecido
+antes do fechamento do mês previsto, e todas as variáveis são padronizadas antes da decomposição.
 
 Variáveis categóricas não serão arbitrariamente convertidas em números ordinais. Uma análise com one-hot poderá ser feita como sensibilidade, claramente separada.
 
@@ -447,11 +450,15 @@ Variáveis categóricas não serão arbitrariamente convertidas em números ordi
 2. Aplicar `StandardScaler` ajustado à matriz completa somente para a análise descritiva.
 3. Ajustar PCA por SVD.
 4. Calcular componentes, scores, loadings e variância explicada.
-5. Avaliar estabilidade dos loadings por bootstrap.
+5. Avaliar estabilidade dos loadings por bootstrap em blocos de loja, pareando componentes e
+   alinhando seus sinais a uma solução de referência.
 6. Interpretar componentes com base em magnitude e sinal dos loadings.
 7. Cruzar scores com loja e mês para visualização.
 
-### 8.4 Estatísticas e diagnósticos obrigatórios
+### 8.4 Estatísticas e diagnósticos
+
+KMO e Bartlett são tratados como descrições exploratórias: seus testes usuais pressupõem
+observações independentes, condição que o painel mensal por loja não satisfaz.
 
 - matriz de correlação;
 - teste de esfericidade de Bartlett;
@@ -582,15 +589,16 @@ Configuração conservadora:
 Features iniciais:
 
 - `rent_per_sqm`;
-- `visitor_flow_thousands`;
-- `store_id` ou categórica equivalente;
-- `month_sin`;
-- `month_cos`;
-- grupo amplo de evento, quando defensável;
-- interação limitada `visitor_flow × promotional_period`.
+- `sales_lag1`;
+- `visitor_flow_lag1`;
+- `visitor_flow_rolling_3`, sempre calculada após `shift(1)`;
+- `visitor_flow_growth_lag1`;
+- `store_category`.
 
 Regras:
 
+- o instante de previsão é o início do mês; fluxo e vendas correntes são indisponíveis;
+- aluguel é aceito porque o valor contratual do mês é conhecido antecipadamente;
 - não usar simultaneamente mês one-hot e evento individual, pois são perfeitamente colineares na base;
 - não criar features derivadas do alvo usando observações do fold de teste;
 - qualquer agregação por loja deve ser ajustada somente no treino do fold;
@@ -601,49 +609,52 @@ Regras:
 
 ## 11. Validação e seleção do modelo
 
-### Decisão ADR-003 — Leave-One-Group-Out, não Leave-One-Out por linha
+### Decisão ADR-003 — Rolling origin, não partição aleatória por linha
 
 ## 11.1 Validação principal
 
-**Leave-One-Month-Out**:
+**Rolling origin**:
 
-- 12 folds;
-- em cada fold, todas as 10 lojas de um mês são reservadas para teste;
-- reduz vazamento entre observações que compartilham o mesmo mês/evento;
-- mede generalização para um período não observado.
+- seis folds de seleção, de abril a setembro;
+- em cada fold, todas as lojas do mês são previstas;
+- o treino contém exclusivamente meses anteriores ao teste;
+- mede forecast sem acesso a períodos futuros.
 
-## 11.2 Stress test
+## 11.2 Transferência entre lojas
 
-**Leave-One-Store-Out**:
+São reportados dois cenários temporais por loja:
 
 - 10 folds;
-- avalia generalização para uma loja nova;
-- features dependentes da identidade/histórico da loja devem ser removidas ou calculadas sem acesso à loja de teste.
+- remove integralmente cada loja do treino;
+- treina nas demais lojas até setembro e prevê o último trimestre da loja removida;
+- no primeiro cenário, mantém os lags operacionais conhecidos da loja reservada;
+- no cold start real, mascara vendas e fluxo anteriores da loja;
+- usa categoria em vez de identidade da loja no modelo generalista.
 
 ## 11.3 Teste temporal adicional
 
 ```text
 Treino: janeiro–setembro
-Teste: outubro–dezembro
+Holdout final: outubro–dezembro, sem participação na seleção
 ```
 
-Esse teste é apresentado como stress test, pois contém apenas três meses e não substitui a validação principal.
+Esse teste concentra o trimestre de maior nível e complementa os seis folds da validação principal.
 
 ## 11.4 Tuning
 
 Quando houver tuning:
 
 ```text
-Loop externo: Leave-One-Month-Out
-Loop interno: GroupKFold por mês
+Loop externo: rolling origin
+Loop interno: cortes temporais anteriores ao mês externo
 ```
 
 O espaço de busca será pequeno e definido em YAML.
 
 ## 11.5 Métricas
 
-- MAE — métrica principal;
-- RMSE;
+- RMSE — métrica principal;
+- MAE;
 - R²;
 - MAPE ou sMAPE apenas se numericamente apropriado;
 - erro por loja;
@@ -828,9 +839,7 @@ flowchart TD
 ## 15.4 Ferramentas
 
 ```text
-get_historical_metrics
-compare_stores
-compare_periods
+query_business_metrics
 predict_sales
 simulate_scenario
 compare_scenarios
@@ -1205,8 +1214,10 @@ Cada ferramenta do agente será um comando determinístico com:
 class PredictSalesInput(BaseModel):
     store_id: str
     month: int
-    visitor_flow_thousands: float
-    event_group: str
+    rent_per_sqm: float
+    store_category: str
+    sales_lag1: float | None
+    visitor_flow_lag1: float | None
 
 class PredictionResult(BaseModel):
     predicted_sales_per_sqm: float
@@ -1699,7 +1710,7 @@ demo_script.md
 - Bayesian Ridge;
 - GAM;
 - CatBoost;
-- Leave-One-Month-Out;
+- rolling origin e cold start;
 - leaderboard.
 
 ### Dia 3 — API, observabilidade e agente
@@ -1760,8 +1771,8 @@ O harness avançado com MLflow será implementado somente após o fluxo principa
 
 - Dummy + três modelos comparados nos mesmos folds;
 - nenhuma transformação ajustada fora do treino;
-- validação Leave-One-Month-Out;
-- stress test por loja;
+- validação rolling origin;
+- stress test de cold start por loja;
 - champion versionado;
 - previsões e erros publicados.
 
@@ -1805,7 +1816,7 @@ O harness avançado com MLflow será implementado somente após o fluxo principa
 | Risco | Mitigação |
 |---|---|
 | Overfitting | Regularização, modelos simples, validação agrupada e tuning pequeno. |
-| Vazamento mês/evento | Leave-One-Month-Out e exclusão de representações redundantes. |
+| Vazamento temporal | Rolling origin e features deslocadas antes de qualquer agregação. |
 | Alegação causal indevida | Avisos explícitos em relatórios, API, dashboards e agente. |
 | Alucinação numérica | Tool calling obrigatório e validação pós-resposta. |
 | Extrapolação perigosa | Limites, detecção out-of-distribution e sinalização. |
@@ -1827,7 +1838,7 @@ O harness avançado com MLflow será implementado somente após o fluxo principa
 6. O PCA será acompanhado de KMO/Bartlett quando aplicável, variância explicada, loadings, communalities, scores, estabilidade e reconstrução.
 7. A relevância para vendas será complementada por métodos supervisionados.
 8. Os candidatos serão **Bayesian Ridge**, **GAM regularizado** e **CatBoost**, além do Dummy baseline.
-9. A validação principal será **Leave-One-Month-Out**.
+9. A validação principal será **rolling origin**, com RMSE como métrica de seleção.
 10. O Power BI será o dashboard principal.
 11. O Next.js será uma interface complementar integrada à FastAPI.
 12. O agente será um produto central, orientado por ferramentas e baixa alucinação.

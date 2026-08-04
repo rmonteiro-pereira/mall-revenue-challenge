@@ -32,8 +32,8 @@ registros em quatro capacidades complementares:
 
 1. **Monitoramento executivo:** KPIs, séries mensais, ranking de lojas, sazonalidade e filtros
    cruzados no dashboard web e no projeto Power BI.
-2. **Diagnóstico analítico:** EDA, decomposição da variação entre e dentro das lojas, investigação
-   do paradoxo de Simpson, testes de resíduos e PCA interpretável.
+2. **Diagnóstico analítico:** EDA, decomposição da variação entre e dentro das lojas, correlações
+   em diferenças mensais, diagnóstico preditivo e PCA interpretável.
 3. **Decisão assistida:** previsão de `sales_per_sqm`, intervalo empírico, comparação de modelos,
    explicações e simulações condicionais.
 4. **Consulta em linguagem natural:** agente restrito a ferramentas tipadas, com recusas para
@@ -74,11 +74,11 @@ flowchart LR
 - **Camada semântica:** entidades, agregações, unidades e limitações ficam declaradas em
   `configs/semantic_metrics.yaml`. API, dashboard e agente consomem os mesmos artefatos Gold.
 - **Analytics:** a EDA cobre integridade, distribuições, sazonalidade, variação *between/within*,
-  heterocedasticidade e resíduos. O PCA publica Bartlett, KMO, análise paralela, loadings,
+  diferenças mensais e poder preditivo de lags. O PCA publica Bartlett, KMO, análise paralela, loadings,
   comunalidades, contribuições, scores, reconstrução e estabilidade por bootstrap.
-- **Modelagem:** os candidatos são comparados por MAE em *Leave-One-Month-Out*, com
-  *Leave-One-Store-Out* e validação temporal como testes de estresse. A seleção favorece o modelo
-  mais simples quando seu MAE está até 1% do melhor resultado.
+- **Modelagem:** os candidatos são comparados por RMSE pooled em validação temporal expansiva.
+  Transferência para loja inédita com histórico e cold start sem histórico são testes distintos.
+  A seleção favorece o modelo mais simples quando seu RMSE está até 1% do melhor resultado.
 - **API:** endpoints tipados para histórico, metadados, EDA, PCA, leaderboard, previsões,
   simulações, explicações e consultas ao agente. Cada resposta HTTP recebe um `X-Request-ID`.
 - **Dashboard web:** visão executiva responsiva com filtros por loja, mês, trimestre e evento,
@@ -118,25 +118,27 @@ agente — não apenas na documentação.
 
 ## Resultados do modelo preditivo
 
-Os candidatos foram avaliados nos mesmos folds *Leave-One-Month-Out* (LOMO). O champion publicado
-é o **Bayesian Ridge**, que obteve o menor erro e preserva coeficientes auditáveis. Os números
+Os candidatos foram avaliados por *rolling origin*: cada mês de abril a setembro foi previsto com
+treino restrito aos meses anteriores. Outubro a dezembro foi preservado como holdout final. O
+champion publicado é o **GAM regularizado**. Os números
 abaixo vêm de `artifacts/models/model_leaderboard.csv`.
 
 | Modelo | MAE (R$/m²) | RMSE (R$/m²) | R² | sMAPE |
 |---|---:|---:|---:|---:|
-| **Bayesian Ridge** | **112,45** | **133,53** | **0,912** | **6,34%** |
-| CatBoost | 205,79 | 248,29 | 0,687 | 11,33% |
-| GAM | 217,36 | 244,12 | 0,610 | 11,66% |
-| Dummy | 456,72 | 542,52 | -0,363 | 25,30% |
+| **GAM regularizado** | **200,42** | **256,71** | **0,729** | **11,00%** |
+| CatBoost | 233,28 | 292,02 | 0,649 | 13,13% |
+| Bayesian Ridge | 266,88 | 341,66 | 0,520 | 16,27% |
+| Dummy | 406,31 | 520,56 | -0,115 | 23,09% |
 
 No teste temporal separado — treino de janeiro a setembro e teste de outubro a dezembro — o
-champion registrou MAE de **R$ 252,05/m²**, RMSE de **R$ 289,98/m²** e R² de **0,776**. O intervalo
-empírico de 95% soma ao ponto previsto resíduos entre **-R$ 238,31/m²** e **+R$ 233,47/m²**.
+champion registrou MAE de **R$ 391,94/m²**, RMSE de **R$ 468,33/m²** e R² de **0,414**. A banda
+heurística soma ao ponto previsto resíduos entre **-R$ 313,21/m²** e **+R$ 477,68/m²**; ela não é
+um intervalo de previsão calibrado independentemente.
 
-O teste de estresse *Leave-One-Store-Out* foi substancialmente mais difícil: o Bayesian Ridge
-obteve MAE de **R$ 315,73/m²** e R² de **-0,930**. Esse resultado é publicado deliberadamente: com
-apenas dez lojas, o modelo é apropriado para projeções condicionais dentro do painel observado,
-mas não demonstra generalização confiável para uma loja com perfil inteiramente novo.
+Uma loja inédita com seus lags operacionais disponíveis teve RMSE de **R$ 556,80/m²**. No
+*cold start* real, em que vendas e fluxo anteriores da própria loja são desconhecidos, o RMSE
+subiu para **R$ 723,21/m²**. Com apenas dez lojas, a generalização para um perfil inteiramente
+novo permanece fraca e é reportada separadamente do forecast de lojas conhecidas.
 
 ## Benchmark do agente
 
@@ -145,6 +147,8 @@ histórico, períodos, previsão, cenários, analytics, grounding, segurança ca
 recuperação de erros. A avaliação cobre duas camadas:
 
 - `shopping evaluate`: execução determinística e rápida dos contratos do agente;
+- `shopping conversations`: 92 turnos multi-turn divididos entre regressão e desafios
+  adversariais, com agregação por capacidade e dimensão;
 - `shopping benchmark`: comparação opt-in de LLMs locais via Ollama, usando *tool calling* nativo
   e saída JSON restrita por gramática.
 
@@ -152,6 +156,10 @@ Cada caso registra a decisão bruta do modelo, argumentos, eventual intervençã
 semântica, execução da ferramenta, resposta final e reparos de grounding. O sucesso composto exige
 roteamento, schema, argumentos, execução, grounding, expectativas comportamentais e idioma. Essa
 separação evita atribuir ao modelo ganhos produzidos pelos controles do sistema.
+
+O LLM-as-judge é executado offline em baterias noturnas e de release, fora do caminho crítico da
+API. A política, a cadência e as proteções contra otimização enviesada estão documentadas em
+[`docs/evaluation/LLM_JUDGE_POLICY.md`](docs/evaluation/LLM_JUDGE_POLICY.md).
 
 ### Última bateria publicada — v3
 
@@ -256,6 +264,8 @@ uv run --no-sync shopping web
 | `shopping train` | Valida candidatos, seleciona e publica o champion |
 | `shopping evaluate` | Executa os 36 casos determinísticos do agente |
 | `shopping evaluate --track` | Registra métricas e relatório no MLflow local |
+| `shopping conversations` | Executa as suítes conversacionais de regressão e adversarial |
+| `shopping conversations --suite adversarial` | Isola os 48 turnos adversariais |
 | `shopping benchmark` | Exibe o plano do benchmark sem ocupar a GPU |
 | `shopping benchmark --execute` | Executa a bateria local planejada via Ollama |
 | `shopping benchmark --config <arquivo>` | Seleciona outro provider/roster, como OpenRouter |
