@@ -21,6 +21,7 @@ from shopping_ai.modeling.registry import (
     create_predictor,
 )
 from shopping_ai.modeling.validation import (
+    paired_rmse_fold_bootstrap,
     validate_cold_start,
     validate_rolling_origin,
     validate_temporal,
@@ -83,6 +84,11 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
     )
     residuals = champion_validation.predictions["residual"].to_numpy()
     interval = [float(np.quantile(residuals, 0.025)), float(np.quantile(residuals, 0.975))]
+    selection_uncertainty = {
+        result.model_name: paired_rmse_fold_bootstrap(champion_validation, result)
+        for result in primary_results
+        if result.model_name != champion_name
+    }
 
     output = settings.artifacts_dir / "models"
     output.mkdir(parents=True, exist_ok=True)
@@ -118,7 +124,9 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
     nowcast.fit(frame[list(NOWCAST_FEATURES)], frame[TARGET])
     joblib.dump(nowcast, nowcast_model_path)
     nowcast_residuals = np.asarray(nowcast_residuals, dtype=float)
-    temporal = validate_temporal(frame, champion_name)
+    temporal = validate_temporal(
+        frame, champion_name, residual_interval=(interval[0], interval[1])
+    )
     metadata = {
         "model_name": champion_name,
         "model_version": model_version,
@@ -127,6 +135,14 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
         "target": TARGET,
         "validation": "rolling_origin_months_4_to_9",
         "selection_rule": "Lowest RMSE; prefer simpler model when within 1% of the best.",
+        "selection_uncertainty": {
+            "method": (
+                "Paired fold bootstrap of the pooled-RMSE difference (champion minus "
+                "challenger) over the six selection folds; point-estimate ranking is "
+                "not statistically separable when the interval crosses zero."
+            ),
+            "champion_minus_challenger": selection_uncertainty,
+        },
         "residual_interval_95": interval,
         "final_holdout": temporal,
         "interval_method": (
@@ -137,6 +153,9 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
             "model_name": "bayesian_ridge",
             "model_version": f"conditional-nowcast-{run_id}",
             "features": list(NOWCAST_FEATURES),
+            "oof_validation": "rolling_origin_months_4_to_12",
+            "oof_mae": float(np.abs(nowcast_residuals).mean()),
+            "oof_rmse": float(np.sqrt(np.mean(nowcast_residuals**2))),
             "residual_interval_95": [
                 float(np.quantile(nowcast_residuals, 0.025)),
                 float(np.quantile(nowcast_residuals, 0.975)),

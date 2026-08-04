@@ -123,22 +123,33 @@ treino restrito aos meses anteriores. Outubro a dezembro foi preservado como hol
 champion publicado é o **GAM regularizado**. Os números
 abaixo vêm de `artifacts/models/model_leaderboard.csv`.
 
-| Modelo | MAE (R$/m²) | RMSE (R$/m²) | R² | sMAPE |
-|---|---:|---:|---:|---:|
-| **GAM regularizado** | **200,42** | **256,71** | **0,729** | **11,00%** |
-| CatBoost | 233,28 | 292,02 | 0,649 | 13,13% |
-| Bayesian Ridge | 266,88 | 341,66 | 0,520 | 16,27% |
-| Dummy | 406,31 | 520,56 | -0,115 | 23,09% |
+| Modelo | MAE (R$/m²) | RMSE (R$/m²) | R² | sMAPE | Viés (R$/m²) |
+|---|---:|---:|---:|---:|---:|
+| **GAM regularizado** | **200,42** | **256,71** | **0,729** | **11,00%** | **-122,52** |
+| CatBoost | 233,28 | 292,02 | 0,649 | 13,13% | -128,50 |
+| Bayesian Ridge | 266,88 | 341,66 | 0,520 | 16,27% | -99,96 |
+| Dummy | 406,31 | 520,56 | -0,115 | 23,09% | -165,87 |
+
+A vantagem do champion não é estatisticamente separável nos seis folds: o bootstrap pareado da
+diferença de RMSE, publicado em `champion_metadata.json`, tem IC95 de **[-69; +15]** contra o
+CatBoost e **[-204; +43]** contra o Bayesian Ridge. A regra vigente escolhe o menor RMSE pontual
+e prefere o mais simples dentro de 1%. O viés negativo de todos os candidatos indica subpredição
+sistemática.
 
 No teste temporal separado — treino de janeiro a setembro e teste de outubro a dezembro — o
-champion registrou MAE de **R$ 391,94/m²**, RMSE de **R$ 468,33/m²** e R² de **0,414**. A banda
-heurística soma ao ponto previsto resíduos entre **-R$ 313,21/m²** e **+R$ 477,68/m²**; ela não é
-um intervalo de previsão calibrado independentemente.
+champion registrou MAE de **R$ 391,94/m²**, RMSE de **R$ 468,33/m²**, R² de **0,414** e viés de
+**-R$ 289,25/m²**. A banda heurística soma ao ponto previsto resíduos entre **-R$ 313,21/m²** e
+**+R$ 477,68/m²**; ela não é um intervalo de previsão calibrado independentemente e cobriu
+**73,3%** dos resíduos desse holdout, número publicado nos metadados.
 
-Uma loja inédita com seus lags operacionais disponíveis teve RMSE de **R$ 556,80/m²**. No
-*cold start* real, em que vendas e fluxo anteriores da própria loja são desconhecidos, o RMSE
-subiu para **R$ 723,21/m²**. Com apenas dez lojas, a generalização para um perfil inteiramente
-novo permanece fraca e é reportada separadamente do forecast de lojas conhecidas.
+A transferência para lojas é medida no mesmo quarto trimestre do holdout, portanto acumula o custo
+da extrapolação sazonal. Uma loja inédita com seus lags operacionais disponíveis teve RMSE de
+**R$ 556,80/m²**; no *cold start* real, em que vendas e fluxo anteriores da própria loja são
+mascarados, o RMSE subiu para **R$ 723,21/m²** — ganho pequeno sobre o Dummy na mesma condição
+(**R$ 796,90/m²**). Nessas duas condições o Bayesian Ridge supera o champion (**R$ 385,04/m²** e
+**R$ 546,19/m²**, no leaderboard), o que restringe o champion ao caso de uso principal: forecast
+de curto prazo para lojas operantes. Com apenas dez lojas, a generalização para um perfil
+inteiramente novo permanece fraca e é reportada separadamente do forecast de lojas conhecidas.
 
 ## Benchmark do agente
 

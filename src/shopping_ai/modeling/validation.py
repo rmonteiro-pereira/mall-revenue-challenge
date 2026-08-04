@@ -207,13 +207,60 @@ def validate_cold_start(
     )
 
 
-def validate_temporal(frame: pd.DataFrame, model_name: str) -> dict[str, float | str]:
+def validate_temporal(
+    frame: pd.DataFrame,
+    model_name: str,
+    residual_interval: tuple[float, float] | None = None,
+) -> dict[str, float | str]:
     train = frame[frame["month_number"] <= 9]
     test = frame[frame["month_number"] >= 10]
     model = create_predictor(model_name)
     model.fit(train[list(FEATURES)], train[TARGET])
     predicted = np.asarray(model.predict(test[list(FEATURES)]), dtype=float)
-    return {
+    actual = test[TARGET].to_numpy(dtype=float)
+    summary: dict[str, float | str] = {
         "strategy": "train_jan_sep_test_oct_dec",
-        **_metrics(test[TARGET].to_numpy(), predicted),
+        **_metrics(actual, predicted),
+    }
+    if residual_interval is not None:
+        low, high = residual_interval
+        holdout_residuals = actual - predicted
+        summary["residual_band_coverage"] = float(
+            np.mean((holdout_residuals >= low) & (holdout_residuals <= high))
+        )
+    return summary
+
+
+def paired_rmse_fold_bootstrap(
+    champion: ValidationResult,
+    challenger: ValidationResult,
+    n_boot: int = 2000,
+    seed: int = 42,
+) -> dict[str, float]:
+    """Fold-level paired bootstrap of the pooled-RMSE difference (champion minus challenger).
+
+    Both results must come from the same folds so per-prediction errors stay paired.
+    """
+    keys = ["fold", "store_id", "month_number"]
+    merged = champion.predictions[keys + ["residual"]].merge(
+        challenger.predictions[keys + ["residual"]], on=keys, suffixes=("_a", "_b")
+    )
+    grouped = {fold: part for fold, part in merged.groupby("fold")}
+    folds = np.array(sorted(grouped))
+    rng = np.random.default_rng(seed)
+    diffs = np.empty(n_boot)
+    for index in range(n_boot):
+        sample = pd.concat(
+            [grouped[fold] for fold in rng.choice(folds, size=len(folds), replace=True)],
+            ignore_index=True,
+        )
+        diffs[index] = float(
+            np.sqrt(np.mean(sample["residual_a"] ** 2))
+            - np.sqrt(np.mean(sample["residual_b"] ** 2))
+        )
+    return {
+        "rmse_diff_mean": float(diffs.mean()),
+        "rmse_diff_ci_low": float(np.quantile(diffs, 0.025)),
+        "rmse_diff_ci_high": float(np.quantile(diffs, 0.975)),
+        "prob_champion_better": float(np.mean(diffs < 0)),
     }

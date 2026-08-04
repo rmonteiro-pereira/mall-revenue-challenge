@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -46,6 +47,17 @@ def test_models_share_month_folds_and_publish_champion(tmp_path: Path) -> None:
     assert {"unseen_history_rmse", "cold_start_rmse"} <= set(leaderboard.columns)
     assert leaderboard.iloc[0].rmse <= leaderboard.iloc[-1].rmse
     assert result["champion"] != "dummy"
+
+    metadata = json.loads(Path(result["metadata"]).read_text(encoding="utf-8"))
+    challengers = metadata["selection_uncertainty"]["champion_minus_challenger"]
+    assert set(challengers) == {"dummy", "bayesian_ridge", "gam", "catboost"} - {
+        result["champion"]
+    }
+    for comparison in challengers.values():
+        assert comparison["rmse_diff_ci_low"] <= comparison["rmse_diff_ci_high"]
+        assert 0.0 <= comparison["prob_champion_better"] <= 1.0
+    assert 0.0 <= metadata["final_holdout"]["residual_band_coverage"] <= 1.0
+    assert metadata["conditional_nowcast"]["oof_rmse"] > 0.0
 
 
 def test_prediction_service_returns_version_evidence_and_interval(tmp_path: Path) -> None:

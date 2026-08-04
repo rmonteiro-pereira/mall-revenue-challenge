@@ -46,6 +46,13 @@ Essa separação evita chamar de cold start um teste que ainda utiliza os lags r
 reservada. Os intervalos por bootstrap e a banda de resíduos são exploratórios; não constituem
 intervalos inferenciais ou de previsão calibrados em uma amostra independente.
 
+Três leituras acompanham os números publicados. A vantagem do champion sobre o segundo colocado
+não é estatisticamente separável nos seis folds: o bootstrap pareado da diferença de RMSE cruza
+zero. Os resíduos exibem subpredição sistemática, maior no holdout final, e a banda de resíduos
+cobriu 73,3% desse holdout — ambos publicados nos artefatos. As duas condições de transferência
+são medidas no quarto trimestre, a mesma janela difícil do holdout; nelas o Bayesian Ridge supera
+o champion, e o cold start oferece ganho pequeno sobre o Dummy.
+
 Os resultados numéricos reproduzíveis estão em `artifacts/models/model_leaderboard.csv` e
 `artifacts/models/champion_metadata.json`.
 
