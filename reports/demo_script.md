@@ -18,3 +18,18 @@
    comparação, previsão, cenário e limite causal. Mostre que os números vêm das ferramentas da API.
 8. Encerre no Power BI, percorrendo as páginas Visão Executiva, Estrutura/PCA e Modelo/Cenário e
    deixando claro que ele é o dashboard executivo principal.
+
+## Gravação automatizada
+
+Com API e frontend ativos, a mesma sequência pode ser gravada sem respostas pré-renderizadas:
+
+```powershell
+Set-Location apps/web
+node scripts/record-demo.mjs
+ffmpeg -y -i ../../reports/demo/shopping-intelligence-demo.webm `
+  -c:v libx264 -preset medium -crf 24 -pix_fmt yuv420p -movflags +faststart `
+  ../../reports/demo/shopping-intelligence-demo.mp4
+```
+
+O script percorre os produtos reais, executa a conversa golden pela interface e termina nas três
+páginas capturadas do Power BI. O WebM intermediário pode ser descartado depois da conversão.

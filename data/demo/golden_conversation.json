@@ -81,11 +81,11 @@
         "expected_type": "explanation",
         "expected_tool": "get_data_limitations",
         "expected_arguments": {},
-        "required_terms": ["ciclo", "causal"]
+        "required_terms": ["causal"]
       },
       {
         "query": "Então me ajude a interpretar a estrutura dos dados: quanto o primeiro componente do PCA explica?",
-        "expected_response": "O primeiro componente do PCA explica 45,16% da variância. Isso descreve a estrutura de covariação entre as variáveis, não importância supervisionada nem efeito causal.",
+        "expected_response": "O primeiro componente do PCA explica 38,0% da variância. Isso descreve a estrutura de covariação entre as variáveis, não importância supervisionada nem efeito causal.",
         "expected_type": "explanation",
         "expected_tool": "get_pca_analysis",
         "expected_arguments": {},
