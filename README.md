@@ -86,8 +86,10 @@ flowchart LR
   simulador e assistente preditivo.
 - **Agente:** grafo de escopo, seleção de ferramenta, execução, composição e validação. O LLM não
   calcula métricas; ele escolhe entre ferramentas validadas e redige respostas a partir do payload.
-- **Power BI:** o projeto PBIP e seu modelo semântico permanecem versionados em `powerbi/`. A CLI
-  verifica sua estrutura e integridade sem modificar os arquivos.
+- **Power BI:** porte da visão executiva da web como projeto PBIP versionado em `powerbi/` —
+  modelo TMDL e relatório PBIR emitidos por código, lendo a mesma camada Gold e os mesmos
+  artefatos que a API serve. A CLI regenera (`build`), confere (`verify`) e exporta os dados de
+  apoio da previsão e do simulador (`export`). Detalhes em `docs/POWERBI.md`.
 
 ## Dados e rigor analítico
 
@@ -280,7 +282,9 @@ uv run --no-sync shopping web
 | `shopping benchmark` | Exibe o plano do benchmark sem ocupar a GPU |
 | `shopping benchmark --execute` | Executa a bateria local planejada via Ollama |
 | `shopping benchmark --config <arquivo>` | Seleciona outro provider/roster, como OpenRouter |
-| `shopping powerbi` | Verifica a integridade do projeto Power BI |
+| `shopping powerbi` | Gates do projeto Power BI: schema, referências de campo e CRLF |
+| `shopping powerbi build` | Reemite `powerbi/` a partir dos emissores e roda os gates |
+| `shopping powerbi export` | Gera `powerbi/dados_apoio/` com o modelo publicado |
 | `shopping serve` | Inicia a FastAPI; aceita `--host`, `--port` e `--reload` |
 | `shopping web` | Inicia o Next.js em modo de desenvolvimento |
 | `shopping web --build` | Gera o build de produção do frontend |
@@ -438,8 +442,9 @@ npx playwright install chromium
   necessário para operar pipeline, API, dashboard ou agente determinístico.
 - **OpenRouter rejeita a execução:** confirme `OPENROUTER_API_KEY`, saldo e disponibilidade dos
   modelos. O plano sem `--execute` não exige credencial nem consome crédito.
-- **Power BI:** use `shopping powerbi` antes de abrir `powerbi/MallRevenue.pbip`; o pipeline nunca
-  escreve nesse diretório.
+- **Power BI:** rode `shopping powerbi export` (após pipeline, analytics e train) antes de abrir
+  `powerbi/MallRevenue.pbip`; em outra máquina ajuste o parâmetro `PastaDados`. `shopping powerbi`
+  confere o projeto sem modificá-lo; só `build` e `export` escrevem em `powerbi/`.
 - **Correlação de incidentes:** envie `X-Request-ID` nas chamadas HTTP ou use o valor devolvido no
   header e nos logs estruturados.
 
