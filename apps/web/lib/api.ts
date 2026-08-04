@@ -17,7 +17,10 @@ export type LeaderboardRow = {
   mae_ci_low: number;
   mae_ci_high: number;
   rmse: number;
-  loso_mae: number;
+  rmse_ci_low: number;
+  rmse_ci_high: number;
+  unseen_history_rmse: number;
+  cold_start_rmse: number;
 };
 
 export type ValidationPredictionRow = {

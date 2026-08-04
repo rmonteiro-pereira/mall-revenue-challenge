@@ -35,9 +35,9 @@ export function ModelsOverview() {
   const query = useQuery({ queryKey: ["models"], queryFn: () => api<LeaderboardRow[]>("/models/leaderboard") });
   if (query.isPending) return <Loading />;
   if (query.error) return <ErrorState message={query.error.message} />;
-  return <Page title="Modelos" subtitle="Todos os candidatos avaliados nos mesmos meses reservados.">
-    <div className="card overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-slate-500"><tr><th className="py-2">Modelo</th><th>MAE</th><th>Intervalo do MAE</th><th>RMSE</th><th>Stress por loja</th></tr></thead><tbody>{query.data.map((row, index) => <tr className="border-t" key={row.model}><td className="py-4 font-semibold capitalize">{row.model.replace("_", " ")}{index === 0 && <span className="ml-2 rounded-full bg-teal/10 px-2 py-1 text-xs text-teal">champion</span>}</td><td>{decimal(row.mae)}</td><td>{decimal(row.mae_ci_low)} – {decimal(row.mae_ci_high)}</td><td>{decimal(row.rmse)}</td><td>{decimal(row.loso_mae)}</td></tr>)}</tbody></table></div>
-    <div className="card text-sm leading-6 text-slate-600">A validação principal reserva um mês completo por vez. O teste por loja mede transferência para estabelecimentos não observados e não substitui a validação principal.</div>
+  return <Page title="Modelos" subtitle="Comparação temporal em rolling origin, de abril a setembro.">
+    <div className="card overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-slate-500"><tr><th className="py-2">Modelo</th><th>MAE</th><th>RMSE (IC exploratório)</th><th>Loja inédita com histórico</th><th>Cold start real</th></tr></thead><tbody>{query.data.map((row, index) => <tr className="border-t" key={row.model}><td className="py-4 font-semibold capitalize">{row.model.replace("_", " ")}{index === 0 && <span className="ml-2 rounded-full bg-teal/10 px-2 py-1 text-xs text-teal">champion</span>}</td><td>{decimal(row.mae)}</td><td>{decimal(row.rmse)} ({decimal(row.rmse_ci_low)} – {decimal(row.rmse_ci_high)})</td><td>{decimal(row.unseen_history_rmse)}</td><td>{decimal(row.cold_start_rmse)}</td></tr>)}</tbody></table></div>
+    <div className="card text-sm leading-6 text-slate-600">A seleção usa somente previsões para meses posteriores ao treino. A transferência para loja inédita é mostrada em dois cenários distintos: com histórico operacional conhecido e sem qualquer histórico da nova loja. Outubro a dezembro ficam reservados para a avaliação temporal final.</div>
   </Page>;
 }
 
@@ -45,4 +45,3 @@ function Page({ title, subtitle, children }: { title: string; subtitle: string; 
   return <div className="space-y-6"><header><p className="page-kicker">Shopping Intelligence</p><h1 className="page-title">{title}</h1><p className="mt-2 text-slate-500">{subtitle}</p></header>{children}</div>;
 }
 function Stat({ label, value }: { label: string; value: string }) { return <div className="card"><p className="metric-label">{label}</p><p className="metric-value">{value}</p></div>; }
-

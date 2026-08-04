@@ -84,15 +84,15 @@ export function Dashboard() {
         latestByStore.set(row.store_id, row);
       }
       const baselines = Array.from(latestByStore.values());
-      const points = await Promise.all([1, 2].map(async (futureMonth, index) => {
+      const points = await Promise.all([1].map(async (futureMonth, index) => {
         const results = await Promise.all(baselines.map((row) => api<PredictionResult>("/predictions", {
           method: "POST",
           body: JSON.stringify({
             store_id: row.store_id,
             month_number: futureMonth,
             rent_per_sqm: row.rent_per_sqm,
-            visitor_flow_thousands: row.visitor_flow_thousands,
             event_name: "Sem evento especial",
+            forecast_horizon: 1,
           }),
         })));
         return {

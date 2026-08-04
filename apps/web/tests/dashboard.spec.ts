@@ -86,3 +86,83 @@ test("filtered history keeps the real forecast cutoff and annual seasonality ref
   await expect(page.getByTestId("sales-timeline").getByText("Jan +1", { exact: true })).toBeVisible();
   await expect(page.getByTestId("sales-timeline").getByText("Fev +1", { exact: true })).toBeVisible();
 });
+
+test("agent preserves submitted messages and the conversation history", async ({ page }) => {
+  const requests: Array<{
+    query: string;
+    history: Array<{ role: "user" | "assistant"; content: string }>;
+  }> = [];
+  await page.route("**/agent/query", async (route) => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        answer: "A pergunta está fora do domínio de desempenho do shopping.",
+        answer_type: "refusal",
+        evidence: [],
+        limitations: [],
+        request_id: "req-regression-test",
+        tool_calls: [],
+      }),
+    });
+  });
+
+  await page.goto("/agent");
+  const input = page.getByRole("textbox", { name: "Pergunta" });
+  await input.fill("Pergunta original");
+  await page.getByRole("button", { name: "Enviar pergunta" }).click();
+  await expect(page.getByTestId("submitted-query")).toHaveText("Pergunta original");
+
+  await input.fill("Segunda pergunta");
+  await page.getByRole("button", { name: "Enviar pergunta" }).click();
+
+  await expect(page.getByTestId("conversation-exchange")).toHaveCount(2);
+  await expect(page.getByTestId("submitted-query")).toHaveText([
+    "Pergunta original",
+    "Segunda pergunta",
+  ]);
+  await expect(input).toHaveValue("");
+  expect(requests[0].history).toEqual([]);
+  expect(requests[1].history).toEqual([
+    { role: "user", content: "Pergunta original" },
+    {
+      role: "assistant",
+      content: "A pergunta está fora do domínio de desempenho do shopping.",
+    },
+  ]);
+});
+
+test("long agent conversations scroll inside the chat instead of growing the page", async ({ page }) => {
+  await page.route("**/agent/query", async (route) => {
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        answer: "Resposta analítica preservada no histórico da conversa.",
+        answer_type: "explanation",
+        evidence: [],
+        limitations: [],
+        request_id: "req-scroll-test",
+        tool_calls: [],
+      }),
+    });
+  });
+
+  await page.goto("/agent");
+  const input = page.getByRole("textbox", { name: "Pergunta" });
+  for (let turn = 1; turn <= 8; turn += 1) {
+    await input.fill(`Pergunta número ${turn} sobre o shopping`);
+    await page.getByRole("button", { name: "Enviar pergunta" }).click();
+    await expect(page.getByTestId("conversation-exchange")).toHaveCount(turn);
+    await expect(page.getByTestId("assistant-response")).toHaveCount(turn);
+  }
+
+  const historyDimensions = await page.getByTestId("conversation-history").evaluate((element) => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+    scrollTop: element.scrollTop,
+  }));
+  expect(historyDimensions.scrollHeight).toBeGreaterThan(historyDimensions.clientHeight);
+  expect(
+    historyDimensions.scrollHeight - historyDimensions.scrollTop - historyDimensions.clientHeight,
+  ).toBeLessThan(5);
+});
