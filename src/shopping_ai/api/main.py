@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import os
 from contextlib import asynccontextmanager
 from time import perf_counter
 
+import yaml
+from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -15,18 +18,34 @@ from shopping_ai.analytics.service import AnalyticsService
 from shopping_ai.api.routes import router
 from shopping_ai.modeling.service import PredictionService
 from shopping_ai.observability import bind_request_id, configure_logging, get_logger
+from shopping_ai.providers.llm import OpenAICompatibleProvider
 from shopping_ai.settings import load_settings
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = load_settings()
+    load_dotenv(settings.root / ".env", override=False)
     configure_logging(settings.log_level, settings.log_format)
     analytics = AnalyticsService(settings)
     predictions = PredictionService(settings)
     app.state.analytics = analytics
     app.state.predictions = predictions
-    app.state.agent = AgentService(AgentTools(analytics, predictions))
+    agent_config = yaml.safe_load(
+        (settings.root / "configs" / "agent.yaml").read_text(encoding="utf-8")
+    )
+    provider = None
+    if agent_config.get("provider") != "deterministic":
+        provider = OpenAICompatibleProvider(
+            base_url=str(agent_config["base_url"]),
+            model=str(agent_config["model"]),
+            api_key=os.getenv(str(agent_config.get("api_key_env", "")), ""),
+        )
+    app.state.agent = AgentService(
+        AgentTools(analytics, predictions),
+        provider=provider,
+        provider_routing=agent_config.get("routing") == "provider",
+    )
     yield
 
 

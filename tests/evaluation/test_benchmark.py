@@ -54,11 +54,15 @@ def test_semantic_policy_is_model_independent_and_auditable() -> None:
         "Qual foi a média de vendas?",
         None,
         {
-            "tool": "get_historical_metrics",
-            "arguments": {"metric": "sales_per_sqm", "month_number": "None"},
+            "tool": "query_business_metrics",
+            "arguments": {
+                "analysis": "summary",
+                "metric": "sales_per_sqm",
+                "month_number": "None",
+            },
         },
     )
-    assert cleaned["arguments"] == {"metric": "sales_per_sqm"}
+    assert cleaned["arguments"] == {"analysis": "summary", "metric": "sales_per_sqm"}
     assert reason == "argument_normalization"
 
 
@@ -133,8 +137,8 @@ def test_openrouter_stream_reassembles_tool_calls_and_usage() -> None:
                                 "index": 0,
                                 "id": "call_1",
                                 "function": {
-                                    "name": "get_historical_",
-                                    "arguments": '{"metric":"sales_',
+                                    "name": "query_business_",
+                                    "arguments": '{"analysis":"summary","metric":"sales_',
                                 },
                             }
                         ]
@@ -187,8 +191,8 @@ def test_openrouter_stream_reassembles_tool_calls_and_usage() -> None:
         client.close()
 
     function = raw["message"]["tool_calls"][0]["function"]
-    assert function["name"] == "get_historical_metrics"
-    assert function["arguments"] == {"metric": "sales_per_sqm"}
+    assert function["name"] == "query_business_metrics"
+    assert function["arguments"] == {"analysis": "summary", "metric": "sales_per_sqm"}
     assert raw["prompt_eval_count"] == 42
     assert raw["eval_count"] == 9
     assert raw["generation_id"] == "gen_1"
@@ -202,8 +206,9 @@ def test_heavy_benchmark_uses_the_same_behavioral_golden() -> None:
     historical = next(
         choice
         for choice in schema["oneOf"]
-        if choice["properties"]["tool"].get("const") == "get_historical_metrics"
+        if choice["properties"]["tool"].get("const") == "query_business_metrics"
     )
+    assert "analysis" in historical["properties"]["arguments"]["properties"]
     assert "metric" in historical["properties"]["arguments"]["properties"]
     assert historical["properties"]["arguments"]["additionalProperties"] is False
 

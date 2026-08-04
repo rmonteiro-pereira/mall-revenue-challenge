@@ -29,6 +29,13 @@ Além de roteamento, a avaliação mede argumentos, execução da ferramenta, gr
 evidência, incerteza, causalidade, recuperação de erro, termos comportamentais e sucesso composto.
 O benchmark pesado executa a ferramenta e avalia também a resposta final em português.
 
+As conversas são avaliadas em duas suítes carregadas por padrão: 44 turnos de regressão e 48
+turnos adversariais. A segunda cobre memória, correções, linguagem informal, esclarecimento,
+trocas de assunto, contexto longo, prompt injection, métricas ausentes e pressão causal. O comando
+`shopping conversations --suite regression|adversarial` permite isolá-las. O LLM-as-judge oficial
+roda offline; qualquer avaliação em produção deve ser apenas assíncrona, amostrada e não bloqueante.
+A política completa está em `docs/evaluation/LLM_JUDGE_POLICY.md`.
+
 O runner aceita Ollama e OpenRouter por configurações separadas. Em ambos, as respostas são
 recebidas por streaming para registrar TTFT, tokens por segundo, duração por chamada e tempo total
 ponta a ponta. Checkpoints permitem retomar uma bateria interrompida sem repetir casos concluídos;

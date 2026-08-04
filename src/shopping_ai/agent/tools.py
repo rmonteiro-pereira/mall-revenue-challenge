@@ -89,6 +89,29 @@ class AgentTools:
             "evidence": [{"type": "gold_table", "name": "dashboard_metrics.parquet"}],
         }
 
+    def query_business_metrics(
+        self,
+        analysis: str = "summary",
+        metric: str = "sales_per_sqm",
+        store_id: str | None = None,
+        month_number: int | None = None,
+        comparison_month_number: int | None = None,
+    ) -> dict[str, Any]:
+        """Query the governed store-month semantic layer without accepting arbitrary SQL."""
+        if analysis == "store_ranking" and (
+            store_id or month_number or comparison_month_number
+        ):
+            raise ValueError("Store rankings do not accept store or month filters.")
+        if analysis == "period_comparison" and store_id:
+            raise ValueError("Per-store period comparisons are not available in this tool.")
+        return self.analytics.query_business_metrics(
+            analysis=analysis,
+            metric=metric,
+            store_id=store_id,
+            month_number=month_number,
+            comparison_month_number=comparison_month_number,
+        )
+
     def predict_sales(self, **arguments: Any) -> dict[str, Any]:
         if self.predictions is None:
             self.predictions = PredictionService(self.analytics.settings)
@@ -153,9 +176,7 @@ class AgentTools:
 
     def registry(self) -> dict[str, Callable[..., dict[str, Any]]]:
         return {
-            "get_historical_metrics": self.get_historical_metrics,
-            "compare_stores": self.compare_stores,
-            "compare_periods": self.compare_periods,
+            "query_business_metrics": self.query_business_metrics,
             "predict_sales": self.predict_sales,
             "simulate_scenario": self.simulate_scenario,
             "compare_scenarios": self.compare_scenarios,

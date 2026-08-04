@@ -29,9 +29,10 @@ from shopping_ai.evaluation.scorers import (
 from shopping_ai.settings import Settings, load_settings
 
 TOOL_DESCRIPTIONS = {
-    "get_historical_metrics": "Aggregate observed sales, rent or visitor-flow history.",
-    "compare_stores": "Rank or compare stores using an observed metric.",
-    "compare_periods": "Compare two observed months or periods.",
+    "query_business_metrics": (
+        "Query observed sales, rent or visitor-flow metrics using summary, store_ranking "
+        "or period_comparison analysis."
+    ),
     "predict_sales": "Predict sales for a store and future month.",
     "simulate_scenario": "Estimate one controlled scenario against a baseline.",
     "compare_scenarios": "Compare two controlled scenarios against the same baseline.",
@@ -69,28 +70,23 @@ PREDICTION_SCHEMA = {
     "additionalProperties": False,
 }
 TOOL_PARAMETERS: dict[str, dict[str, Any]] = {
-    "get_historical_metrics": {
+    "query_business_metrics": {
         "type": "object",
         "properties": {
+            "analysis": {
+                "type": "string",
+                "enum": ["summary", "store_ranking", "period_comparison"],
+            },
             "metric": {"type": "string", "enum": METRIC_ENUM},
             "store_id": {"type": ["string", "null"]},
             "month_number": {"type": ["integer", "null"], "minimum": 1, "maximum": 12},
+            "comparison_month_number": {
+                "type": ["integer", "null"],
+                "minimum": 1,
+                "maximum": 12,
+            },
         },
-        "additionalProperties": False,
-    },
-    "compare_stores": {
-        "type": "object",
-        "properties": {"metric": {"type": "string", "enum": METRIC_ENUM}},
-        "additionalProperties": False,
-    },
-    "compare_periods": {
-        "type": "object",
-        "properties": {
-            "month_a": {"type": "integer", "minimum": 1, "maximum": 12},
-            "month_b": {"type": "integer", "minimum": 1, "maximum": 12},
-            "metric": {"type": "string", "enum": METRIC_ENUM},
-        },
-        "required": ["month_a", "month_b"],
+        "required": ["analysis", "metric"],
         "additionalProperties": False,
     },
     "predict_sales": PREDICTION_SCHEMA,

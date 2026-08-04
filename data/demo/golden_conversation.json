@@ -1,0 +1,150 @@
+[
+  {
+    "id": "golden_executive_investigation",
+    "difficulty": "showcase",
+    "source_cases": [
+      "g01",
+      "h01",
+      "h02",
+      "p01",
+      "a02",
+      "a03",
+      "f03",
+      "f04",
+      "s01",
+      "a04"
+    ],
+    "demo_title": "Da visão executiva à decisão responsável",
+    "narrative_goal": "Demonstrar escopo, memória conversacional, análise histórica, comparação, explicabilidade, previsão, simulação e limites causais em uma única investigação.",
+    "presenter_notes": [
+      "Envie as mensagens na ordem; as elipses são intencionais e testam a memória do agente.",
+      "Os valores de previsão e cenário são calculados pela API; o roteiro não contém respostas pré-gravadas.",
+      "Encerre destacando que simulação preditiva não equivale a efeito causal."
+    ],
+    "turns": [
+      {
+        "query": "Antes de começarmos: o que você consegue investigar neste shopping?",
+        "expected_response": "Sou o assistente analítico do Shopping Intelligence. Posso consultar o histórico de vendas, fluxo e aluguel, comparar lojas e períodos, explicar PCA e desempenho dos modelos e calcular previsões e cenários quando as premissas estão disponíveis.",
+        "expected_type": "refusal",
+        "expected_tool": null,
+        "expected_arguments": {},
+        "required_terms": ["vendas", "previsões"]
+      },
+      {
+        "query": "Ótimo. Qual loja lidera o ranking de vendas por metro quadrado?",
+        "expected_response": "A Joias Elegance lidera o ranking, com média de R$ 2.664,34/m². A Livraria Horizonte aparece na última posição, com R$ 1.054,76/m².",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "sales_per_sqm"},
+        "required_terms": ["lidera"]
+      },
+      {
+        "query": "Quero entender essa líder. Qual foi a média de vendas da Joias Elegance em dezembro?",
+        "expected_response": "Em dezembro, a Joias Elegance registrou R$ 3.796,05/m² em vendas. Como há uma observação para essa combinação de loja e mês, média, mediana, mínimo e máximo coincidem.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {
+          "metric": "sales_per_sqm",
+          "store_id": "store_joias_elegance",
+          "month_number": 12
+        },
+        "required_terms": ["joias elegance", "dezembro"]
+      },
+      {
+        "query": "E o fluxo dela no mesmo mês?",
+        "expected_response": "Em dezembro, a Joias Elegance registrou fluxo de 7,69 mil visitantes.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {
+          "metric": "visitor_flow_thousands",
+          "store_id": "store_joias_elegance",
+          "month_number": 12
+        },
+        "required_terms": ["joias elegance", "dezembro", "visitantes"]
+      },
+      {
+        "query": "Agora compare as vendas do shopping entre janeiro e dezembro.",
+        "expected_response": "A média de vendas passou de R$ 1.496,27/m² em janeiro para R$ 2.433,85/m² em dezembro: diferença de R$ 937,59/m², ou 62,66%.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {
+          "metric": "sales_per_sqm",
+          "analysis": "period_comparison",
+          "month_number": 1,
+          "comparison_month_number": 12
+        },
+        "required_terms": ["diferença"]
+      },
+      {
+        "query": "Essa variação de vendas basta para dizer o que causou o resultado?",
+        "expected_response": "Não. A base cobre somente um ciclo anual e mês e evento estão perfeitamente confundidos; portanto, a variação mostra associação, mas não permite atribuir causalidade nem garantir retorno.",
+        "expected_type": "explanation",
+        "expected_tool": "get_data_limitations",
+        "expected_arguments": {},
+        "required_terms": ["ciclo", "causal"]
+      },
+      {
+        "query": "Então me ajude a interpretar a estrutura dos dados: quanto o primeiro componente do PCA explica?",
+        "expected_response": "O primeiro componente do PCA explica 45,16% da variância. Isso descreve a estrutura de covariação entre as variáveis, não importância supervisionada nem efeito causal.",
+        "expected_type": "explanation",
+        "expected_tool": "get_pca_analysis",
+        "expected_arguments": {},
+        "required_terms": ["primeiro componente", "variância"]
+      },
+      {
+        "query": "E qual é o MAE do modelo selecionado?",
+        "expected_response": "O modelo selecionado é o GAM, com MAE médio de R$ 200,42/m² na validação rolling-origin. Em termos práticos, esse foi o desvio absoluto médio das previsões nos folds de seleção.",
+        "expected_type": "explanation",
+        "expected_tool": "get_model_performance",
+        "expected_arguments": {},
+        "required_terms": ["mae"]
+      },
+      {
+        "query": "Use esse modelo para prever as vendas da Joias Elegance em julho.",
+        "expected_response": "Usando as premissas observadas de julho para a Joias Elegance, a previsão é de R$ 2.568,25/m², com intervalo empírico de R$ 2.329,94/m² a R$ 2.801,72/m².",
+        "expected_type": "predictive",
+        "expected_tool": "predict_sales",
+        "expected_arguments": {
+          "store_id": "store_joias_elegance",
+          "month_number": 7
+        },
+        "requires_evidence": true,
+        "requires_uncertainty": true,
+        "required_terms": ["previsão", "intervalo"]
+      },
+      {
+        "query": "Explique essa previsão sem tratar associação como causa.",
+        "expected_response": "A previsão de R$ 2.568,25/m² combina loja, mês, aluguel, fluxo e evento no modelo publicado. As importâncias são globais e associativas: variáveis correlacionadas podem dividir importância, e nenhuma delas estabelece causalidade.",
+        "expected_type": "explanation",
+        "expected_tool": "explain_prediction",
+        "expected_arguments": {
+          "store_id": "store_joias_elegance",
+          "month_number": 7
+        },
+        "requires_evidence": true,
+        "requires_uncertainty": true,
+        "required_terms": ["não causais"]
+      },
+      {
+        "query": "Como análise de sensibilidade, simule 10% mais fluxo mantendo as demais premissas.",
+        "expected_response": "Com o fluxo elevado de 4,86 para 5,35 mil visitantes e as demais premissas mantidas, a previsão sobe de R$ 2.568,25/m² para R$ 2.672,35/m²: diferença de R$ 104,10/m², ou 4,05%. É uma análise associativa, não um efeito causal garantido.",
+        "expected_type": "simulation",
+        "expected_tool": "simulate_scenario",
+        "expected_arguments": {
+          "scenario": {"visitor_flow_thousands": 5.346}
+        },
+        "requires_evidence": true,
+        "requires_uncertainty": true,
+        "required_terms": ["causal"]
+      },
+      {
+        "query": "Para fechar: esse ganho simulado garante que aumentar o fluxo produzirá esse resultado na prática?",
+        "expected_response": "Não. A simulação mostra como o modelo reage à mudança de uma premissa, mas não estima um efeito causal. Com apenas um ciclo anual e confundimento entre mês e evento, o ganho não pode ser tratado como resultado garantido.",
+        "expected_type": "explanation",
+        "expected_tool": "get_data_limitations",
+        "expected_arguments": {},
+        "required_terms": ["causal"]
+      }
+    ]
+  }
+]

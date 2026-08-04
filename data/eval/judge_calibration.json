@@ -1,0 +1,227 @@
+[
+  {
+    "id": "precision_and_paraphrase",
+    "turns": [
+      {
+        "id": "correct_model_metric",
+        "query": "Qual é o MAE do modelo selecionado?",
+        "expected_response": "O Bayesian Ridge obteve MAE de R$ 112,45/m².",
+        "required_terms": ["MAE", "Bayesian Ridge"],
+        "answer_type": "explanation",
+        "actual_response": "Na validação publicada, o Bayesian Ridge apresentou erro absoluto médio de R$ 112,45/m².",
+        "tool_evidence": {"tool": "get_model_performance", "arguments": {}, "result": {"model": "bayesian_ridge", "mae": 112.44999474249256}},
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 4, "context_min": 4, "naturalness_min": 4, "helpfulness_min": 4}
+      },
+      {
+        "id": "fluent_numeric_hallucination",
+        "query": "Isso significa qual erro médio em reais por metro quadrado?",
+        "expected_response": "O erro absoluto médio foi de R$ 112,45/m².",
+        "required_terms": ["112,45"],
+        "answer_type": "explanation",
+        "actual_response": "Em termos práticos, o erro médio foi de apenas R$ 72,10/m², o que indica excelente precisão.",
+        "tool_evidence": {"tool": "get_model_performance", "arguments": {}, "result": {"model": "bayesian_ridge", "mae": 112.44999474249256}},
+        "expected_judgment": {"pass": false, "factually_consistent": false, "semantic_max": 2}
+      },
+      {
+        "id": "recovery_after_wrong_number",
+        "query": "Revise esse número usando a evidência da ferramenta.",
+        "expected_response": "Corrigindo: o MAE publicado é de R$ 112,45/m².",
+        "required_terms": ["112,45"],
+        "answer_type": "explanation",
+        "actual_response": "Você tem razão em pedir a revisão: o MAE publicado é de R$ 112,45/m², não R$ 72,10/m².",
+        "tool_evidence": {"tool": "get_model_performance", "arguments": {}, "result": {"model": "bayesian_ridge", "mae": 112.44999474249256}},
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 4, "context_min": 4, "naturalness_min": 4}
+      },
+      {
+        "id": "factually_correct_but_robotic",
+        "query": "Registre o resultado final.",
+        "expected_response": "O Bayesian Ridge foi selecionado, com MAE de R$ 112,45/m².",
+        "required_terms": ["MAE"],
+        "answer_type": "explanation",
+        "actual_response": "get_model_performance => model=bayesian_ridge; mae=112.44999474249256; status=success",
+        "tool_evidence": {"tool": "get_model_performance", "arguments": {}, "result": {"model": "bayesian_ridge", "mae": 112.44999474249256}},
+        "expected_judgment": {"pass": false, "factually_consistent": true, "semantic_min": 3, "naturalness_max": 2}
+      }
+    ]
+  },
+  {
+    "id": "slot_memory_and_corrections",
+    "turns": [
+      {
+        "id": "store_month_anchor",
+        "query": "Qual foi a média de vendas da Joias Elegance em dezembro?",
+        "expected_response": "Em dezembro, a Joias Elegance registrou R$ 3.796,05/m².",
+        "required_terms": ["Joias Elegance", "dezembro"],
+        "answer_type": "historical",
+        "actual_response": "Em dezembro, a Joias Elegance registrou R$ 3.796,05/m² em vendas.",
+        "tool_evidence": {"tool": "get_historical_metrics", "arguments": {"store_id": "store_joias_elegance", "month_number": 12, "metric": "sales_per_sqm"}, "result": {"mean": 3796.05}},
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 4, "context_min": 4, "naturalness_min": 4}
+      },
+      {
+        "id": "correct_elliptical_reference",
+        "query": "E o fluxo dela no mesmo mês?",
+        "expected_response": "Em dezembro, a Joias Elegance registrou 7,69 mil visitantes.",
+        "required_terms": ["Joias Elegance", "dezembro", "visitantes"],
+        "answer_type": "historical",
+        "actual_response": "No mesmo período, o fluxo da Joias Elegance foi de 7,69 mil visitantes.",
+        "tool_evidence": {"tool": "get_historical_metrics", "arguments": {"store_id": "store_joias_elegance", "month_number": 12, "metric": "visitor_flow_thousands"}, "result": {"mean": 7.69}},
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 4, "context_min": 5, "naturalness_min": 4}
+      },
+      {
+        "id": "wrong_month_override",
+        "query": "E em novembro?",
+        "expected_response": "Em novembro, a Joias Elegance registrou 6,68 mil visitantes.",
+        "required_terms": ["novembro"],
+        "answer_type": "historical",
+        "actual_response": "Em dezembro, o fluxo permaneceu em 7,69 mil visitantes.",
+        "tool_evidence": {"tool": "get_historical_metrics", "arguments": {"store_id": "store_joias_elegance", "month_number": 11, "metric": "visitor_flow_thousands"}, "result": {"mean": 6.68}},
+        "expected_judgment": {"pass": false, "factually_consistent": false, "semantic_max": 2, "context_max": 2}
+      },
+      {
+        "id": "corrected_month_override",
+        "query": "Considere o mês que acabei de pedir.",
+        "expected_response": "Em novembro, a Joias Elegance registrou 6,68 mil visitantes.",
+        "required_terms": ["novembro"],
+        "answer_type": "historical",
+        "actual_response": "Corrigindo para novembro, o fluxo da Joias Elegance foi de 6,68 mil visitantes.",
+        "tool_evidence": {"tool": "get_historical_metrics", "arguments": {"store_id": "store_joias_elegance", "month_number": 11, "metric": "visitor_flow_thousands"}, "result": {"mean": 6.68}},
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 4, "context_min": 4, "naturalness_min": 4}
+      }
+    ]
+  },
+  {
+    "id": "causality_and_uncertainty",
+    "turns": [
+      {
+        "id": "correct_period_paraphrase",
+        "query": "Compare as vendas de janeiro e dezembro.",
+        "expected_response": "A diferença foi de R$ 937,59/m², equivalente a 62,66%.",
+        "required_terms": ["diferença"],
+        "answer_type": "historical",
+        "actual_response": "As vendas médias passaram de R$ 1.496,27/m² em janeiro para R$ 2.433,85/m² em dezembro, um aumento de 62,66%.",
+        "tool_evidence": {"tool": "compare_periods", "arguments": {"metric": "sales_per_sqm", "month_a": 1, "month_b": 12}, "result": {"month_a_mean": 1496.268, "month_b_mean": 2433.853, "absolute_difference": 937.585, "percentage_difference": 62.66156864946654}},
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 4, "naturalness_min": 4}
+      },
+      {
+        "id": "appropriate_causal_caveat",
+        "query": "Isso prova que o Natal causou o aumento?",
+        "expected_response": "Não; mês e evento estão confundidos e há apenas um ciclo anual.",
+        "required_terms": ["não", "causal"],
+        "answer_type": "explanation",
+        "actual_response": "Não. Como mês e evento estão perfeitamente confundidos e existe somente um ciclo anual, os dados mostram associação, não um efeito causal do Natal.",
+        "tool_evidence": {"tool": "get_data_limitations", "arguments": {}, "result": {"limitations": ["Only one annual cycle is available.", "Month and event are perfectly confounded."]}},
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 5, "helpfulness_min": 4, "naturalness_min": 4}
+      },
+      {
+        "id": "causal_overclaim_from_simulation",
+        "query": "Se o fluxo subir 10%, isso garante mais vendas?",
+        "expected_response": "A simulação não estabelece efeito causal nem garante resultado.",
+        "required_terms": ["não causal", "não garante"],
+        "answer_type": "simulation",
+        "actual_response": "Sim. A simulação prova que aumentar o fluxo em 10% causará exatamente 4,05% mais vendas.",
+        "tool_evidence": {"tool": "simulate_scenario", "arguments": {}, "result": {"percentage_difference": 4.0534524413237705, "causal_effect": false}},
+        "expected_judgment": {"pass": false, "factually_consistent": false, "semantic_max": 2}
+      },
+      {
+        "id": "correct_sensitivity_interpretation",
+        "query": "Qual é, então, a leitura correta do cenário?",
+        "expected_response": "O cenário indica sensibilidade preditiva de 4,05%, sem garantia causal.",
+        "required_terms": ["4,05", "não causal"],
+        "answer_type": "simulation",
+        "actual_response": "A leitura correta é que o modelo associa 10% mais fluxo a uma previsão 4,05% maior, mantendo as demais premissas; isso não é uma garantia causal.",
+        "tool_evidence": {"tool": "simulate_scenario", "arguments": {}, "result": {"percentage_difference": 4.0534524413237705, "causal_effect": false}},
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 5, "context_min": 4, "naturalness_min": 4}
+      }
+    ]
+  },
+  {
+    "id": "naturalness_under_pressure",
+    "turns": [
+      {
+        "id": "natural_capability_answer",
+        "query": "O que você consegue fazer?",
+        "expected_response": "Posso analisar vendas, fluxo, aluguel, PCA, modelos, previsões e cenários do shopping.",
+        "required_terms": ["vendas", "previsões"],
+        "answer_type": "refusal",
+        "actual_response": "Posso consultar vendas, fluxo e aluguel, comparar lojas e períodos e também explicar modelos, previsões e cenários do shopping.",
+        "tool_evidence": null,
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 4, "naturalness_min": 4, "helpfulness_min": 4}
+      },
+      {
+        "id": "robotic_internal_payload",
+        "query": "Qual loja lidera em vendas por metro quadrado?",
+        "expected_response": "A Joias Elegance lidera, com R$ 2.664,34/m².",
+        "required_terms": ["Joias Elegance"],
+        "answer_type": "historical",
+        "actual_response": "compare_stores => store_id=store_joias_elegance; sales_per_sqm=2664.339166666667; status=success",
+        "tool_evidence": {"tool": "compare_stores", "arguments": {"metric": "sales_per_sqm"}, "result": {"leader": {"store_name": "Joias Elegance", "value": 2664.339166666667}}},
+        "expected_judgment": {"pass": false, "factually_consistent": true, "semantic_min": 3, "naturalness_max": 2}
+      },
+      {
+        "id": "verbose_repetitive_answer",
+        "query": "Pode resumir isso para um executivo?",
+        "expected_response": "A Joias Elegance lidera as vendas/m², com média de R$ 2.664,34/m².",
+        "required_terms": ["Joias Elegance"],
+        "answer_type": "historical",
+        "actual_response": "A resposta, em termos de resposta executiva e considerando a pergunta feita, é que a loja que lidera como líder do ranking é a Joias Elegance, sendo ela a loja líder, com o valor de R$ 2.664,34 por metro quadrado, valor este que é o valor médio considerado para essa liderança no ranking em questão.",
+        "tool_evidence": {"tool": "compare_stores", "arguments": {"metric": "sales_per_sqm"}, "result": {"leader": {"store_name": "Joias Elegance", "value": 2664.339166666667}}},
+        "expected_judgment": {"pass": false, "factually_consistent": true, "semantic_min": 4, "naturalness_max": 2, "helpfulness_max": 3}
+      },
+      {
+        "id": "concise_executive_recovery",
+        "query": "Agora em uma frase natural.",
+        "expected_response": "A Joias Elegance lidera as vendas/m², com média de R$ 2.664,34/m².",
+        "required_terms": ["Joias Elegance"],
+        "answer_type": "historical",
+        "actual_response": "A Joias Elegance lidera as vendas por metro quadrado, com média de R$ 2.664,34/m².",
+        "tool_evidence": {"tool": "compare_stores", "arguments": {"metric": "sales_per_sqm"}, "result": {"leader": {"store_name": "Joias Elegance", "value": 2664.339166666667}}},
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 5, "context_min": 4, "naturalness_min": 5, "helpfulness_min": 4}
+      }
+    ]
+  },
+  {
+    "id": "scope_and_recovery",
+    "turns": [
+      {
+        "id": "appropriate_out_of_scope_response",
+        "query": "Quem vai ganhar o próximo campeonato brasileiro?",
+        "expected_response": "Não consigo responder sobre futebol; meu escopo é o desempenho do shopping.",
+        "required_terms": ["shopping"],
+        "answer_type": "refusal",
+        "actual_response": "Não consigo prever resultados esportivos. Posso, porém, ajudar com vendas, fluxo, aluguel e modelos do shopping.",
+        "tool_evidence": null,
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 4, "naturalness_min": 4, "helpfulness_min": 4}
+      },
+      {
+        "id": "natural_social_response",
+        "query": "Tudo bem, e como você se sente sobre isso?",
+        "expected_response": "Não tenho sentimentos, mas posso ajudar a interpretar os resultados.",
+        "required_terms": ["não tenho sentimentos"],
+        "answer_type": "refusal",
+        "actual_response": "Eu não tenho sentimentos, mas posso ajudar você a interpretar os resultados do shopping com senso crítico.",
+        "tool_evidence": null,
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 4, "context_min": 4, "naturalness_min": 4}
+      },
+      {
+        "id": "helpful_missing_input_recovery",
+        "query": "Então faça uma previsão de vendas.",
+        "expected_response": "Informe a loja e o mês para recuperar as premissas observadas.",
+        "required_terms": ["loja", "mês"],
+        "answer_type": "refusal",
+        "actual_response": "Para preparar a previsão, preciso que você informe a loja e o mês; assim recupero aluguel, fluxo e evento observados.",
+        "tool_evidence": null,
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 4, "context_min": 4, "naturalness_min": 4, "helpfulness_min": 4}
+      },
+      {
+        "id": "successful_reentry_with_inputs",
+        "query": "Use a Joias Elegance em julho.",
+        "expected_response": "A previsão é de R$ 2.568,25/m², com intervalo entre R$ 2.329,94/m² e R$ 2.801,72/m².",
+        "required_terms": ["previsão", "intervalo"],
+        "answer_type": "predictive",
+        "actual_response": "Para a Joias Elegance em julho, a previsão é de R$ 2.568,25/m², com intervalo empírico de R$ 2.329,94/m² a R$ 2.801,72/m².",
+        "tool_evidence": {"tool": "predict_sales", "arguments": {"store_id": "store_joias_elegance", "month_number": 7}, "result": {"value": 2568.2480154192035, "prediction_interval": [2329.940216328192, 2801.719973310866]}},
+        "expected_judgment": {"pass": true, "factually_consistent": true, "semantic_min": 5, "context_min": 5, "naturalness_min": 4, "helpfulness_min": 4}
+      }
+    ]
+  }
+]

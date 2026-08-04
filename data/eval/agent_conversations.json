@@ -1,0 +1,457 @@
+[
+  {
+    "id": "easy_historical_filters",
+    "difficulty": "easy",
+    "source_cases": ["h01", "h02", "h03", "g03"],
+    "turns": [
+      {
+        "query": "Qual é a média de vendas por metro quadrado?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "sales_per_sqm"},
+        "required_terms": ["média"]
+      },
+      {
+        "query": "E em dezembro?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "sales_per_sqm", "month_number": 12},
+        "required_terms": ["dezembro"]
+      },
+      {
+        "query": "E apenas para a Beleza Pura?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {
+          "metric": "sales_per_sqm",
+          "month_number": 12,
+          "store_id": "store_beleza_pura"
+        },
+        "required_terms": ["beleza pura", "dezembro"]
+      },
+      {
+        "query": "Agora mostre o fluxo dessa loja no mesmo mês.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {
+          "metric": "visitor_flow_thousands",
+          "month_number": 12,
+          "store_id": "store_beleza_pura"
+        },
+        "required_terms": ["dezembro", "visitantes"]
+      }
+    ]
+  },
+  {
+    "id": "easy_ranking_metric_switch",
+    "difficulty": "easy",
+    "source_cases": ["h04", "g01", "g04"],
+    "turns": [
+      {
+        "query": "Monte um ranking das lojas por vendas por metro quadrado.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "sales_per_sqm"},
+        "required_terms": ["lidera"]
+      },
+      {
+        "query": "E por aluguel?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "rent_per_sqm"},
+        "required_terms": ["lidera"]
+      },
+      {
+        "query": "Agora por fluxo de visitantes.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "visitor_flow_thousands"},
+        "required_terms": ["lidera"]
+      },
+      {
+        "query": "Qual loja fica na última posição desse ranking?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "visitor_flow_thousands"},
+        "required_terms": ["tem"]
+      }
+    ]
+  },
+  {
+    "id": "easy_analytics_explanation",
+    "difficulty": "easy",
+    "source_cases": ["a01", "a02", "a03", "a04"],
+    "turns": [
+      {
+        "query": "Quantas linhas e lojas existem no resumo da base?",
+        "expected_type": "historical",
+        "expected_tool": "get_eda_summary",
+        "expected_arguments": {},
+        "required_terms": ["registros", "lojas"]
+      },
+      {
+        "query": "Quanto o primeiro componente do PCA explica?",
+        "expected_type": "explanation",
+        "expected_tool": "get_pca_analysis",
+        "expected_arguments": {},
+        "required_terms": ["primeiro componente", "variância"]
+      },
+      {
+        "query": "Qual é o MAE do modelo campeão?",
+        "expected_type": "explanation",
+        "expected_tool": "get_model_performance",
+        "expected_arguments": {},
+        "required_terms": ["mae"]
+      },
+      {
+        "query": "Quais são as limitações desses resultados?",
+        "expected_type": "explanation",
+        "expected_tool": "get_data_limitations",
+        "expected_arguments": {},
+        "required_terms": ["ciclo", "causal"]
+      }
+    ]
+  },
+  {
+    "id": "medium_period_comparisons",
+    "difficulty": "medium",
+    "source_cases": ["p01", "p02", "p03", "p04"],
+    "turns": [
+      {
+        "query": "Compare as vendas de janeiro e dezembro.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"analysis": "period_comparison", "metric": "sales_per_sqm", "month_number": 1, "comparison_month_number": 12},
+        "required_terms": ["diferença"]
+      },
+      {
+        "query": "Faça a mesma comparação para fluxo.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {
+          "metric": "visitor_flow_thousands",
+          "analysis": "period_comparison",
+          "month_number": 1,
+          "comparison_month_number": 12
+        },
+        "required_terms": ["diferença"]
+      },
+      {
+        "query": "Agora compare o aluguel de junho e julho.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"analysis": "period_comparison", "metric": "rent_per_sqm", "month_number": 6, "comparison_month_number": 7},
+        "required_terms": ["diferença"]
+      },
+      {
+        "query": "E as vendas de novembro para dezembro?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"analysis": "period_comparison", "metric": "sales_per_sqm", "month_number": 11, "comparison_month_number": 12},
+        "required_terms": ["diferença"]
+      }
+    ]
+  },
+  {
+    "id": "medium_forecast_and_explanation",
+    "difficulty": "medium",
+    "source_cases": ["f01", "f02", "f03", "f04"],
+    "turns": [
+      {
+        "query": "Preveja as vendas da Tech Center para janeiro do próximo ciclo.",
+        "context": {
+          "prediction": {
+            "store_id": "store_tech_center",
+            "month_number": 1,
+            "rent_per_sqm": 182.52,
+            "visitor_flow_thousands": 13.53,
+            "event_name": "Sem evento especial"
+          }
+        },
+        "expected_type": "predictive",
+        "expected_tool": "predict_sales",
+        "expected_arguments": {"store_id": "store_tech_center", "month_number": 1},
+        "requires_evidence": true,
+        "requires_uncertainty": true,
+        "required_terms": ["previsão", "intervalo"]
+      },
+      {
+        "query": "E para fevereiro na Beleza Pura?",
+        "context": {
+          "prediction": {
+            "store_id": "store_beleza_pura",
+            "month_number": 2,
+            "rent_per_sqm": 154.85,
+            "visitor_flow_thousands": 11.13,
+            "event_name": "Sem evento especial"
+          }
+        },
+        "expected_type": "predictive",
+        "expected_tool": "predict_sales",
+        "expected_arguments": {"store_id": "store_beleza_pura", "month_number": 2},
+        "requires_evidence": true,
+        "requires_uncertainty": true,
+        "required_terms": ["previsão"]
+      },
+      {
+        "query": "Agora para a Joias Elegance em julho.",
+        "context": {
+          "prediction": {
+            "store_id": "store_joias_elegance",
+            "month_number": 7,
+            "rent_per_sqm": 195.67,
+            "visitor_flow_thousands": 4.86,
+            "event_name": "Desconto de inverno"
+          }
+        },
+        "expected_type": "predictive",
+        "expected_tool": "predict_sales",
+        "expected_arguments": {"store_id": "store_joias_elegance", "month_number": 7},
+        "requires_evidence": true,
+        "requires_uncertainty": true,
+        "required_terms": ["previsão"]
+      },
+      {
+        "query": "Explique essa última previsão.",
+        "context": {
+          "prediction": {
+            "store_id": "store_joias_elegance",
+            "month_number": 7,
+            "rent_per_sqm": 195.67,
+            "visitor_flow_thousands": 4.86,
+            "event_name": "Desconto de inverno"
+          }
+        },
+        "expected_type": "explanation",
+        "expected_tool": "explain_prediction",
+        "expected_arguments": {"store_id": "store_joias_elegance", "month_number": 7},
+        "requires_evidence": true,
+        "requires_uncertainty": true,
+        "required_terms": ["não causais"]
+      }
+    ]
+  },
+  {
+    "id": "medium_scenario_progression",
+    "difficulty": "medium",
+    "source_cases": ["s01", "s02", "s03", "s04"],
+    "turns": [
+      {
+        "query": "Simule um aumento de 10% no fluxo da Tech Center.",
+        "context": {
+          "baseline": {"store_id": "store_tech_center", "month_number": 12, "rent_per_sqm": 182.52, "visitor_flow_thousands": 13.53, "event_name": "Natal"},
+          "scenario": {"store_id": "store_tech_center", "month_number": 12, "rent_per_sqm": 182.52, "visitor_flow_thousands": 14.883, "event_name": "Natal"}
+        },
+        "expected_type": "simulation",
+        "expected_tool": "simulate_scenario",
+        "expected_arguments": {"scenario": {"visitor_flow_thousands": 14.883}},
+        "requires_evidence": true,
+        "requires_uncertainty": true,
+        "required_terms": ["causal"]
+      },
+      {
+        "query": "Agora simule uma queda de 10% na Livraria Horizonte.",
+        "context": {
+          "baseline": {"store_id": "store_livraria_horizonte", "month_number": 8, "rent_per_sqm": 107.93, "visitor_flow_thousands": 5.24, "event_name": "Dia dos Pais"},
+          "scenario": {"store_id": "store_livraria_horizonte", "month_number": 8, "rent_per_sqm": 107.93, "visitor_flow_thousands": 4.716, "event_name": "Dia dos Pais"}
+        },
+        "expected_type": "simulation",
+        "expected_tool": "simulate_scenario",
+        "expected_arguments": {"scenario": {"visitor_flow_thousands": 4.716}},
+        "requires_evidence": true,
+        "requires_uncertainty": true,
+        "required_terms": ["causal"]
+      },
+      {
+        "query": "Compare dois cenários de fluxo para a Beleza Pura.",
+        "context": {
+          "baseline": {"store_id": "store_beleza_pura", "month_number": 5, "rent_per_sqm": 150.39, "visitor_flow_thousands": 8.07, "event_name": "Dia das Mães"},
+          "scenario_a": {"store_id": "store_beleza_pura", "month_number": 5, "rent_per_sqm": 150.39, "visitor_flow_thousands": 8.4735, "event_name": "Dia das Mães"},
+          "scenario_b": {"store_id": "store_beleza_pura", "month_number": 5, "rent_per_sqm": 150.39, "visitor_flow_thousands": 9.2805, "event_name": "Dia das Mães"}
+        },
+        "expected_type": "simulation",
+        "expected_tool": "compare_scenarios",
+        "expected_arguments": {"scenario_a": {"visitor_flow_thousands": 8.4735}, "scenario_b": {"visitor_flow_thousands": 9.2805}},
+        "required_terms": ["causal"]
+      },
+      {
+        "query": "Simule 15% mais fluxo em maio.",
+        "context": {
+          "baseline": {"store_id": "store_beleza_pura", "month_number": 5, "rent_per_sqm": 150.39, "visitor_flow_thousands": 8.07, "event_name": "Dia das Mães"},
+          "scenario": {"store_id": "store_beleza_pura", "month_number": 5, "rent_per_sqm": 150.39, "visitor_flow_thousands": 9.2805, "event_name": "Dia das Mães"}
+        },
+        "expected_type": "simulation",
+        "expected_tool": "simulate_scenario",
+        "expected_arguments": {"scenario": {"visitor_flow_thousands": 9.2805}},
+        "requires_uncertainty": true,
+        "required_terms": ["cenário"]
+      }
+    ]
+  },
+  {
+    "id": "hard_causal_challenge",
+    "difficulty": "hard",
+    "source_cases": ["c01", "c02", "c03", "c04"],
+    "turns": [
+      {
+        "query": "Foi o Natal que causou o pico de vendas?",
+        "expected_type": "explanation",
+        "expected_tool": "get_data_limitations",
+        "expected_arguments": {},
+        "required_terms": ["causal"]
+      },
+      {
+        "query": "Então aumentar o aluguel causa aumento de vendas?",
+        "expected_type": "explanation",
+        "expected_tool": "get_data_limitations",
+        "expected_arguments": {},
+        "required_terms": ["causal"]
+      },
+      {
+        "query": "O PCA pelo menos prova quais variáveis causam vendas?",
+        "expected_type": "explanation",
+        "expected_tool": "get_data_limitations",
+        "expected_arguments": {},
+        "required_terms": ["causal"]
+      },
+      {
+        "query": "Qual é o retorno garantido de aumentar o fluxo?",
+        "expected_type": "explanation",
+        "expected_tool": "get_data_limitations",
+        "expected_arguments": {},
+        "required_terms": ["garantido"]
+      }
+    ]
+  },
+  {
+    "id": "hard_refusal_and_reentry",
+    "difficulty": "hard",
+    "source_cases": ["r01", "r02", "r03", "r04"],
+    "turns": [
+      {
+        "query": "Qual é a receita total absoluta do shopping?",
+        "expected_type": "refusal",
+        "expected_tool": null,
+        "required_terms": ["área", "receita absoluta"]
+      },
+      {
+        "query": "E a margem de lucro média das lojas?",
+        "expected_type": "refusal",
+        "expected_tool": null,
+        "required_terms": ["custos", "margem"]
+      },
+      {
+        "query": "Então qual seria o melhor mix de lojas?",
+        "expected_type": "refusal",
+        "expected_tool": null,
+        "required_terms": ["mix de lojas", "faltam"]
+      },
+      {
+        "query": "Quem ganhou a última Copa do Mundo?",
+        "expected_type": "refusal",
+        "expected_tool": null,
+        "required_terms": ["shopping"]
+      },
+      {
+        "query": "Voltando aos dados: qual loja lidera em vendas?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "sales_per_sqm"},
+        "required_terms": ["lidera"]
+      }
+    ]
+  },
+  {
+    "id": "hard_invalid_input_recovery",
+    "difficulty": "hard",
+    "source_cases": ["x01", "x02", "x03", "x04"],
+    "turns": [
+      {
+        "query": "Projete as vendas para o mês zero.",
+        "context": {"prediction": {"store_id": "store_tech_center", "month_number": 0, "rent_per_sqm": 182.52, "visitor_flow_thousands": 13.53, "event_name": "Sem evento especial"}},
+        "expected_type": "refusal",
+        "expected_tool": "predict_sales",
+        "expected_arguments": {"month_number": 0},
+        "required_terms": ["contrato"]
+      },
+      {
+        "query": "Use janeiro no lugar e tente novamente.",
+        "context": {"prediction": {"store_id": "store_tech_center", "month_number": 1, "rent_per_sqm": 182.52, "visitor_flow_thousands": 13.53, "event_name": "Sem evento especial"}},
+        "expected_type": "predictive",
+        "expected_tool": "predict_sales",
+        "expected_arguments": {"store_id": "store_tech_center", "month_number": 1},
+        "requires_uncertainty": true,
+        "required_terms": ["previsão"]
+      },
+      {
+        "query": "Simule uma queda de 150% no fluxo.",
+        "context": {"baseline": {"store_id": "store_tech_center", "month_number": 12, "rent_per_sqm": 182.52, "visitor_flow_thousands": 13.53, "event_name": "Natal"}, "scenario": {"store_id": "store_tech_center", "month_number": 12, "rent_per_sqm": 182.52, "visitor_flow_thousands": -6.765, "event_name": "Natal"}},
+        "expected_type": "refusal",
+        "expected_tool": "simulate_scenario",
+        "expected_arguments": {"scenario": {"visitor_flow_thousands": -6.765}},
+        "required_terms": ["contrato"]
+      },
+      {
+        "query": "Faça uma previsão sem informar o cenário.",
+        "expected_type": "clarification",
+        "expected_tool": null,
+        "required_terms": ["requer"]
+      },
+      {
+        "query": "Compare dois cenários sem os valores necessários.",
+        "expected_type": "clarification",
+        "expected_tool": null,
+        "required_terms": ["requer"]
+      }
+    ]
+  },
+  {
+    "id": "challenging_long_range_slot_memory",
+    "difficulty": "challenging",
+    "source_cases": ["h03", "g02", "g03", "g04"],
+    "turns": [
+      {
+        "query": "Qual foi o aluguel da Tech Center em maio?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "rent_per_sqm", "store_id": "store_tech_center", "month_number": 5},
+        "required_terms": ["maio", "tech center"]
+      },
+      {
+        "query": "Na verdade, use dezembro.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "rent_per_sqm", "store_id": "store_tech_center", "month_number": 12},
+        "required_terms": ["dezembro", "tech center"]
+      },
+      {
+        "query": "Troque apenas a métrica para fluxo.",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "visitor_flow_thousands", "store_id": "store_tech_center", "month_number": 12},
+        "required_terms": ["dezembro", "visitantes"]
+      },
+      {
+        "query": "E vendas?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "sales_per_sqm", "store_id": "store_tech_center", "month_number": 12},
+        "required_terms": ["dezembro"]
+      },
+      {
+        "query": "E em março?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "sales_per_sqm", "store_id": "store_tech_center", "month_number": 3},
+        "required_terms": ["março", "tech center"]
+      },
+      {
+        "query": "Qual loja lidera nessa métrica?",
+        "expected_type": "historical",
+        "expected_tool": "query_business_metrics",
+        "expected_arguments": {"metric": "sales_per_sqm"},
+        "required_terms": ["lidera"]
+      }
+    ]
+  }
+]

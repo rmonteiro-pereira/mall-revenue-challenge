@@ -1,11 +1,13 @@
-provider: deterministic
+provider: ollama
+base_url: http://127.0.0.1:11434/v1
+model: qwen3.5:9b
+routing: deterministic
+composition: provider
 temperature: 0
 max_steps: 6
 timeout_seconds: 30
 tools:
-  - get_historical_metrics
-  - compare_stores
-  - compare_periods
+  - query_business_metrics
   - predict_sales
   - simulate_scenario
   - compare_scenarios

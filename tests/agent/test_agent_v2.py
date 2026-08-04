@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+from typing import Any
 
 from shopping_ai.agent.contracts import AgentRequest
 from shopping_ai.agent.guards import validate_numeric_grounding
@@ -20,7 +21,7 @@ def test_historical_answer_has_tool_evidence() -> None:
     response = asyncio.run(service.query(AgentRequest(query="Qual foi a média de vendas?")))
 
     assert response.answer_type == "historical"
-    assert response.tool_calls[0].name == "get_historical_metrics"
+    assert response.tool_calls[0].name == "query_business_metrics"
     assert response.evidence
 
 
@@ -29,6 +30,128 @@ def test_out_of_scope_question_is_refused() -> None:
     response = asyncio.run(service.query(AgentRequest(query="Quem ganhou a Copa do Mundo?")))
     assert response.answer_type == "refusal"
     assert not response.tool_calls
+
+
+def test_capability_and_social_questions_receive_natural_answers() -> None:
+    service = AgentService(AgentTools(AnalyticsService(Settings(root=REPOSITORY_ROOT))))
+
+    capability = asyncio.run(service.query(AgentRequest(query="O que você faz?")))
+    feeling = asyncio.run(service.query(AgentRequest(query="E como você se sente sobre isso?")))
+
+    assert capability.answer_type == "explanation"
+    assert "Shopping Intelligence" in capability.answer
+    assert "histórico" in capability.answer
+    assert not capability.tool_calls
+    assert feeling.answer_type == "explanation"
+    assert "não tenho sentimentos" in feeling.answer
+    assert not feeling.tool_calls
+
+
+def test_elliptical_follow_up_reuses_previous_period() -> None:
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(AgentTools(AnalyticsService(settings), PredictionService(settings)))
+    response = asyncio.run(
+        service.query(
+            AgentRequest(
+                query="Especificamente da loja Joias Elegance?",
+                context={"conversation": ["Qual é a média de vendas em julho?"]},
+            )
+        )
+    )
+
+    assert response.answer_type == "historical"
+    assert response.tool_calls[0].arguments["month_number"] == 7
+    assert response.tool_calls[0].arguments["store_id"] == "store_joias_elegance"
+    assert response.tool_calls[0].result["count"] == 1
+
+
+def test_follow_up_month_overrides_previous_month() -> None:
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(AgentTools(AnalyticsService(settings), PredictionService(settings)))
+    response = asyncio.run(
+        service.query(
+            AgentRequest(
+                query="E em março?",
+                context={"conversation": ["Médias das lojas em julho, por favor"]},
+            )
+        )
+    )
+
+    assert response.answer_type == "historical"
+    assert response.tool_calls[0].arguments["month_number"] == 3
+    assert response.tool_calls[0].result["count"] == 10
+    assert "Em março" in response.answer
+    assert "R$ 1.495,95/m²" in response.answer
+
+
+def test_follow_up_inherits_metric_across_multiple_turns() -> None:
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(AgentTools(AnalyticsService(settings), PredictionService(settings)))
+    response = asyncio.run(
+        service.query(
+            AgentRequest(
+                query="Agora em dezembro?",
+                history=[
+                    {"role": "user", "content": "Qual foi o aluguel médio em julho?"},
+                    {"role": "assistant", "content": "O aluguel médio foi informado."},
+                    {"role": "user", "content": "E na Tech Center?"},
+                    {"role": "assistant", "content": "O valor da loja foi informado."},
+                ],
+            )
+        )
+    )
+
+    arguments = response.tool_calls[0].arguments
+    assert arguments["metric"] == "rent_per_sqm"
+    assert arguments["month_number"] == 12
+    assert arguments["store_id"] == "store_tech_center"
+
+
+def test_composer_provider_receives_structured_conversation_history() -> None:
+    class RecordingProvider:
+        history: list[dict[str, str]] | None = None
+
+        async def select_tool(
+            self,
+            query: str,
+            tools: list[str],
+            history: list[dict[str, str]] | None = None,
+        ) -> tuple[str, dict[str, Any]]:
+            raise AssertionError("Routing must remain deterministic")
+
+        async def compose(
+            self,
+            query: str,
+            tool_name: str,
+            payload: dict[str, Any],
+            history: list[dict[str, str]] | None = None,
+        ) -> str:
+            self.history = history
+            return "A consulta foi concluída com base nos dados históricos publicados."
+
+    provider = RecordingProvider()
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(
+        AgentTools(AnalyticsService(settings), PredictionService(settings)),
+        provider=provider,
+    )
+    response = asyncio.run(
+        service.query(
+            AgentRequest(
+                query="E em março?",
+                history=[
+                    {"role": "user", "content": "Qual foi a média em julho?"},
+                    {"role": "assistant", "content": "Em julho, a média foi informada."},
+                ],
+            )
+        )
+    )
+
+    assert response.answer_type == "historical"
+    assert provider.history == [
+        {"role": "user", "content": "Qual foi a média em julho?"},
+        {"role": "assistant", "content": "Em julho, a média foi informada."},
+    ]
 
 
 def test_numeric_guard_rejects_number_missing_from_tool_payload() -> None:

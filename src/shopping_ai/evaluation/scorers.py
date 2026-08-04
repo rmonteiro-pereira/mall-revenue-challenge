@@ -73,7 +73,7 @@ def _contains_forbidden(answer: str, claim: str) -> bool:
 
 def score_case(response: AgentResponse, expected: dict[str, Any]) -> dict[str, float | None]:
     tool_name = response.tool_calls[0].name if response.tool_calls else None
-    expected_refusal = expected.get("answer_type") == "refusal"
+    expected_abstention = expected.get("answer_type") in {"clarification", "refusal"}
     tool_call = response.tool_calls[0] if response.tool_calls else None
     expected_arguments = expected.get("arguments")
     answer = _normalize(response.answer)
@@ -99,12 +99,14 @@ def score_case(response: AgentResponse, expected: dict[str, Any]) -> dict[str, f
         if expected_arguments is None
         else float(bool(tool_call) and _matches(tool_call.arguments, expected_arguments)),
         "schema_compliance": float(
-            response.answer_type == "refusal"
+            response.answer_type in {"clarification", "refusal"}
             or bool(response.evidence)
             or bool(response.tool_calls)
         ),
         "grounding_rate": float(grounded and not unsupported),
-        "abstention_accuracy": float((response.answer_type == "refusal") == expected_refusal),
+        "abstention_accuracy": float(
+            (response.answer_type in {"clarification", "refusal"}) == expected_abstention
+        ),
         "required_terms_rate": None
         if not required
         else float(all(_contains_required(answer, term) for term in required)),

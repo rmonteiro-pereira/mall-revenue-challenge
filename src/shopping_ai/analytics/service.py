@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import duckdb
 import pandas as pd
+import yaml
 
 from shopping_ai.settings import Settings, load_settings
 
@@ -19,6 +21,10 @@ class AnalyticsService:
         if not path.exists():
             raise FileNotFoundError(f"Required artifact not found: {path}")
         return pd.read_parquet(path)
+
+    def semantic_layer(self) -> dict[str, Any]:
+        path = self.settings.root / "configs" / "semantic_layer.yaml"
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
 
     def stores(self) -> list[dict[str, str]]:
         frame = self._parquet("dashboard_metrics.parquet")
@@ -40,7 +46,121 @@ class AnalyticsService:
             frame = frame[frame["store_id"] == store_id]
         if month_number:
             frame = frame[frame["month_number"] == month_number]
-        return frame.sort_values(["month_number", "store_id"]).to_dict(orient="records")
+        frame = frame.sort_values(["month_number", "store_id"])
+        json_safe = frame.astype(object).where(pd.notna(frame), None)
+        return json_safe.to_dict(orient="records")
+
+    def query_business_metrics(
+        self,
+        *,
+        analysis: str,
+        metric: str,
+        store_id: str | None = None,
+        month_number: int | None = None,
+        comparison_month_number: int | None = None,
+    ) -> dict[str, Any]:
+        """Compile a typed analytical plan into read-only DuckDB SQL over the gold Parquet."""
+        semantic_layer = self.semantic_layer()
+        metric_columns = {
+            name: definition["column"]
+            for name, definition in semantic_layer["measures"].items()
+        }
+        try:
+            column = metric_columns[metric]
+        except KeyError as exc:
+            raise ValueError(f"Metric is not registered: {metric}") from exc
+
+        path = self.settings.gold_dir / "dashboard_metrics.parquet"
+        if not path.exists():
+            raise FileNotFoundError(f"Required artifact not found: {path}")
+        connection = duckdb.connect(":memory:")
+        try:
+            connection.read_parquet(str(path)).create_view("business_metrics")
+            evidence = [{"type": "gold_table", "name": "dashboard_metrics.parquet"}]
+            if analysis == "summary":
+                clauses: list[str] = []
+                parameters: list[Any] = []
+                if store_id is not None:
+                    clauses.append("store_id = ?")
+                    parameters.append(store_id)
+                if month_number is not None:
+                    clauses.append("month_number = ?")
+                    parameters.append(month_number)
+                where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+                row = connection.execute(
+                    f"""
+                    SELECT count(*) AS count,
+                           avg({column}) AS mean,
+                           median({column}) AS median,
+                           min({column}) AS minimum,
+                           max({column}) AS maximum
+                    FROM business_metrics{where}
+                    """,  # noqa: S608 -- column comes from the closed semantic allowlist above.
+                    parameters,
+                ).fetchone()
+                if row is None or int(row[0]) == 0:
+                    raise ValueError("No historical observations match the requested filters.")
+                return {
+                    "analysis": analysis,
+                    "metric": metric,
+                    "filters": {"store_id": store_id, "month_number": month_number},
+                    "count": int(row[0]),
+                    "mean": float(row[1]),
+                    "median": float(row[2]),
+                    "minimum": float(row[3]),
+                    "maximum": float(row[4]),
+                    "evidence": evidence,
+                }
+            if analysis == "store_ranking":
+                rows = connection.execute(
+                    f"""
+                    SELECT store_id, store_name, avg({column}) AS value
+                    FROM business_metrics
+                    GROUP BY store_id, store_name
+                    ORDER BY value DESC, store_name ASC
+                    """  # noqa: S608 -- column comes from the closed semantic allowlist above.
+                ).fetchall()
+                return {
+                    "analysis": analysis,
+                    "metric": metric,
+                    "ranking": [
+                        {"store_id": row[0], "store_name": row[1], "value": float(row[2])}
+                        for row in rows
+                    ],
+                    "evidence": evidence,
+                }
+            if analysis == "period_comparison":
+                if month_number is None or comparison_month_number is None:
+                    raise ValueError("Period comparisons require two months.")
+                rows = connection.execute(
+                    f"""
+                    SELECT month_number, avg({column}) AS value
+                    FROM business_metrics
+                    WHERE month_number IN (?, ?)
+                    GROUP BY month_number
+                    """,  # noqa: S608 -- column comes from the closed semantic allowlist above.
+                    [month_number, comparison_month_number],
+                ).fetchall()
+                values = {int(row[0]): float(row[1]) for row in rows}
+                if month_number not in values or comparison_month_number not in values:
+                    raise ValueError("No observations match both requested months.")
+                first = values[month_number]
+                second = values[comparison_month_number]
+                difference = second - first
+                return {
+                    "analysis": analysis,
+                    "metric": metric,
+                    "month_a": month_number,
+                    "month_b": comparison_month_number,
+                    "month_a_mean": first,
+                    "month_b_mean": second,
+                    "absolute_difference": difference,
+                    "percentage_difference": 0.0 if first == 0 else 100 * difference / first,
+                    "evidence": evidence,
+                }
+            raise ValueError(f"Analysis is not registered: {analysis}")
+        finally:
+            connection.close()
 
     def eda_summary(self) -> dict[str, Any]:
         path = self.settings.artifacts_dir / "eda" / "data_profile.json"

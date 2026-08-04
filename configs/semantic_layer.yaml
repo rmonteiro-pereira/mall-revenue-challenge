@@ -1,0 +1,73 @@
+version: v1
+model: shopping_performance
+description: Desempenho mensal observado das lojas do shopping.
+source:
+  format: parquet
+  path: data/gold/dashboard_metrics.parquet
+  relation: business_metrics
+grain:
+  keys: [store_id, month_number]
+  description: Uma observação por loja e mês no único ciclo anual disponível.
+dimensions:
+  store:
+    key: store_id
+    label: store_name
+    synonyms: [loja, operação, unidade]
+  month:
+    key: month_number
+    label: month_name
+    synonyms: [mês, mes, período, periodo]
+  event:
+    key: event_name
+    synonyms: [evento, feriado, campanha sazonal]
+  category:
+    key: store_category
+    synonyms: [categoria, segmento]
+measures:
+  sales_per_sqm:
+    column: sales_per_sqm
+    label: vendas por metro quadrado
+    unit: BRL_per_sqm
+    default_aggregation: mean
+    allowed_aggregations: [mean, median, min, max]
+    synonyms: [venda, vendas, venda/m², vendas/m², venda por metro quadrado]
+  rent_per_sqm:
+    column: rent_per_sqm
+    label: aluguel por metro quadrado
+    unit: BRL_per_sqm
+    default_aggregation: mean
+    allowed_aggregations: [mean, median, min, max]
+    synonyms: [aluguel, aluguel/m², aluguel por metro quadrado]
+  visitor_flow_thousands:
+    column: visitor_flow_thousands
+    label: fluxo de visitantes
+    unit: thousand_visitors
+    default_aggregation: mean
+    allowed_aggregations: [mean, median, min, max]
+    synonyms: [fluxo, visitantes, fluxo de visitantes, público, publico]
+operations:
+  summary:
+    description: Resumo de uma medida com filtros opcionais de loja e mês.
+  store_ranking:
+    description: Ranking das lojas pela média anual de uma medida.
+  period_comparison:
+    description: Comparação da média de uma medida entre dois meses.
+constraints:
+  read_only: true
+  arbitrary_sql: false
+  joins_allowed: false
+  max_rows_returned: 100
+  causal_claims_allowed: false
+unavailable_concepts:
+  absolute_revenue:
+    synonyms: [receita total, receita absoluta, faturamento total]
+    missing_fields: [store_area_sqm]
+  profit:
+    synonyms: [lucro, margem, rentabilidade]
+    missing_fields: [costs, expenses, accounting_result]
+  conversion:
+    synonyms: [conversão, conversao, taxa de conversão]
+    missing_fields: [buyers, transactions]
+  occupancy:
+    synonyms: [ocupação, ocupacao, taxa de ocupação]
+    missing_fields: [occupied_gla, available_gla]

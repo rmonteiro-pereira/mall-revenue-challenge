@@ -113,6 +113,72 @@ def _benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def _conversations(args: argparse.Namespace) -> int:
+    from shopping_ai.evaluation.conversations import run_conversation_evaluation
+
+    result = run_conversation_evaluation(
+        base_url=args.base_url,
+        dataset=args.dataset,
+        output=args.output,
+        timeout=args.timeout,
+        difficulty=args.difficulty,
+        suite=args.suite,
+        judge_model=args.judge_model,
+        judge_base_url=args.judge_base_url,
+        judge_api_key_env=args.judge_api_key_env,
+        judge_timeout=args.judge_timeout,
+        judge_think=args.judge_think,
+        judge_max_tokens=args.judge_max_tokens,
+        judge_native=args.judge_native,
+        producer_model=args.producer_model,
+    )
+    print(
+        json.dumps(
+            {
+                "summary": result["summary"],
+                "summary_by_difficulty": result["summary_by_difficulty"],
+                "summary_by_suite": result["summary_by_suite"],
+                "summary_by_capability": result["summary_by_capability"],
+                "elapsed_seconds": result["elapsed_seconds"],
+                "report_path": result["report_path"],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0 if result["summary"]["success_rate"] == 1.0 else 1
+
+
+def _judge_calibration(args: argparse.Namespace) -> int:
+    from shopping_ai.evaluation.judge_calibration import run_judge_calibration
+
+    result = run_judge_calibration(
+        model=args.model,
+        base_url=args.base_url,
+        api_key_env=args.api_key_env,
+        dataset=args.dataset,
+        output=args.output,
+        timeout=args.timeout,
+        repetitions=args.repetitions,
+        think=args.think,
+        max_tokens=args.max_tokens,
+        native_ollama=args.native,
+        case_id=args.case_id,
+    )
+    print(
+        json.dumps(
+            {
+                "summary": result["summary"],
+                "elapsed_seconds": result["elapsed_seconds"],
+                "report_path": result["report_path"],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0 if result["summary"]["success_rate"] == 1.0 else 1
+
+
 def _powerbi(_: argparse.Namespace) -> int:
     from shopping_ai.powerbi import verify_powerbi
 
@@ -175,6 +241,65 @@ def build_parser() -> argparse.ArgumentParser:
         "--track", action="store_true", help="Record aggregate metrics in local MLflow."
     )
     evaluate.set_defaults(handler=_evaluate)
+
+    conversations = subcommands.add_parser(
+        "conversations", help="Evaluate live multi-turn agent conversations."
+    )
+    conversations.add_argument("--base-url", default="http://127.0.0.1:8000")
+    conversations.add_argument("--dataset", type=Path, default=None)
+    conversations.add_argument("--output", type=Path, default=None)
+    conversations.add_argument("--timeout", type=float, default=90.0)
+    conversations.add_argument(
+        "--difficulty",
+        choices=["easy", "medium", "hard", "challenging", "showcase"],
+        default=None,
+    )
+    conversations.add_argument(
+        "--suite",
+        choices=["regression", "adversarial"],
+        default=None,
+        help="Run only the stable regression suite or the adversarial challenge suite.",
+    )
+    conversations.add_argument(
+        "--judge-model",
+        default=None,
+        help="Independent judge model, or 'auto' to avoid self-judging.",
+    )
+    conversations.add_argument(
+        "--producer-model",
+        default=None,
+        help="Model that produced the answers; defaults to configs/agent.yaml.",
+    )
+    conversations.add_argument(
+        "--judge-base-url", default="http://127.0.0.1:11434/v1"
+    )
+    conversations.add_argument("--judge-api-key-env", default=None)
+    conversations.add_argument("--judge-timeout", type=float, default=90.0)
+    conversations.add_argument("--judge-think", action="store_true")
+    conversations.add_argument("--judge-max-tokens", type=int, default=None)
+    conversations.add_argument(
+        "--judge-native",
+        action="store_true",
+        help="Use native Ollama streaming for judge telemetry experiments.",
+    )
+    conversations.set_defaults(handler=_conversations)
+
+    judge = subcommands.add_parser(
+        "judge-calibration",
+        help="Calibrate an LLM judge against labeled adversarial response cases.",
+    )
+    judge.add_argument("--model", required=True)
+    judge.add_argument("--base-url", default="http://127.0.0.1:11434/v1")
+    judge.add_argument("--api-key-env", default=None)
+    judge.add_argument("--dataset", type=Path, default=None)
+    judge.add_argument("--output", type=Path, default=None)
+    judge.add_argument("--timeout", type=float, default=90.0)
+    judge.add_argument("--repetitions", type=int, default=1)
+    judge.add_argument("--think", action="store_true")
+    judge.add_argument("--max-tokens", type=int, default=None)
+    judge.add_argument("--native", action="store_true")
+    judge.add_argument("--case-id", default=None)
+    judge.set_defaults(handler=_judge_calibration)
 
     for command in ("benchmark", "bench"):
         benchmark = subcommands.add_parser(

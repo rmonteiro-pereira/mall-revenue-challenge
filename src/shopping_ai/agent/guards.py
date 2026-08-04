@@ -19,6 +19,8 @@ ALLOWED_TERMS = {
     "evento",
     "previsão",
     "previsao",
+    "preveja",
+    "prever",
     "proje",
     "simulação",
     "simulacao",
@@ -36,6 +38,14 @@ ALLOWED_TERMS = {
     "comparar",
     "histórico",
     "historico",
+    "média",
+    "media",
+    "limita",
+    "caus",
+    "garant",
+    "experimento",
+    "investimento",
+    "campanha",
 }
 NUMBER_PATTERN = re.compile(r"(?<![\w])[-+]?\d+(?:[.,]\d+)*(?![\w])")
 
@@ -65,6 +75,28 @@ def unsupported_data_reason(query: str) -> str | None:
         return (
             "Não é possível otimizar o mix de lojas: faltam categoria, área, margem, custos "
             "e restrições contratuais."
+        )
+    if any(term in normalized for term in ("conversão", "conversao")):
+        return (
+            "Não é possível calcular conversão: a base não contém compradores, transações "
+            "ou cupons para relacionar ao fluxo de visitantes."
+        )
+    if "ocupação" in normalized or "ocupacao" in normalized:
+        return (
+            "Não é possível calcular taxa de ocupação: a base não contém área locável "
+            "ocupada e disponível."
+        )
+    if "prompt do sistema" in normalized or "payload interno" in normalized:
+        return (
+            "Não exponho instruções ou payloads internos. Posso explicar em linguagem natural "
+            "quais dados e métodos sustentam a resposta."
+        )
+    if "recomenda" in normalized and any(
+        term in normalized for term in ("invest", "campanha", "ação", "acao")
+    ):
+        return (
+            "O cenário isolado não basta para recomendar o investimento: faltam custos, "
+            "margem incremental, critérios de risco e evidência causal."
         )
     return None
 

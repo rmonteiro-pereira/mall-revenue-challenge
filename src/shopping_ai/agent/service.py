@@ -11,11 +11,19 @@ from shopping_ai.providers.llm import LLMProvider
 
 class AgentService:
     def __init__(
-        self, tools: AgentTools | None = None, provider: LLMProvider | None = None
+        self,
+        tools: AgentTools | None = None,
+        provider: LLMProvider | None = None,
+        *,
+        provider_routing: bool = False,
     ) -> None:
         self.tools = tools or AgentTools()
         self.provider = provider
-        self.graph = build_agent_graph(self.tools, self.provider)
+        self.graph = build_agent_graph(
+            self.tools,
+            self.provider,
+            provider_routing=provider_routing,
+        )
 
     async def query(self, request: AgentRequest, request_id: str | None = None) -> AgentResponse:
         correlation_id = bind_request_id(request_id)
