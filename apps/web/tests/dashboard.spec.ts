@@ -18,6 +18,22 @@ test("filters, cross-filter and drill-through share dashboard context", async ({
   await expect(page.getByRole("heading", { name: "Joias Elegance" })).toBeVisible();
 });
 
+test("drill-through preserves quarter and event filters", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Shopping Intelligence.*Visão Executiva/ })).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel("Filtrar por loja").selectOption("store_beleza_pura");
+  await page.getByRole("button", { name: "T4", exact: true }).click();
+  await page.getByRole("button", { name: "Black Friday", exact: true }).last().click();
+
+  const detail = page.getByRole("link", { name: "Abrir detalhe da loja →" });
+  await expect(detail).toHaveAttribute("href", /quarter=4&event=black-friday/);
+  await detail.click();
+
+  await expect(page.getByRole("heading", { name: "Beleza Pura" })).toBeVisible();
+  await expect(page.getByText(/T4 · evento selecionado/)).toBeVisible();
+  await expect(page.getByText("Meses no contexto").locator("..")).toContainText("1");
+});
+
 test("executive dashboard fits the desktop viewport without page overflow", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Shopping Intelligence.*Visão Executiva/ })).toBeVisible({ timeout: 30_000 });
@@ -72,19 +88,40 @@ test("clicking a flow bar cross-filters the dashboard", async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+test("clicking either sales line cross-filters the dashboard", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("sales-point-3")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("sales-point-3").click();
+  await expect(page.getByLabel("Filtrar por mês")).toHaveValue("3");
+
+  await page.getByRole("button", { name: /Limpar filtros/ }).click();
+  await expect(page.getByTestId("flow-sales-point-4")).toBeVisible();
+  await page.getByTestId("flow-sales-point-4").click();
+  await expect(page.getByLabel("Filtrar por mês")).toHaveValue("4");
+});
+
+test("incompatible filters show an explicit empty state instead of zero KPIs", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Shopping Intelligence.*Visão Executiva/ })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Black Friday", exact: true }).last().click();
+  await page.getByLabel("Filtrar por mês").selectOption("1");
+  await expect(page.getByRole("heading", { name: "Nenhuma observação nessa combinação" })).toBeVisible();
+  await expect(page.getByText("R$ 0", { exact: true })).toHaveCount(0);
+});
+
 test("filtered history keeps the real forecast cutoff and annual seasonality reference", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Shopping Intelligence.*Visão Executiva/ })).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Filtrar por loja").selectOption("store_beleza_pura");
   await page.getByLabel("Filtrar por mês").selectOption("1");
 
-  await expect(page.getByText("Contexto anual · Jan destacado · previsão após Dez")).toBeVisible();
+  await expect(page.getByText("Contexto anual · Jan destacado · previsão de um passo após Dez")).toBeVisible();
   await expect(page.getByText("Índice 100 = média anual da loja; seleção apenas destacada")).toBeVisible();
   await expect(page.getByTestId("season-sales-1")).not.toHaveText("100");
   await expect(page.getByTestId("sales-timeline").getByText("Jan", { exact: true })).toBeVisible();
   await expect(page.getByTestId("sales-timeline").getByText("Dez", { exact: true })).toBeVisible();
   await expect(page.getByTestId("sales-timeline").getByText("Jan +1", { exact: true })).toBeVisible();
-  await expect(page.getByTestId("sales-timeline").getByText("Fev +1", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("sales-timeline").getByText("Fev +1", { exact: true })).toHaveCount(0);
 });
 
 test("agent preserves submitted messages and the conversation history", async ({ page }) => {

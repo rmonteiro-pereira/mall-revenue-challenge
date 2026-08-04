@@ -134,6 +134,11 @@ export function Dashboard() {
   );
   const filteredRows = contextualRows.filter((row) => !filters.month || row.month_number === filters.month);
   const metricRows = filteredRows;
+  const selectedContextMonths = new Set(metricRows.map((row) => row.month_number));
+  const hasTemporalContext = filters.month !== null || filters.quarter !== null || filters.event !== "all";
+  if (!metricRows.length) {
+    return <div className="mx-auto max-w-[1600px] space-y-4 text-[#0b2450]"><header className="px-2"><h1 className="text-[32px] font-bold tracking-tight">Shopping Intelligence <span className="font-normal">|</span> Visão Executiva</h1><p className="text-[15px] text-slate-600">Desempenho histórico, estrutura multivariada e modelo publicado</p></header><section className="executive-card flex min-h-[260px] flex-col items-center justify-center p-8 text-center"><h2 className="text-xl font-bold">Nenhuma observação nessa combinação</h2><p className="mt-2 max-w-xl text-sm text-slate-600">Os filtros selecionados não coexistem nos dados disponíveis. Ajuste o mês, trimestre ou evento para voltar a um recorte observado.</p><button onClick={filters.clear} className="mt-5 rounded-md bg-navy px-5 py-2.5 text-sm font-semibold text-white">Limpar filtros</button></section></div>;
+  }
   const monthly = buildMonthly(metricRows);
   const seasonalityMonthly = buildMonthly(rows.filter((row) =>
     !filters.storeId || row.store_id === filters.storeId
@@ -237,23 +242,23 @@ export function Dashboard() {
         <Metric icon={BarChart3} label="Vendas/m² média" value={money(averageSales)} note={salesTrend} />
         <Metric icon={Tag} label="Aluguel/m² médio" value={money(averageRent)} note={rentTrend} />
         <Metric icon={Users} label="Fluxo registrado" value={`${decimal(totalFlow)} mil`} note={flowTrend} />
-        <Metric testId="forecast-kpi" icon={ChartNoAxesCombined} label={`Previsão · ${prediction.data?.points[0].month ?? "próximo mês"}`} value={prediction.data ? `${money(prediction.data.value)}/m²` : "Calculando…"} note={prediction.data ? `IC95 ${money(prediction.data.interval[0])}–${money(prediction.data.interval[1])}${prediction.data.outOfDistribution ? " · fora do domínio" : ""}` : "Aluguel e fluxo mantidos no último mês"} />
+        <Metric testId="forecast-kpi" icon={ChartNoAxesCombined} label={`Previsão · ${prediction.data?.points[0].month ?? "próximo mês"}`} value={prediction.data ? `${money(prediction.data.value)}/m²` : "Calculando…"} note={prediction.data ? `Faixa residual 95% ${money(prediction.data.interval[0])}–${money(prediction.data.interval[1])}${prediction.data.outOfDistribution ? " · fora do domínio" : ""}` : "Aluguel informado e histórico até o mês anterior"} />
         <Metric icon={Database} label="Registros no contexto" value={String(metricRows.length)} note={`${storeCount} loja(s) distinta(s) após os filtros`} />
-        <Metric icon={BrainCircuit} label="MAE de validação" value={money(champion.mae)} note={`Modelo: ${champion.model.replaceAll("_", " ")}`} />
+        <Metric icon={BrainCircuit} label="MAE de validação" value={moneyOneDecimal(champion.mae)} note={`Modelo: ${champion.model.replaceAll("_", " ")}`} />
       </section>
 
       <section className="grid gap-2 xl:h-[448px] xl:grid-cols-[1.55fr_1.05fr_.78fr] xl:grid-rows-[244px_196px]">
-        <Panel title="Vendas/m² por Mês" subtitle={filters.month ? `Contexto anual · ${MONTHS[filters.month - 1]} destacado · previsão após ${forecastCutoff.month}` : `Histórico disponível até ${forecastCutoff.month} · previsão posterior com fluxo e aluguel mantidos`} className="h-[244px] xl:h-full">
+        <Panel title="Vendas/m² por Mês" subtitle={filters.month ? `Contexto anual · ${MONTHS[filters.month - 1]} destacado · previsão de um passo após ${forecastCutoff.month}` : hasTemporalContext ? `Contexto anual · meses do recorte destacados · previsão de um passo após ${forecastCutoff.month}` : `Histórico disponível até ${forecastCutoff.month} · previsão de um passo com informações até o mês anterior`} className="h-[244px] xl:h-full">
           <div className="mt-1 flex gap-4 text-[8px]"><span><i className="mr-1 inline-block h-0.5 w-5 bg-[#103f99]" />Histórico</span><span><i className="mr-1 inline-block w-5 border-t-2 border-dashed border-teal" />Previsão do modelo</span></div>
           <div data-testid="sales-timeline" className="h-[82%]">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={salesTimeline} margin={{ top: 18, left: -12, right: 12, bottom: -5 }} onClick={(state: any) => selectChartMonth(state, filters.toggleMonth)} accessibilityLayer={false}>
+            <LineChart data={salesTimeline} margin={{ top: 18, left: -12, right: 12, bottom: -5 }} accessibilityLayer={false}>
               <CartesianGrid vertical={false} stroke="#e5e7eb" />
               <XAxis dataKey="month" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 9 }} axisLine={false} tickLine={false} domain={["auto", "auto"]} />
               <Tooltip cursor={false} formatter={(value) => money(Number(value))} contentStyle={tooltipStyle} />
               <ReferenceLine x={forecastAnchorMonth} stroke="#94a3b8" strokeDasharray="3 3" />
-              <Line type="monotone" dataKey="real" name="Histórico" stroke="#103f99" strokeWidth={2.5} isAnimationActive={false} dot={(props: any) => props.payload.real == null ? null : <circle cx={props.cx} cy={props.cy} r={filters.month === props.payload.monthNumber ? 5 : 3} fill={filters.month === props.payload.monthNumber ? "#08a4a2" : "#103f99"} />}>
+              <Line type="monotone" dataKey="real" name="Histórico" stroke="#103f99" strokeWidth={2.5} isAnimationActive={false} dot={(props: any) => props.payload.real == null ? null : <circle data-testid={`sales-point-${props.payload.monthNumber}`} cx={props.cx} cy={props.cy} r={selectedContextMonths.has(props.payload.monthNumber) && hasTemporalContext ? 5 : 3} fill={selectedContextMonths.has(props.payload.monthNumber) && hasTemporalContext ? "#08a4a2" : "#103f99"} className="cursor-pointer" onClick={() => filters.toggleMonth(props.payload.monthNumber)} />}>
                 <LabelList dataKey="real" position="top" fontSize={8} formatter={(value: unknown) => decimal(Number(value), 0)} />
               </Line>
               <Line type="monotone" dataKey="forecast" name="Previsão do modelo" stroke="#079a9b" strokeWidth={2.5} strokeDasharray="6 4" isAnimationActive={false} dot={(props: any) => props.payload.isForecastBaseline && !props.payload.real ? <circle cx={props.cx} cy={props.cy} r={3} fill="white" stroke="#079a9b" strokeWidth={2} /> : props.payload.monthNumber <= 12 ? null : <circle cx={props.cx} cy={props.cy} r={3} fill="#079a9b" />} connectNulls={false}>
@@ -309,7 +314,7 @@ export function Dashboard() {
               <Bar yAxisId="left" dataKey="fluxo" name="Fluxo (mil)" fill="#13a4a1" radius={[2, 2, 0, 0]} maxBarSize={56} isAnimationActive={false} onClick={(data: any) => filters.toggleMonth(data.monthNumber)} className="cursor-pointer">
                 <LabelList dataKey="fluxo" position="insideBottom" fill="#ffffff" fontSize={8} formatter={(value: unknown) => decimal(Number(value), 0)} />
               </Bar>
-              <Line yAxisId="right" type="monotone" dataKey="vendas" name="Vendas/m²" stroke="#103f99" strokeWidth={2} dot={{ r: 2.5 }} isAnimationActive={false} onClick={(data: any) => filters.toggleMonth(data.monthNumber)} className="cursor-pointer">
+              <Line yAxisId="right" type="monotone" dataKey="vendas" name="Vendas/m²" stroke="#103f99" strokeWidth={2} dot={(props: any) => <circle data-testid={`flow-sales-point-${props.payload.monthNumber}`} cx={props.cx} cy={props.cy} r={3} fill="white" stroke="#103f99" strokeWidth={2} className="cursor-pointer" onClick={() => filters.toggleMonth(props.payload.monthNumber)} />} isAnimationActive={false}>
                 <LabelList dataKey="vendas" position="top" fill="#103f99" fontSize={8} formatter={(value: unknown) => decimal(Number(value), 0)} />
               </Line>
             </ComposedChart>
@@ -318,23 +323,23 @@ export function Dashboard() {
         </Panel>
 
         <Panel title="Sazonalidade Observada" subtitle="Índice 100 = média anual da loja; seleção apenas destacada" className="h-[196px] xl:h-full">
-          <ObservedSeasonality monthly={seasonalityMonthly} selectedMonth={filters.month} onSelect={filters.toggleMonth} />
+          <ObservedSeasonality monthly={seasonalityMonthly} selectedMonths={hasTemporalContext ? selectedContextMonths : new Set<number>()} onSelect={filters.toggleMonth} />
         </Panel>
       </section>
 
       <section className="grid gap-2 xl:h-[202px] xl:grid-cols-[.86fr_1.5fr_.98fr]">
-        <Panel title="Distribuição de Vendas/m²" className="h-[202px] xl:h-full">
+        <Panel title="Índice relativo por loja" className="h-[202px] xl:h-full">
           <div className="flex h-[158px] items-center gap-2">
             <div className="relative h-[142px] w-[142px] shrink-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={participation} dataKey="vendas" nameKey="loja" innerRadius={42} outerRadius={66} paddingAngle={0} onClick={(data: any) => filters.toggleStore(data.storeId)} className="cursor-pointer" isAnimationActive={false}>
+                  <Pie data={participation} dataKey="share" nameKey="loja" innerRadius={42} outerRadius={66} paddingAngle={0} onClick={(data: any) => filters.toggleStore(data.storeId)} className="cursor-pointer" isAnimationActive={false}>
                     {participation.map((item, index) => <Cell className="store-pie-sector" key={item.storeId} fill={PIE_COLORS[index % PIE_COLORS.length]} stroke="#ffffff" strokeWidth={1} />)}
                   </Pie>
-                  <Tooltip cursor={false} formatter={(value) => `${decimal(100 * Number(value) / storeTotal, 1)}%`} contentStyle={tooltipStyle} />
+                  <Tooltip cursor={false} formatter={(value) => `${decimal(Number(value), 1)}%`} contentStyle={tooltipStyle} />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-center text-[9px]"><span><strong className="text-base">100%</strong><br />vendas/m²</span></div>
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-center text-[9px]"><span><strong className="text-base">100%</strong><br />base relativa</span></div>
             </div>
             <ol className="grid min-w-0 flex-1 grid-cols-2 gap-x-2 text-[8px] leading-[15px]">
               {participation.map((item, index) => <li key={item.loja}><button title={`Filtrar por ${item.loja}`} onClick={() => filters.toggleStore(item.storeId)} className={`w-full truncate text-left ${filters.storeId === item.storeId ? "font-bold text-teal" : ""}`}><i className="mr-1 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: PIE_COLORS[index % PIE_COLORS.length] }} />{item.loja} <strong className="float-right">{decimal(item.share, 1)}%</strong></button></li>)}
@@ -353,8 +358,8 @@ export function Dashboard() {
         <Panel title="Modelo e Assistente" icon={Bot} className="h-[202px] xl:h-full">
           <div className="mt-2 rounded-lg bg-gradient-to-r from-[#e7f7f7] to-[#d5eef1] px-4 py-3 text-[11px] leading-5 text-slate-800">
             <p><strong>{champion.model.replaceAll("_", " ")}</strong> é o modelo publicado.</p>
-            <p>MAE de validação: <strong>{money(champion.mae)}</strong></p>
-            <p>Intervalo do MAE: {money(champion.mae_ci_low)}–{money(champion.mae_ci_high)}</p>
+            <p>MAE de validação: <strong>{moneyOneDecimal(champion.mae)}</strong></p>
+            <p>Intervalo do MAE: {moneyOneDecimal(champion.mae_ci_low)}–{moneyOneDecimal(champion.mae_ci_high)}</p>
           </div>
           <Link href="/agent" className="mt-3 flex items-center justify-center gap-2 rounded-md border border-teal px-3 py-2 text-[10px] font-semibold text-teal hover:bg-teal/5"><Bot size={13} />Abrir assistente com dados da API</Link>
         </Panel>
@@ -363,14 +368,14 @@ export function Dashboard() {
   );
 }
 
-function ObservedSeasonality({ monthly, selectedMonth, onSelect }: { monthly: MonthlyPoint[]; selectedMonth: number | null; onSelect: (month: number) => void }) {
+function ObservedSeasonality({ monthly, selectedMonths, onSelect }: { monthly: MonthlyPoint[]; selectedMonths: Set<number>; onSelect: (month: number) => void }) {
   const salesAverage = mean(monthly.map((item) => item.vendas).filter(Boolean));
   const flowAverage = mean(monthly.map((item) => item.fluxo).filter(Boolean));
   return <div className="mt-2 grid grid-cols-[70px_repeat(12,1fr)] gap-[2px] text-center text-[8px]">
-    <span />{monthly.map((item) => <button key={item.monthNumber} onClick={() => onSelect(item.monthNumber)} title={`${item.month}: ${item.eventName}`} className={selectedMonth === item.monthNumber ? "font-bold text-teal" : "font-semibold"}>{item.month}</button>)}
-    <span className="self-center text-left">Vendas</span>{monthly.map((item) => <SeasonCell testId={`season-sales-${item.monthNumber}`} key={`sales-${item.monthNumber}`} value={indexValue(item.vendas, salesAverage)} month={item.monthNumber} event={item.eventName} selected={selectedMonth === item.monthNumber} onSelect={onSelect} />)}
-    <span className="self-center text-left">Fluxo</span>{monthly.map((item) => <SeasonCell testId={`season-flow-${item.monthNumber}`} key={`flow-${item.monthNumber}`} value={indexValue(item.fluxo, flowAverage)} month={item.monthNumber} event={item.eventName} selected={selectedMonth === item.monthNumber} onSelect={onSelect} />)}
-    <span className="self-center text-left">Evento</span>{monthly.map((item) => <button key={`event-${item.monthNumber}`} onClick={() => onSelect(item.monthNumber)} title={item.eventName} className={`truncate px-0.5 py-2 text-[7px] ${selectedMonth === item.monthNumber ? "bg-teal text-white" : "bg-slate-100"}`}>{eventShort(item.eventName)}</button>)}
+    <span />{monthly.map((item) => <button key={item.monthNumber} onClick={() => onSelect(item.monthNumber)} title={`${item.month}: ${item.eventName}`} className={selectedMonths.has(item.monthNumber) ? "font-bold text-teal" : "font-semibold"}>{item.month}</button>)}
+    <span className="self-center text-left">Vendas</span>{monthly.map((item) => <SeasonCell testId={`season-sales-${item.monthNumber}`} key={`sales-${item.monthNumber}`} value={indexValue(item.vendas, salesAverage)} month={item.monthNumber} event={item.eventName} selected={selectedMonths.has(item.monthNumber)} onSelect={onSelect} />)}
+    <span className="self-center text-left">Fluxo</span>{monthly.map((item) => <SeasonCell testId={`season-flow-${item.monthNumber}`} key={`flow-${item.monthNumber}`} value={indexValue(item.fluxo, flowAverage)} month={item.monthNumber} event={item.eventName} selected={selectedMonths.has(item.monthNumber)} onSelect={onSelect} />)}
+    <span className="self-center text-left">Evento</span>{monthly.map((item) => <button key={`event-${item.monthNumber}`} onClick={() => onSelect(item.monthNumber)} title={item.eventName} className={`truncate px-0.5 py-2 text-[7px] ${selectedMonths.has(item.monthNumber) ? "bg-teal text-white" : "bg-slate-100"}`}>{eventShort(item.eventName)}</button>)}
   </div>;
 }
 
@@ -432,11 +437,6 @@ function trend(points: MonthlyPoint[], key: "vendas" | "aluguel" | "fluxo") {
   return `${signed(difference)}% vs ${previous.month}`;
 }
 
-function selectChartMonth(state: any, toggle: (month: number) => void) {
-  const month = state?.activePayload?.[0]?.payload?.monthNumber;
-  if (month && month <= 12) toggle(month);
-}
-
 function shortStoreName(name: string) {
   const labels: Record<string, string> = {
     "Joias Elegance": "Joias Eleg.",
@@ -460,6 +460,10 @@ function signed(value: number) {
   return `${value >= 0 ? "+" : ""}${decimal(value, 1)}`;
 }
 
+function moneyOneDecimal(value: number) {
+  return `R$ ${decimal(value, 1)}`;
+}
+
 function eventShort(event: string) {
   const replacements: Record<string, string> = { "Black Friday": "Black", "Dia das Mães": "Mães", "Dia dos Pais": "Pais", "Dia das Crianças": "Crianças", "Dia dos Namorados / Festas Juninas": "Nam./Jun.", "Férias de verão": "Férias", "Desconto de inverno": "Inverno", "Setembro de compras": "Setembro", "Sem evento especial": "Nenhum" };
   return replacements[event] ?? event;
@@ -472,5 +476,5 @@ function Panel({ title, subtitle, icon: Icon, className = "", children }: { titl
 }
 
 function Metric({ icon: Icon, label, value, note, testId }: { icon: typeof Bot; label: string; value: string; note: string; testId?: string }) {
-  return <div data-testid={testId} className="executive-card flex h-[96px] items-center gap-3 px-4"><span className="rounded-full bg-gradient-to-br from-[#0aa8a1] to-[#17608a] p-3 text-white shadow"><Icon size={23} /></span><div className="min-w-0"><p className="truncate text-[11px] font-semibold text-slate-700">{label}</p><p className="mt-1 truncate text-[20px] font-bold text-[#0b2450]">{value}</p><p className="mt-1 truncate text-[8px] text-slate-500">{note}</p></div></div>;
+  return <div data-testid={testId} className="executive-card flex h-[96px] items-center gap-3 px-4"><span className="rounded-full bg-gradient-to-br from-[#0aa8a1] to-[#17608a] p-3 text-white shadow"><Icon size={23} /></span><div className="min-w-0"><p className="truncate text-[11px] font-semibold text-slate-700">{label}</p><p className="mt-1 truncate text-[20px] font-bold text-[#0b2450]">{value}</p><p className="mt-1 text-[8px] leading-3 text-slate-500">{note}</p></div></div>;
 }
