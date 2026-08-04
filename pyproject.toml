@@ -74,6 +74,10 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 # Emissores de TMDL/M/PBIR: a linha longa está DENTRO do template e quebrá-la mudaria o artefato.
 "src/shopping_ai/powerbi/model.py" = ["E501"]
 "src/shopping_ai/powerbi/report.py" = ["E501"]
+# Notebooks entregues com saídas: ponto-e-vírgula e imports em ordem narrativa são
+# idioma de célula (E702, I001); o único B023 é um lambda executado ansiosamente
+# pelo groupby.apply na mesma iteração. A fonte é notebooks/build_notebooks.py.
+"notebooks/*.ipynb" = ["E702", "B023", "I001"]
 
 [tool.mypy]
 python_version = "3.12"

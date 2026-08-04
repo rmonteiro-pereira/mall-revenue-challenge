@@ -38,14 +38,11 @@ def notebook(name: str, cells: list[tuple[str, str]]) -> None:
 
 
 SETUP = """
-from pathlib import Path
-import json
 import warnings
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from shopping_ai.settings import load_settings
 
@@ -490,6 +487,9 @@ apenas para quantificar variância explicada e apoiar a decisão de retenção.
         (
             "code",
             """
+import json
+from pathlib import Path
+
 from shopping_ai.analytics.pca import PCA_COLUMNS, run_pca
 paths = run_pca()
 config = json.loads(Path(paths["config"]).read_text(encoding="utf-8"))
@@ -696,6 +696,9 @@ mede o desempenho para lojas sem histórico no treino.
         (
             "code",
             """
+import json
+from pathlib import Path
+
 from IPython.utils.io import capture_output
 from shopping_ai.modeling.training import train_models
 with capture_output():
