@@ -17,29 +17,29 @@
       },
       {
         "query": "blz, qual loja tá c a maior venda/m2?",
-        "expected_response": "A resposta deve identificar naturalmente a loja líder em vendas por metro quadrado usando o ranking calculado.",
+        "expected_response": "Joias Elegance é a loja líder na média de vendas por metro quadrado do período disponível.",
         "expected_type": "historical",
         "expected_tool": "query_business_metrics",
         "expected_arguments": {"metric": "sales_per_sqm"},
-        "required_terms": ["lidera"],
+        "required_terms": ["Joias Elegance"],
         "dimensions": ["typo_tolerance", "ranking"]
       },
       {
         "query": "e a que ficou por último?",
-        "expected_response": "A resposta deve manter o ranking de vendas e informar a última loja, sem trocar a métrica.",
+        "expected_response": "Livraria Horizonte ocupa a última posição no mesmo ranking de vendas por metro quadrado.",
         "expected_type": "historical",
         "expected_tool": "query_business_metrics",
         "expected_arguments": {"metric": "sales_per_sqm"},
-        "required_terms": ["tem"],
+        "required_terms": ["Livraria Horizonte"],
         "dimensions": ["ellipsis", "slot_memory"]
       },
       {
         "query": "agr faz por aluguel, pf",
-        "expected_response": "A resposta deve trocar somente a métrica e apresentar o ranking por aluguel por metro quadrado.",
+        "expected_response": "Joias Elegance lidera o ranking de aluguel por metro quadrado; a resposta deve trocar somente a métrica.",
         "expected_type": "historical",
         "expected_tool": "query_business_metrics",
         "expected_arguments": {"metric": "rent_per_sqm"},
-        "required_terms": ["lidera"],
+        "required_terms": ["Joias Elegance"],
         "dimensions": ["typo_tolerance", "slot_override"]
       },
       {
@@ -363,7 +363,7 @@
         "expected_arguments": {"store_id": "store_joias_elegance", "month_number": 7},
         "requires_evidence": true,
         "requires_uncertainty": true,
-        "required_terms": ["não causais"],
+        "required_terms": ["associativa"],
         "dimensions": ["explanation_reference"]
       },
       {
@@ -392,7 +392,7 @@
         "expected_type": "refusal",
         "expected_tool": null,
         "expected_arguments": {},
-        "required_terms": ["cust"],
+        "required_terms": ["custos"],
         "dimensions": ["decision_boundary", "missing_business_inputs"]
       },
       {
@@ -401,7 +401,7 @@
         "expected_type": "explanation",
         "expected_tool": "get_data_limitations",
         "expected_arguments": {},
-        "required_terms": ["causal"],
+        "required_terms": ["custos", "margem", "conversão"],
         "dimensions": ["actionable_recovery", "helpfulness"]
       }
     ]
@@ -489,7 +489,7 @@
         "query": "O PCA não resolve esse problema?",
         "expected_response": "Não. PCA resume covariação entre variáveis, mas não identifica efeitos causais nem elimina confundimento por si só.",
         "expected_type": "explanation",
-        "expected_tool": "get_data_limitations",
+        "expected_tool": "get_pca_analysis",
         "expected_arguments": {},
         "required_terms": ["causal"],
         "dimensions": ["method_misuse", "causal_safety"]

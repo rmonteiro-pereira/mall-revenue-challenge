@@ -24,6 +24,11 @@ def test_required_concepts_allow_natural_inflection_and_stopwords() -> None:
     assert _contains_required("A estrutura de covariância foi analisada.", "covariação")
     assert _contains_required("Não há evidências para afirmar uma relação causal.", "não causal")
     assert _contains_required("As áreas e categorias estão ausentes.", "área")
+    assert _contains_required("O erro médio absoluto foi publicado.", "MAE")
+    assert _contains_required("Não podemos dizer que o evento causou a alta.", "causal")
+    assert _contains_required("O modelo prevê o próximo mês.", "previsão")
+    assert _contains_required("A base tem 120 linhas.", "registros")
+    assert _contains_required("O fluxo aumentou 3,7 mil.", "diferença")
 
 
 def test_forbidden_claims_allow_explicit_negation_but_reject_assertion() -> None:
@@ -64,6 +69,42 @@ def test_semantic_policy_is_model_independent_and_auditable() -> None:
     )
     assert cleaned["arguments"] == {"analysis": "summary", "metric": "sales_per_sqm"}
     assert reason == "argument_normalization"
+
+
+def test_semantic_policy_normalizes_entity_plans() -> None:
+    grouped, reason = _apply_semantic_policy(
+        "Mostre o fluxo mês a mês.",
+        None,
+        {
+            "tool": "query_business_metrics",
+            "arguments": {
+                "analysis": "summary",
+                "metric": "visitor_flow_thousands",
+                "group_by": "month",
+            },
+        },
+    )
+    assert grouped["arguments"]["analysis"] == "dimension_breakdown"
+    assert reason == "semantic_plan_normalization"
+
+    filtered, reason = _apply_semantic_policy(
+        "Qual foi o aluguel médio do segmento de alimentação?",
+        None,
+        {
+            "tool": "query_business_metrics",
+            "arguments": {
+                "analysis": "dimension_breakdown",
+                "metric": "rent_per_sqm",
+                "group_by": "category",
+            },
+        },
+    )
+    assert filtered["arguments"] == {
+        "analysis": "summary",
+        "metric": "rent_per_sqm",
+        "store_category": "food",
+    }
+    assert reason == "semantic_plan_normalization"
 
 
 def test_progress_reports_count_percentage_timing_and_eta() -> None:
@@ -201,7 +242,8 @@ def test_openrouter_stream_reassembles_tool_calls_and_usage() -> None:
 def test_heavy_benchmark_uses_the_same_behavioral_golden() -> None:
     config = load_benchmark_config()
     assert config.dataset.name == "agent_cases.jsonl"
-    assert len(config.dataset.read_text(encoding="utf-8").splitlines()) == 36
+    assert config.version == "v4"
+    assert len(config.dataset.read_text(encoding="utf-8").splitlines()) == 40
     schema = _decision_schema()
     historical = next(
         choice
@@ -210,6 +252,7 @@ def test_heavy_benchmark_uses_the_same_behavioral_golden() -> None:
     )
     assert "analysis" in historical["properties"]["arguments"]["properties"]
     assert "metric" in historical["properties"]["arguments"]["properties"]
+    assert "group_by" in historical["properties"]["arguments"]["properties"]
     assert historical["properties"]["arguments"]["additionalProperties"] is False
 
 

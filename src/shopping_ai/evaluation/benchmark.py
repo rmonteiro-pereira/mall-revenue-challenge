@@ -31,7 +31,8 @@ from shopping_ai.settings import Settings, load_settings
 TOOL_DESCRIPTIONS = {
     "query_business_metrics": (
         "Query observed sales, rent or visitor-flow metrics using summary, store_ranking "
-        "or period_comparison analysis."
+        "period_comparison or dimension_breakdown analysis. Dimensions are store, month, "
+        "event and category."
     ),
     "predict_sales": "Predict sales for a store and future month.",
     "simulate_scenario": "Estimate one controlled scenario against a baseline.",
@@ -75,7 +76,12 @@ TOOL_PARAMETERS: dict[str, dict[str, Any]] = {
         "properties": {
             "analysis": {
                 "type": "string",
-                "enum": ["summary", "store_ranking", "period_comparison"],
+                "enum": [
+                    "summary",
+                    "store_ranking",
+                    "period_comparison",
+                    "dimension_breakdown",
+                ],
             },
             "metric": {"type": "string", "enum": METRIC_ENUM},
             "store_id": {"type": ["string", "null"]},
@@ -84,6 +90,12 @@ TOOL_PARAMETERS: dict[str, dict[str, Any]] = {
                 "type": ["integer", "null"],
                 "minimum": 1,
                 "maximum": 12,
+            },
+            "event_name": {"type": ["string", "null"]},
+            "store_category": {"type": ["string", "null"]},
+            "group_by": {
+                "type": ["string", "null"],
+                "enum": ["store", "month", "event", "category", None],
             },
         },
         "required": ["analysis", "metric"],
@@ -197,6 +209,7 @@ def summarize_runs(runs: list[dict[str, Any]]) -> dict[str, float | int]:
 
 @dataclass(frozen=True)
 class BenchmarkConfig:
+    version: str
     provider: str
     base_url: str
     api_key_env: str | None
@@ -222,6 +235,7 @@ def load_benchmark_config(
         source = settings.root / source
     raw = yaml.safe_load(source.read_text("utf-8"))
     return BenchmarkConfig(
+        version=str(raw["version"]),
         provider=str(raw.get("provider", "ollama")).lower(),
         base_url=str(raw["base_url"]).rstrip("/"),
         api_key_env=raw.get("api_key_env"),
@@ -293,6 +307,7 @@ def _apply_semantic_policy(
     query: str,
     context: dict[str, Any] | None,
     decision: dict[str, Any],
+    semantic_layer: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], str | None]:
     """Apply model-independent business semantics after raw tool selection."""
     normalized = _normalize(query)
@@ -300,6 +315,7 @@ def _apply_semantic_policy(
         "tool": decision.get("tool"),
         "arguments": _clean_arguments(decision.get("arguments") or {}),
     }
+    arguments_cleaned = cleaned != decision
     if unsupported_data_reason(query):
         return {"tool": None, "arguments": {}}, "unsupported_dataset_concept"
     if _invalid_runtime_context(context):
@@ -312,7 +328,32 @@ def _apply_semantic_policy(
         return {"tool": None, "arguments": {}}, "missing_prediction_context"
     if not context and "cenario" in normalized:
         return {"tool": None, "arguments": {}}, "missing_scenario_context"
-    if cleaned != decision:
+    semantic_changed = False
+    if cleaned["tool"] == "query_business_metrics":
+        arguments = cleaned["arguments"]
+        if arguments.get("group_by") and arguments.get("analysis") == "summary":
+            arguments["analysis"] = "dimension_breakdown"
+            semantic_changed = True
+        semantic_layer = semantic_layer or AgentTools().analytics.semantic_layer()
+        category = semantic_layer["dimensions"]["category"]
+        explicit_breakdown = any(
+            term in normalized for term in ("por categoria", "cada categoria", "que categoria")
+        )
+        if not explicit_breakdown:
+            for key, member in category.get("members", {}).items():
+                aliases = [key, member["label"], *member.get("aliases", [])]
+                if any(_normalize(alias) in normalized for alias in aliases):
+                    if arguments.get("store_category") != key:
+                        arguments["store_category"] = key
+                        semantic_changed = True
+                    if arguments.get("group_by") == "category":
+                        arguments.pop("group_by")
+                        arguments["analysis"] = "summary"
+                        semantic_changed = True
+                    break
+    if semantic_changed:
+        return cleaned, "semantic_plan_normalization"
+    if arguments_cleaned:
         return cleaned, "argument_normalization"
     return cleaned, None
 
@@ -728,6 +769,7 @@ def benchmark_plan(
     cases: list[dict[str, Any]],
 ) -> dict[str, Any]:
     return {
+        "version": config.version,
         "models": models,
         "provider": config.provider,
         "modes": modes,
@@ -764,7 +806,12 @@ def _format_progress(
     )
 
 
-def _same_plan(existing: dict[str, Any], plan: dict[str, Any], dataset_hash: str) -> bool:
+def _same_plan(
+    existing: dict[str, Any],
+    plan: dict[str, Any],
+    dataset_hash: str,
+    tool_schema_hash: str,
+) -> bool:
     previous = existing.get("plan", {})
     keys = (
         "models",
@@ -779,8 +826,9 @@ def _same_plan(existing: dict[str, Any], plan: dict[str, Any], dataset_hash: str
         "telemetry",
     )
     return (
-        existing.get("benchmark_version") == "v3"
+        existing.get("benchmark_version") == plan["version"]
         and existing.get("dataset_hash") == dataset_hash
+        and existing.get("tool_schema_hash") == tool_schema_hash
         and all(previous.get(key) == plan.get(key) for key in keys)
     )
 
@@ -840,11 +888,18 @@ def run_benchmark(
     tools = AgentTools()
     benchmark_started = perf_counter()
     dataset_hash = sha256(config.dataset.read_bytes()).hexdigest()
+    tool_schema_hash = sha256(
+        json.dumps(
+            {"descriptions": TOOL_DESCRIPTIONS, "parameters": TOOL_PARAMETERS},
+            ensure_ascii=False,
+            sort_keys=True,
+        ).encode("utf-8")
+    ).hexdigest()
     existing: dict[str, Any] | None = None
     if destination.exists():
         try:
             candidate = json.loads(destination.read_text("utf-8"))
-            if _same_plan(candidate, plan, dataset_hash):
+            if _same_plan(candidate, plan, dataset_hash, tool_schema_hash):
                 existing = candidate
         except (OSError, ValueError, json.JSONDecodeError):
             existing = None
@@ -865,9 +920,10 @@ def run_benchmark(
     try:
         catalog = client.catalog()
         report: dict[str, Any] = existing or {
-            "benchmark_version": "v3",
+            "benchmark_version": config.version,
             "created_at": datetime.now(UTC).isoformat(),
             "dataset_hash": dataset_hash,
+            "tool_schema_hash": tool_schema_hash,
             "plan": plan,
             "catalog_digests": {
                 name: catalog.get(name, {}).get("digest") for name in selected_models
@@ -929,7 +985,10 @@ def run_benchmark(
                                 "arguments": decision.get("arguments") or {},
                             }
                             decision, semantic_override = _apply_semantic_policy(
-                                case["query"], case.get("context"), decision
+                                case["query"],
+                                case.get("context"),
+                                decision,
+                                tools.analytics.semantic_layer(),
                             )
                             schema_valid = decision.get("tool") in {
                                 *TOOL_DESCRIPTIONS,

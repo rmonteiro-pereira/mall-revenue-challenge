@@ -40,7 +40,7 @@ def _quality(_: argparse.Namespace) -> int:
     ]
     print(f"Data quality: {len(failures)} critical failures, {len(warnings)} warnings")
     for check in failures + warnings:
-        print(f"- {check['severity']}: {check['name']} â€” {check['detail']}")
+        print(f"- {check['severity']}: {check['name']} — {check['detail']}")
     return 1 if failures else 0
 
 
@@ -179,6 +179,38 @@ def _judge_calibration(args: argparse.Namespace) -> int:
     return 0 if result["summary"]["success_rate"] == 1.0 else 1
 
 
+def _benchmark_judge(args: argparse.Namespace) -> int:
+    from shopping_ai.evaluation.benchmark_judge import run_offline_benchmark_judge
+
+    result = run_offline_benchmark_judge(
+        source=args.input,
+        output=args.output,
+        judge_model=args.judge_model,
+        judge_base_url=args.judge_base_url,
+        judge_api_key_env=args.judge_api_key_env,
+        timeout=args.timeout,
+        think=args.think,
+        max_tokens=args.max_tokens,
+        native_ollama=args.native,
+        model=args.model,
+        mode=args.mode,
+        case_limit=args.case_limit,
+    )
+    print(
+        json.dumps(
+            {
+                "summary": result["summary"],
+                "summary_by_producer_mode": result["summary_by_producer_mode"],
+                "progress": result["progress"],
+                "report_path": result["report_path"],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0 if result["progress"]["status"] == "complete" else 1
+
+
 def _powerbi(args: argparse.Namespace) -> int:
     from shopping_ai.powerbi import build_powerbi, export_support_data, verify_powerbi
 
@@ -307,6 +339,28 @@ def build_parser() -> argparse.ArgumentParser:
     judge.add_argument("--native", action="store_true")
     judge.add_argument("--case-id", default=None)
     judge.set_defaults(handler=_judge_calibration)
+
+    benchmark_judge = subcommands.add_parser(
+        "benchmark-judge",
+        help="Judge persisted benchmark answers offline without replaying producer models.",
+    )
+    benchmark_judge.add_argument("--input", type=Path, required=True)
+    benchmark_judge.add_argument("--output", type=Path, default=None)
+    benchmark_judge.add_argument("--judge-model", default="auto")
+    benchmark_judge.add_argument(
+        "--judge-base-url", default="http://127.0.0.1:11434/v1"
+    )
+    benchmark_judge.add_argument("--judge-api-key-env", default=None)
+    benchmark_judge.add_argument("--timeout", type=float, default=90.0)
+    benchmark_judge.add_argument("--think", action="store_true")
+    benchmark_judge.add_argument("--max-tokens", type=int, default=None)
+    benchmark_judge.add_argument("--native", action="store_true")
+    benchmark_judge.add_argument("--model", default=None)
+    benchmark_judge.add_argument(
+        "--mode", choices=["grammar", "native"], default=None
+    )
+    benchmark_judge.add_argument("--case-limit", type=int, default=None)
+    benchmark_judge.set_defaults(handler=_benchmark_judge)
 
     for command in ("benchmark", "bench"):
         benchmark = subcommands.add_parser(

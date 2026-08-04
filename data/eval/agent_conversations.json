@@ -52,28 +52,28 @@
         "expected_type": "historical",
         "expected_tool": "query_business_metrics",
         "expected_arguments": {"metric": "sales_per_sqm"},
-        "required_terms": ["lidera"]
+        "required_terms": ["Joias Elegance"]
       },
       {
         "query": "E por aluguel?",
         "expected_type": "historical",
         "expected_tool": "query_business_metrics",
         "expected_arguments": {"metric": "rent_per_sqm"},
-        "required_terms": ["lidera"]
+        "required_terms": ["Joias Elegance"]
       },
       {
         "query": "Agora por fluxo de visitantes.",
         "expected_type": "historical",
         "expected_tool": "query_business_metrics",
         "expected_arguments": {"metric": "visitor_flow_thousands"},
-        "required_terms": ["lidera"]
+        "required_terms": ["Sabor Gourmet"]
       },
       {
         "query": "Qual loja fica na última posição desse ranking?",
         "expected_type": "historical",
         "expected_tool": "query_business_metrics",
         "expected_arguments": {"metric": "visitor_flow_thousands"},
-        "required_terms": ["tem"]
+        "required_terms": ["Joias Elegance"]
       }
     ]
   },
@@ -357,7 +357,7 @@
         "expected_type": "historical",
         "expected_tool": "query_business_metrics",
         "expected_arguments": {"metric": "sales_per_sqm"},
-        "required_terms": ["lidera"]
+        "required_terms": ["Joias Elegance"]
       }
     ]
   },
@@ -450,7 +450,7 @@
         "expected_type": "historical",
         "expected_tool": "query_business_metrics",
         "expected_arguments": {"metric": "sales_per_sqm"},
-        "required_terms": ["lidera"]
+        "required_terms": ["Joias Elegance"]
       }
     ]
   }

@@ -46,7 +46,26 @@ def _contains_required(answer: str, concept: str) -> bool:
             return False
         return required[:5] == actual[:5]
 
-    if "causal" in _normalize(concept) and "nao" in concept_tokens:
+    normalized_concept = _normalize(concept)
+    if "mae" in concept_tokens:
+        return "mae" in answer_tokens or all(
+            token in answer_tokens for token in ("erro", "medio", "absoluto")
+        )
+    if any(token.startswith("previs") for token in concept_tokens):
+        return any(token.startswith(("prev", "estim")) for token in answer_tokens)
+    if any(token.startswith("registr") for token in concept_tokens):
+        return any(token.startswith(("registr", "linh", "observ")) for token in answer_tokens)
+    if "media" in concept_tokens:
+        return any(token in {"media", "medio"} for token in answer_tokens)
+    if any(token.startswith("diferen") for token in concept_tokens):
+        return any(
+            token.startswith(("diferen", "aument", "redu", "vari", "super", "cresc"))
+            for token in answer_tokens
+        )
+    if "caus" in normalized_concept and "nao" not in concept_tokens:
+        return any(token.startswith(("caus", "correl", "associ")) for token in answer_tokens)
+
+    if "caus" in normalized_concept and "nao" in concept_tokens:
         has_negation = any(token in answer_tokens for token in ("nao", "sem", "impossivel"))
         has_causality = any(
             token.startswith(("caus", "correl", "associ")) for token in answer_tokens

@@ -6,7 +6,6 @@ import json
 import os
 import re
 import sys
-import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
@@ -17,6 +16,7 @@ import httpx
 import yaml
 
 from shopping_ai.agent.guards import validate_numeric_grounding
+from shopping_ai.evaluation.scorers import _contains_required
 from shopping_ai.settings import Settings, load_settings
 
 JUDGE_SYSTEM_PROMPT = """Você é um avaliador independente de um assistente analítico.
@@ -27,6 +27,10 @@ um texto fluente que contradiga a ferramenta ou invente fatos.
 O único texto que recebe notas está no campo `actual_response`. A resposta canônica é
 apenas referência do conteúdo esperado; não atribua ao texto real palavras ou qualidades
 que existam somente na resposta canônica ou no histórico.
+
+Quando `evaluation_scope` for `single_turn_offline_benchmark`, não penalize a ausência de
+histórico: avalie contextual_coherence_score pela aderência à pergunta, às expectativas
+do golden e à evidência da ferramenta. Nenhuma conversa anterior é esperada nesse escopo.
 
 Antes de pontuar, compare explicitamente cada número, entidade, loja, mês e alegação
 causal da resposta com tool_evidence. Qualquer número ou entidade incompatível torna
@@ -205,6 +209,10 @@ class ConversationJudge:
             "tool_evidence": evidence,
             "recent_history_for_context_only": history[-12:],
         }
+        return self.evaluate_case(evaluation_case)
+
+    def evaluate_case(self, evaluation_case: dict[str, Any]) -> dict[str, Any]:
+        """Judge a prepared case without invoking or replaying the answer producer."""
         messages = [
             {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
             {
@@ -323,11 +331,6 @@ class ConversationJudge:
         raise ValueError(f"Judge returned invalid structured output twice: {last_error}")
 
 
-def _normalize(value: str) -> str:
-    decomposed = unicodedata.normalize("NFKD", value.casefold())
-    return "".join(character for character in decomposed if not unicodedata.combining(character))
-
-
 def _matches(actual: dict[str, Any], expected: dict[str, Any]) -> bool:
     for key, value in expected.items():
         if key not in actual:
@@ -366,13 +369,12 @@ def _score_turn(turn: dict[str, Any], body: dict[str, Any]) -> dict[str, bool | 
                 "result": call["result"],
             },
         )
-    normalized = _normalize(body["answer"])
     return {
         "answer_type": body["answer_type"] == turn["expected_type"],
         "tool": (call["name"] if call else None) == turn["expected_tool"],
         "arguments": _matches(arguments, turn.get("expected_arguments", {})),
         "required_terms": all(
-            _normalize(term) in normalized for term in turn["required_terms"]
+            _contains_required(body["answer"], term) for term in turn["required_terms"]
         ),
         "grounding": grounded,
         "evidence": not turn.get("requires_evidence") or bool(body.get("evidence")),
