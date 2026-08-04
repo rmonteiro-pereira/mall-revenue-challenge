@@ -369,6 +369,94 @@ def _tool_schema(name: str, description: str) -> dict[str, Any]:
     }
 
 
+def _strip_nulls(value: Any) -> Any:
+    """Descarta chaves nulas dos argumentos: o schema estrito do OpenRouter obriga
+    campos opcionais a existir como null, e os scorers esperam ausência."""
+    if isinstance(value, dict):
+        return {key: _strip_nulls(item) for key, item in value.items() if item is not None}
+    if isinstance(value, list):
+        return [_strip_nulls(item) for item in value]
+    return value
+
+
+def _strict_response_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Reescreve o schema de decisão para validadores estritos de structured output
+    (OpenAI/Anthropic): sem oneOf nem const, todo objeto com additionalProperties
+    fechado e required completo; opcionais viram nullable e decide() descarta os
+    null resultantes."""
+
+    def nullable(prop: Any) -> Any:
+        if not isinstance(prop, dict):
+            return {"anyOf": [prop, {"type": "null"}]}
+        # enum com tipo união é rejeitado pela Anthropic; o ramo anyOf preserva
+        # o enum com tipo único e adiciona o null ao lado.
+        if "enum" in prop:
+            return {"anyOf": [prop, {"type": "null"}]}
+        result = dict(prop)
+        kind = result.get("type")
+        if isinstance(kind, str):
+            result["type"] = [kind, "null"]
+        elif isinstance(kind, list):
+            if "null" not in kind:
+                result["type"] = [*kind, "null"]
+        elif "anyOf" in result:
+            has_null = any(
+                isinstance(branch, dict) and branch.get("type") == "null"
+                for branch in result["anyOf"]
+            )
+            if not has_null:
+                result["anyOf"] = [*result["anyOf"], {"type": "null"}]
+        else:
+            return {"anyOf": [prop, {"type": "null"}]}
+        return result
+
+    def walk(node: Any) -> Any:
+        if isinstance(node, list):
+            return [walk(item) for item in node]
+        if not isinstance(node, dict):
+            return node
+        node = {key: walk(value) for key, value in node.items()}
+        if "oneOf" in node:
+            node["anyOf"] = node.pop("oneOf")
+        if "const" in node:
+            node["enum"] = [node.pop("const")]
+        # A Anthropic rejeita limites numéricos no schema estrito; o prompt textual
+        # continua mostrando as faixas e os scorers validam o resultado.
+        for bound in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"):
+            node.pop(bound, None)
+        # Enum com tipo união (padrão aceito pelo Ollama em TOOL_PARAMETERS) vira
+        # anyOf com enum de tipo único; a Anthropic rejeita a forma combinada.
+        kind = node.get("type")
+        if isinstance(kind, list) and "null" in kind and isinstance(node.get("enum"), list):
+            non_null = [item for item in kind if item != "null"]
+            base = dict(node)
+            base["type"] = non_null[0] if len(non_null) == 1 else non_null
+            base["enum"] = [value for value in base["enum"] if value is not None]
+            node = {"anyOf": [base, {"type": "null"}]}
+        if node.get("type") == "object" or "properties" in node:
+            properties = node.get("properties", {})
+            optional = set(properties) - set(node.get("required", []))
+            node["properties"] = {
+                name: (nullable(prop) if name in optional else prop)
+                for name, prop in properties.items()
+            }
+            node["required"] = list(properties)
+            node["additionalProperties"] = False
+        return node
+
+    strict = walk(schema)
+    if strict.get("type") != "object":
+        # A raiz precisa ser um objeto para os validadores estritos; a união dos
+        # ramos de ferramenta vai para dentro de "decision" e decide() desembrulha.
+        strict = {
+            "type": "object",
+            "properties": {"decision": strict},
+            "required": ["decision"],
+            "additionalProperties": False,
+        }
+    return strict
+
+
 def _decision_schema() -> dict[str, Any]:
     choices = [
         {
@@ -530,8 +618,11 @@ class OllamaBenchmarkClient:
                 decision = {"tool": None, "arguments": {}}
         else:
             decision = json.loads(message.get("content") or "{}")
+            if set(decision) == {"decision"}:
+                decision = decision.get("decision") or {}
             if decision.get("tool") == "none":
                 decision["tool"] = None
+            decision["arguments"] = _strip_nulls(decision.get("arguments") or {})
         return decision, raw
 
     def respond(
@@ -611,6 +702,10 @@ class OpenRouterBenchmarkClient(OllamaBenchmarkClient):
             headers["X-OpenRouter-Title"] = app_name
         self.client = httpx.Client(timeout=timeout, headers=headers)
 
+    # Cache do supported_parameters por modelo; atributo de classe para
+    # sobreviver a instâncias construídas sem __init__ nos testes.
+    _supported: dict[str, frozenset[str]] | None = None
+
     def catalog(self) -> dict[str, dict[str, Any]]:
         response = self.client.get(f"{self.base_url}/models")
         response.raise_for_status()
@@ -619,8 +714,24 @@ class OpenRouterBenchmarkClient(OllamaBenchmarkClient):
     def unload_all(self) -> None:
         return
 
+    def _supported_for(self, model: str) -> frozenset[str] | None:
+        if self._supported is None:
+            try:
+                catalog = self.catalog()
+            except (httpx.HTTPError, ValueError):
+                self._supported = {}
+            else:
+                self._supported = {
+                    name: frozenset(item.get("supported_parameters") or [])
+                    for name, item in catalog.items()
+                }
+        entry = self._supported.get(model)
+        return entry or None
+
     @staticmethod
-    def _openai_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    def _openai_payload(
+        payload: dict[str, Any], supported: frozenset[str] | None = None
+    ) -> tuple[dict[str, Any], list[str]]:
         request = dict(payload)
         request.pop("keep_alive", None)
         request.pop("think", None)
@@ -638,13 +749,25 @@ class OpenRouterBenchmarkClient(OllamaBenchmarkClient):
                 "json_schema": {
                     "name": "shopping_intelligence_decision",
                     "strict": True,
-                    "schema": schema,
+                    "schema": _strict_response_schema(schema),
                 },
             }
-        return request
+        # Com require_parameters, um parâmetro fora do supported_parameters do
+        # catálogo derruba o modelo inteiro com 404 (ex.: seed no Opus via Bedrock,
+        # temperature nos GPT-5.6). Remover só esses preserva a exigência estrita
+        # para o resto e fica registrado na telemetria da execução.
+        dropped: list[str] = []
+        if supported is not None:
+            for param in ("seed", "temperature"):
+                if param in request and param not in supported:
+                    request.pop(param)
+                    dropped.append(param)
+        return request, dropped
 
     def _stream_chat(self, payload: dict[str, Any]) -> dict[str, Any]:
-        request = self._openai_payload(payload)
+        request, dropped = self._openai_payload(
+            payload, self._supported_for(str(payload.get("model") or ""))
+        )
         started = perf_counter()
         first_token_at: float | None = None
         content: list[str] = []
@@ -724,6 +847,7 @@ class OpenRouterBenchmarkClient(OllamaBenchmarkClient):
                 "ttft_seconds": round((first_token_at or finished) - started, 6),
                 "request_elapsed_seconds": round(finished - started, 6),
                 "generation_elapsed_seconds": round(generation_seconds, 6),
+                "dropped_parameters": dropped,
             },
         }
 
@@ -758,6 +882,7 @@ def _call_telemetry(raw: dict[str, Any], *, phase: str, attempt: int = 0) -> dic
             if output_tokens is not None and eval_seconds
             else None
         ),
+        "dropped_parameters": raw.get("_telemetry", {}).get("dropped_parameters", []),
     }
 
 
@@ -903,10 +1028,14 @@ def run_benchmark(
                 existing = candidate
         except (OSError, ValueError, json.JSONDecodeError):
             existing = None
+    # Runs com "error" transiente (timeout, crédito esgotado, 5xx) ficam fora do
+    # conjunto concluído para que o resume as reexecute; erros permanentes (400
+    # determinístico do provider) contam como concluídos e não são repetidos.
     completed_keys = {
         (result["model"], run["mode"], run["repetition"], run["case_id"])
         for result in (existing or {}).get("results", [])
         for run in result.get("runs", [])
+        if not run.get("error") or run.get("error_permanent")
     }
     completed_runs = len(completed_keys)
     total_runs = int(plan["executions"])
@@ -953,9 +1082,12 @@ def run_benchmark(
             previous_result = next(
                 (item for item in report["results"] if item.get("model") == model), None
             )
-            model_runs: list[dict[str, Any]] = list(
-                (previous_result or {}).get("runs", [])
-            )
+            model_runs: list[dict[str, Any]] = [
+                run
+                for run in (previous_result or {}).get("runs", [])
+                if (model, run["mode"], run["repetition"], run["case_id"])
+                in completed_keys
+            ]
             for mode in selected_modes:
                 for repetition in range(1, selected_repetitions + 1):
                     for case in cases:
@@ -1139,12 +1271,20 @@ def run_benchmark(
                             run_succeeded = True
                         except (httpx.HTTPError, ValueError, json.JSONDecodeError) as exc:
                             fallback_expected = case.get("expected", {})
+                            # 400 é determinístico (ex.: grammar do Opus grande demais
+                            # para a Anthropic): repetir não muda o resultado, então o
+                            # resume não o reexecuta. Crédito/timeout/5xx são transientes.
+                            permanent = (
+                                isinstance(exc, httpx.HTTPStatusError)
+                                and exc.response.status_code == 400
+                            )
                             model_runs.append(
                                 {
                                     "case_id": case["id"],
                                     "category": case["category"],
                                     "mode": mode,
                                     "repetition": repetition,
+                                    "error_permanent": permanent,
                                     "expected_tool": fallback_expected.get(
                                         "benchmark_tool", fallback_expected.get("tool")
                                     ),

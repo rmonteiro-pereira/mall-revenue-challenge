@@ -148,7 +148,7 @@ def test_call_telemetry_uses_ollama_generation_duration() -> None:
 
 def test_openrouter_payload_translates_ollama_options_and_json_schema() -> None:
     schema = {"type": "object", "properties": {"tool": {"type": "string"}}}
-    request = OpenRouterBenchmarkClient._openai_payload(
+    request, dropped = OpenRouterBenchmarkClient._openai_payload(
         {
             "model": "qwen/qwen3.5-9b",
             "messages": [{"role": "user", "content": "teste"}],
@@ -161,9 +161,79 @@ def test_openrouter_payload_translates_ollama_options_and_json_schema() -> None:
     assert request["seed"] == 7
     assert request["stream_options"] == {"include_usage": True}
     assert request["provider"] == {"require_parameters": True}
-    assert request["response_format"]["json_schema"]["schema"] == schema
+    sent = request["response_format"]["json_schema"]["schema"]
+    assert sent["additionalProperties"] is False
+    assert sent["required"] == ["tool"]
+    assert sent["properties"]["tool"]["type"] == ["string", "null"]
     assert "keep_alive" not in request
     assert "options" not in request
+    assert dropped == []
+
+
+def test_openrouter_payload_drops_parameters_the_catalog_rejects() -> None:
+    request, dropped = OpenRouterBenchmarkClient._openai_payload(
+        {
+            "model": "anthropic/claude-opus-5",
+            "messages": [{"role": "user", "content": "teste"}],
+            "options": {"temperature": 0, "seed": 7, "num_predict": 321},
+        },
+        supported=frozenset({"temperature", "max_tokens", "tools"}),
+    )
+    assert "seed" not in request
+    assert request["temperature"] == 0
+    assert request["provider"] == {"require_parameters": True}
+    assert dropped == ["seed"]
+
+
+def test_strict_response_schema_satisfies_strict_validators() -> None:
+    from shopping_ai.evaluation.benchmark import _decision_schema, _strict_response_schema
+
+    strict = _strict_response_schema(_decision_schema())
+    assert "oneOf" not in json.dumps(strict)
+    assert "const" not in json.dumps(strict)
+    assert "minimum" not in json.dumps(strict)
+    assert "maximum" not in json.dumps(strict)
+    assert strict["type"] == "object"
+    assert strict["required"] == ["decision"]
+    for branch in strict["properties"]["decision"]["anyOf"]:
+        assert branch["additionalProperties"] is False
+        assert sorted(branch["required"]) == sorted(branch["properties"])
+        arguments = branch["properties"]["arguments"]
+        assert arguments["additionalProperties"] is False
+        assert sorted(arguments["required"]) == sorted(arguments.get("properties", {}))
+
+
+def test_strict_schema_splits_union_typed_enums() -> None:
+    from shopping_ai.evaluation.benchmark import _strict_response_schema
+
+    strict = _strict_response_schema(
+        {
+            "type": "object",
+            "properties": {
+                "group_by": {
+                    "type": ["string", "null"],
+                    "enum": ["store", "month", None],
+                }
+            },
+            "required": [],
+        }
+    )
+    prop = strict["properties"]["group_by"]
+    branches = prop["anyOf"]
+    assert {"type": "null"} in branches
+    typed = next(b for b in branches if b.get("type") != "null")
+    assert typed["type"] == "string"
+    assert None not in typed["enum"]
+    assert sum(1 for b in branches if b.get("type") == "null") == 1
+
+
+def test_strip_nulls_restores_optional_absence() -> None:
+    from shopping_ai.evaluation.benchmark import _strip_nulls
+
+    assert _strip_nulls({"loja": None, "cenario": {"fluxo": 8.4, "mes": None}}) == {
+        "cenario": {"fluxo": 8.4}
+    }
+    assert _strip_nulls({}) == {}
 
 
 def test_openrouter_stream_reassembles_tool_calls_and_usage() -> None:
