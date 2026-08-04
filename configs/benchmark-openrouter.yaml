@@ -6,11 +6,13 @@ app_url: https://github.com/
 app_name: Shopping Intelligence Benchmark
 dataset: data/eval/agent_cases.jsonl
 models:
-  - qwen/qwen3.5-9b
-  - qwen/qwen3-coder-30b-a3b-instruct
-  - qwen/qwen3.6-27b
-  - nvidia/nemotron-3-super-120b-a12b
-  - openai/gpt-oss-20b
+  - minimax/minimax-m3
+  - deepseek/deepseek-v4-pro
+  - deepseek/deepseek-v4-flash
+  - z-ai/glm-5.2
+  - openai/gpt-5.6-terra
+  - openai/gpt-5.6-sol
+  - anthropic/claude-opus-5
 modes: [grammar, native]
 repetitions: 3
 num_ctx: 8192
