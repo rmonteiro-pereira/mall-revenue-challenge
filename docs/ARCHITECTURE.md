@@ -24,9 +24,10 @@ CSV → Bronze → gate DQ → Silver → Gold
 | `agent` | contratos, ferramentas, guards, grafo e serviço |
 | `providers` | fronteira substituível de LLM |
 | `api` | schemas HTTP, rotas e middleware |
-| `evaluation` | casos, scorers e tracking agregado |
+| `evaluation` | casos, scorers, benchmark multi-LLM, judge offline e tracking agregado |
+| `powerbi` | emissores TMDL/PBIR, gates offline e exportação dos dados de apoio |
 
-O pacote possui 27 arquivos de implementação, dentro do orçamento de 25–35 estabelecido
+O pacote possui 35 arquivos de implementação, no teto do orçamento de 25–35 estabelecido
 pelo RFC. Interfaces existem apenas nas fronteiras realmente substituíveis.
 
 ## Fonte única

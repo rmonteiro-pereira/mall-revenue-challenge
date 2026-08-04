@@ -74,6 +74,51 @@ drill-through por loja, páginas analíticas, simulador conectado à API e assis
 
 ![Dashboard web do Shopping Intelligence](docs/images/dashboard-web.png)
 
+## Funcionalidades
+
+**Dados e qualidade**
+
+- Pipeline Medallion (Bronze → Silver → Gold) com contrato ODCS, validação Pandera, quarentena
+  para lotes inválidos e proveniência SHA-256 de ponta a ponta.
+- Fallback de fonte com base sintética versionada: o repositório roda de ponta a ponta após um
+  clone limpo, sem dados privados.
+
+**Análise e modelagem**
+
+- EDA reproduzível: decomposição *between/within*, comparação por segmento, correlações em
+  diferenças mensais e teste de sinal preditivo de lags.
+- PCA com Bartlett, KMO, análise paralela, cargas, comunalidades, contribuições, scores,
+  reconstrução e estabilidade por bootstrap.
+- Quatro candidatos (Dummy, Bayesian Ridge, GAM, CatBoost) sob os mesmos folds de validação
+  temporal expansiva; champion publicado com intervalo de confiança e metadados auditáveis.
+
+**Produtos**
+
+- API FastAPI tipada com `X-Request-ID`: histórico, EDA, PCA, leaderboard, previsões com IC
+  empírico, simulações condicionais e explicações.
+- Dashboard web Next.js: KPIs, cross-filter entre gráficos, drill-through por loja, páginas de
+  analytics, PCA, modelos, simulador conectado à API e assistente multi-turno.
+- Power BI como projeto PBIP versionado e **emitido por código** (TMDL + PBIR), com gates offline
+  de schema/referências e round-trip byte a byte; três páginas navegáveis com os mesmos números
+  da web.
+- Agente LangGraph com ferramentas allowlisted, camada semântica compilada para SQL somente
+  leitura, grounding numérico com reparo automático e recusas seguras para conceitos fora da base.
+
+**Confiabilidade e avaliação**
+
+- 36 casos determinísticos de agente, 92 turnos conversacionais (regressão + adversarial) e
+  LLM-as-judge offline com política anti-autoavaliação calibrada.
+- Benchmark multi-LLM com telemetria de streaming (TTFT, tokens/s): 5 modelos locais via Ollama e
+  7 modelos de API via OpenRouter — 2.880 execuções, 2.760 respostas julgadas e leaderboard
+  unificado local × API.
+- Checkpoint com resume seletivo (reexecuta só falhas transientes) e backoff para limites de taxa.
+
+**Comunicação e operação**
+
+- Demo gravada (2min14s), slide executivo de uma lâmina na linguagem visual dos dashboards e
+  relatório técnico; todo número rastreável a `reports/` e `data/processed/`.
+- CLI única (`shopping`), Docker Compose, logs estruturados, MLflow e Langfuse opcionais.
+
 ## Problema e proposta de valor
 
 Gestores precisam relacionar produtividade comercial, aluguel, fluxo de visitantes, sazonalidade
@@ -247,20 +292,20 @@ na precisão servida pelo provider. O composto determinístico é diretamente co
 cross-check carrega a política anti-autoavaliação (juízes distintos por produtor) e deve ser lido
 como tendência, não como régua fina.
 
-| Modelo | Origem | Composto | Grammar | Native | Cross-check | TTFT p50 |
-|---|---|---:|---:|---:|---:|---:|
-| `qwen3.5:9b` | Local | **95,00%** | 92,50% | **97,50%** | **95,00%** | 0,317 s |
-| `openai/gpt-5.6-terra` | API | 92,50% | 92,50% | 92,50% | 67,92% | 0,882 s |
-| `qwen3.6:27b` | Local | 92,08% | 92,50% | 91,67% | 65,83% | 0,503 s |
-| `minimax/minimax-m3` | API | 90,00% | 92,50% | 87,50% | 56,25% | 1,406 s |
-| `anthropic/claude-opus-5` | API | 90,00% | n/d | 90,00% | 64,17% | 2,407 s |
-| `deepseek/deepseek-v4-flash` | API | 89,58% | 91,67% | 87,50% | 66,67% | 1,361 s |
-| `deepseek/deepseek-v4-pro` | API | 87,08% | 87,50% | 86,67% | 66,25% | 2,416 s |
-| `openai/gpt-5.6-sol` | API | 85,83% | 85,83% | 85,83% | 57,08% | 1,483 s |
-| `qwen3-coder:30b` | Local | 85,83% | 84,17% | 87,50% | 65,83% | **0,201 s** |
-| `Nemotron 49B Q3_K_S` | Local | 85,83% | 76,67% | 95,00% | 65,42% | 0,598 s |
-| `z-ai/glm-5.2` | API | 78,75% | 80,83% | 76,67% | 50,00% | 0,958 s |
-| `gpt-oss:20b` | Local | 74,58% | 85,00% | 64,17% | 41,25% | 0,326 s |
+| Modelo | Origem | Composto | Grammar | Native | Judge | Cross-check | TTFT p50 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `qwen3.5:9b` | Local | **95,00%** | 92,50% | **97,50%** | **100,00%** | **95,00%** | 0,317 s |
+| `openai/gpt-5.6-terra` | API | 92,50% | 92,50% | 92,50% | 69,17% | 67,92% | 0,882 s |
+| `qwen3.6:27b` | Local | 92,08% | 92,50% | 91,67% | 69,58% | 65,83% | 0,503 s |
+| `minimax/minimax-m3` | API | 90,00% | 92,50% | 87,50% | 57,92% | 56,25% | 1,406 s |
+| `anthropic/claude-opus-5` | API | 90,00% | n/d | 90,00% | 71,67% | 64,17% | 2,407 s |
+| `deepseek/deepseek-v4-flash` | API | 89,58% | 91,67% | 87,50% | 69,17% | 66,67% | 1,361 s |
+| `deepseek/deepseek-v4-pro` | API | 87,08% | 87,50% | 86,67% | 71,25% | 66,25% | 2,416 s |
+| `openai/gpt-5.6-sol` | API | 85,83% | 85,83% | 85,83% | 62,08% | 57,08% | 1,483 s |
+| `qwen3-coder:30b` | Local | 85,83% | 84,17% | 87,50% | 74,17% | 65,83% | **0,201 s** |
+| `Nemotron 49B Q3_K_S` | Local | 85,83% | 76,67% | 95,00% | 75,83% | 65,42% | 0,598 s |
+| `z-ai/glm-5.2` | API | 78,75% | 80,83% | 76,67% | 55,83% | 50,00% | 0,958 s |
+| `gpt-oss:20b` | Local | 74,58% | 85,00% | 64,17% | 49,58% | 41,25% | 0,326 s |
 
 A leitura mais importante da tabela: o campeão geral é um 9B **local** — o sistema de schemas,
 política semântica e guards faz um modelo pequeno e bem acoplado superar modelos de API dezenas de
