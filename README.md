@@ -38,7 +38,7 @@ O resumo de uma lâmina pedido pelo desafio fica em [`slides/slide.html`](slides
 paleta e os componentes dos dois dashboards, e todo número vem de `reports/*.json`; nenhum é
 digitado. Para regerar o PNG e o PDF a partir do HTML: `node apps/web/scripts/render-slide.mjs`.
 
-![Slide de insights — Mais fluxo, não mais aluguel](slides/slide.png)
+![Slide de insights — Mais fluxo, mais aluguel](slides/slide.png)
 
 ## Produtos analíticos
 
