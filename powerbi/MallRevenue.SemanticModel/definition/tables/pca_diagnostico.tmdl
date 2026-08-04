@@ -1,0 +1,63 @@
+/// Uma linha: KMO, Bartlett e a interpretação, extraídos de artifacts/pca/pca_config.json
+/// por shopping powerbi export — o número exibido nunca é digitado.
+table pca_diagnostico
+
+	column kmo
+		dataType: double
+		summarizeBy: none
+		sourceColumn: kmo
+		formatString: #,##0.000
+
+	column bartlett_estatistica
+		dataType: double
+		summarizeBy: none
+		sourceColumn: bartlett_estatistica
+		formatString: #,##0.0
+
+	column bartlett_p
+		dataType: double
+		summarizeBy: none
+		sourceColumn: bartlett_p
+		formatString: 0.00E+00
+
+	column observacoes
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: observacoes
+		formatString: #,##0
+
+	column interpretacao
+		dataType: string
+		summarizeBy: none
+		sourceColumn: interpretacao
+
+	measure 'KMO global' = MAX ( pca_diagnostico[kmo] )
+		formatString: #,##0.000
+
+	measure 'Bartlett p-valor' = MAX ( pca_diagnostico[bartlett_p] )
+		formatString: 0.00E+00
+
+	measure 'Observacoes do PCA' = MAX ( pca_diagnostico[observacoes] )
+		formatString: #,##0
+
+	measure 'Interpretacao do PCA' = MAX ( pca_diagnostico[interpretacao] )
+
+	partition pca_diagnostico = m
+		mode: import
+		source =
+			let
+				Caminho = PastaDados & "\powerbi\dados_apoio\pca_diagnosticos.csv",
+				Fonte = Csv.Document(
+					File.Contents(Caminho),
+					[Delimiter = ",", Columns = 5, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				// O "en-US" fixa a cultura da conversão. Sem ele, num Windows pt-BR o ponto decimal vira
+				// separador de milhar e a coluna inteira erra por 100×, sem erro e sem aviso. NÃO REMOVER.
+				Tipado = Table.TransformColumnTypes(
+					Cabecalho,
+					{{"kmo", type number}, {"bartlett_estatistica", type number}, {"bartlett_p", type number}, {"observacoes", Int64.Type}, {"interpretacao", type text}},
+					"en-US"
+				)
+			in
+				Tipado

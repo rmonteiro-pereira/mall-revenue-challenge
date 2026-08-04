@@ -60,7 +60,9 @@ def _metadata_files(directory: Path) -> list[Path]:
     return sorted(
         path
         for path in directory.rglob("*")
-        if path.is_file() and path.suffix in METADATA_SUFFIXES and "StaticResources" not in path.parts
+        if path.is_file()
+        and path.suffix in METADATA_SUFFIXES
+        and "StaticResources" not in path.parts
     )
 
 
@@ -78,12 +80,15 @@ def _validate_schemas(directory: Path) -> int:
                 "A $schema without a vendored copy is a failure, not 'nothing to validate'."
             )
         schema = json.loads(schema_file.read_text(encoding="utf-8-sig"))
-        validator = Draft7Validator(schema, registry=_REGISTRY.with_resource(url, Resource.from_contents(schema)))
+        registry = _REGISTRY.with_resource(url, Resource.from_contents(schema))
+        validator = Draft7Validator(schema, registry=registry)
         errors = sorted(validator.iter_errors(document), key=lambda error: list(error.path))
         if errors:
             first = errors[0]
             location = "/".join(str(part) for part in first.path) or "(root)"
-            raise PowerBIIntegrityError(f"{path} fails its own schema at {location}: {first.message}")
+            raise PowerBIIntegrityError(
+                f"{path} fails its own schema at {location}: {first.message}"
+            )
         checked += 1
     return checked
 

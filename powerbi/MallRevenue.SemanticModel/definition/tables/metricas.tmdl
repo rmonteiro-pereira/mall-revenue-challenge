@@ -1,0 +1,169 @@
+/// Fato analítico: 10 lojas × 12 meses = 120 linhas de data/gold/dashboard_metrics.parquet —
+/// a MESMA camada que a API serve em /metrics/history. Parquet chega tipado; a armadilha de
+/// cultura só existe nas partições CSV.
+table metricas
+
+	column loja_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: loja_id
+
+	column mes_num
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: mes_num
+
+	column grupo_evento
+		dataType: string
+		summarizeBy: none
+		sourceColumn: grupo_evento
+
+	column vendas_m2
+		dataType: double
+		summarizeBy: none
+		sourceColumn: vendas_m2
+		formatString: \R\$ #,##0.00
+
+	column aluguel_m2
+		dataType: double
+		summarizeBy: none
+		sourceColumn: aluguel_m2
+		formatString: \R\$ #,##0.00
+
+	column fluxo_mil
+		dataType: double
+		summarizeBy: none
+		sourceColumn: fluxo_mil
+		formatString: #,##0.0
+
+	measure 'Vendas por m2 media' = AVERAGE ( metricas[vendas_m2] )
+		formatString: \R\$ #,##0
+
+	measure 'Aluguel por m2 medio' = AVERAGE ( metricas[aluguel_m2] )
+		formatString: \R\$ #,##0
+
+	/// É a soma dos REGISTROS loja-mês no contexto — o mesmo número do cartão "Fluxo
+	/// registrado" da web. Não é visitante distinto: quem entra no shopping visita mais
+	/// de uma loja, e o título carrega a palavra registrado por isso.
+	measure 'Fluxo registrado (mil)' = SUM ( metricas[fluxo_mil] )
+		formatString: #,##0.0
+
+	measure 'Fluxo medio (mil)' = AVERAGE ( metricas[fluxo_mil] )
+		formatString: #,##0.0
+
+	measure 'Registros no contexto' = COUNTROWS ( metricas )
+		formatString: #,##0
+
+	measure 'Lojas no contexto' = DISTINCTCOUNT ( metricas[loja_id] )
+		formatString: #,##0
+
+	measure 'Nota registros' = FORMAT ( [Lojas no contexto], "0" ) & " loja(s) distinta(s) após os filtros"
+
+	/// REMOVEFILTERS devolve a base anual mesmo dentro de um visual filtrado por mês.
+	/// Sem ele cada mês se divide por si mesmo e o índice vira 100 na linha inteira.
+	measure 'Indice sazonal de vendas' =
+			VAR base = CALCULATE ( [Vendas por m2 media], REMOVEFILTERS ( meses ) )
+			RETURN ROUND ( 100 * DIVIDE ( [Vendas por m2 media], base ), 0 )
+		formatString: #,##0
+
+	measure 'Indice sazonal de fluxo' =
+			VAR base =
+				CALCULATE (
+					AVERAGEX ( VALUES ( meses[mes_num] ), [Fluxo registrado (mil)] ),
+					REMOVEFILTERS ( meses )
+				)
+			RETURN ROUND ( 100 * DIVIDE ( [Fluxo registrado (mil)], base ), 0 )
+		formatString: #,##0
+
+	measure 'Evento no mes' = SELECTEDVALUE ( meses[evento_curto] )
+
+	/// A média de referência ignora só o filtro de loja; mês e evento continuam valendo.
+	measure 'Vendas vs media do contexto pct' =
+			VAR geral = CALCULATE ( [Vendas por m2 media], REMOVEFILTERS ( lojas ) )
+			RETURN 100 * DIVIDE ( [Vendas por m2 media] - geral, geral )
+		formatString: +#,##0.0\%;-#,##0.0\%;0.0\%
+
+	/// Último mês do contexto contra o anterior — o mesmo delta das notas dos KPIs da web.
+	measure 'Variacao mensal de vendas pct' =
+			VAR m = MAX ( metricas[mes_num] )
+			VAR atual = CALCULATE ( [Vendas por m2 media], REMOVEFILTERS ( meses ), metricas[mes_num] = m )
+			VAR anterior = CALCULATE ( [Vendas por m2 media], REMOVEFILTERS ( meses ), metricas[mes_num] = m - 1 )
+			RETURN IF ( NOT ISBLANK ( atual ) && NOT ISBLANK ( anterior ), 100 * DIVIDE ( atual - anterior, anterior ) )
+		formatString: +#,##0.0\%;-#,##0.0\%;0.0\%
+
+	measure 'Variacao mensal de aluguel pct' =
+			VAR m = MAX ( metricas[mes_num] )
+			VAR atual = CALCULATE ( [Aluguel por m2 medio], REMOVEFILTERS ( meses ), metricas[mes_num] = m )
+			VAR anterior = CALCULATE ( [Aluguel por m2 medio], REMOVEFILTERS ( meses ), metricas[mes_num] = m - 1 )
+			RETURN IF ( NOT ISBLANK ( atual ) && NOT ISBLANK ( anterior ), 100 * DIVIDE ( atual - anterior, anterior ) )
+		formatString: +#,##0.0\%;-#,##0.0\%;0.0\%
+
+	measure 'Variacao mensal de fluxo pct' =
+			VAR m = MAX ( metricas[mes_num] )
+			VAR atual = CALCULATE ( [Fluxo registrado (mil)], REMOVEFILTERS ( meses ), metricas[mes_num] = m )
+			VAR anterior = CALCULATE ( [Fluxo registrado (mil)], REMOVEFILTERS ( meses ), metricas[mes_num] = m - 1 )
+			RETURN IF ( NOT ISBLANK ( atual ) && NOT ISBLANK ( anterior ), 100 * DIVIDE ( atual - anterior, anterior ) )
+		formatString: +#,##0.0\%;-#,##0.0\%;0.0\%
+
+	measure 'Nota de vendas' =
+			VAR m = MAX ( metricas[mes_num] )
+			VAR variacao = [Variacao mensal de vendas pct]
+			VAR anterior = CALCULATE ( MAX ( meses[rotulo] ), REMOVEFILTERS ( meses ), meses[mes_num] = m - 1 )
+			RETURN
+				IF (
+					ISBLANK ( variacao ),
+					"Sem período anterior no contexto",
+					FORMAT ( variacao, "+0.0;-0.0" ) & "% vs " & anterior
+				)
+
+	measure 'Nota de aluguel' =
+			VAR m = MAX ( metricas[mes_num] )
+			VAR variacao = [Variacao mensal de aluguel pct]
+			VAR anterior = CALCULATE ( MAX ( meses[rotulo] ), REMOVEFILTERS ( meses ), meses[mes_num] = m - 1 )
+			RETURN
+				IF (
+					ISBLANK ( variacao ),
+					"Sem período anterior no contexto",
+					FORMAT ( variacao, "+0.0;-0.0" ) & "% vs " & anterior
+				)
+
+	measure 'Nota de fluxo' =
+			VAR m = MAX ( metricas[mes_num] )
+			VAR variacao = [Variacao mensal de fluxo pct]
+			VAR anterior = CALCULATE ( MAX ( meses[rotulo] ), REMOVEFILTERS ( meses ), meses[mes_num] = m - 1 )
+			RETURN
+				IF (
+					ISBLANK ( variacao ),
+					"Sem período anterior no contexto",
+					FORMAT ( variacao, "+0.0;-0.0" ) & "% vs " & anterior
+				)
+
+	/// Para a linha do tempo parar em Dezembro e a previsão continuar tracejada.
+	measure 'Linha historico' = IF ( SELECTEDVALUE ( meses[mes_num] ) <= 12, [Vendas por m2 media] )
+		formatString: \R\$ #,##0
+
+	partition metricas = m
+		mode: import
+		source =
+			let
+				Fonte = Parquet.Document(File.Contents(PastaDados & "\data\gold\dashboard_metrics.parquet")),
+				Selecionado = Table.SelectColumns(
+					Fonte,
+					{"store_id", "month_number", "event_group", "sales_per_sqm", "rent_per_sqm", "visitor_flow_thousands"}
+				),
+				Renomeado = Table.RenameColumns(
+					Selecionado,
+					{
+						{"store_id", "loja_id"},
+						{"month_number", "mes_num"},
+						{"event_group", "grupo_evento"},
+						{"sales_per_sqm", "vendas_m2"},
+						{"rent_per_sqm", "aluguel_m2"},
+						{"visitor_flow_thousands", "fluxo_mil"}
+					}
+				),
+				Traduzido = Table.TransformColumns(Renomeado, {{"grupo_evento", each if _ = "seasonal" then "Sazonal" else if _ = "promotional" then "Promocional" else if _ = "commemorative" then "Comemorativo" else if _ = "regular" then "Sem evento" else "Sem evento", type text}})
+			in
+				Traduzido

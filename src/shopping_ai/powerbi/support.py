@@ -89,11 +89,8 @@ def _scenarios(service: PredictionService, history: pd.DataFrame) -> pd.DataFram
             event_name=str(record["event_name"]),
         )
         for variation in FLOW_VARIATIONS:
-            scenario = baseline.model_copy(
-                update={
-                    "visitor_flow_thousands": baseline.visitor_flow_thousands * (1 + variation / 100)
-                }
-            )
+            scaled = baseline.visitor_flow_thousands * (1 + variation / 100)
+            scenario = baseline.model_copy(update={"visitor_flow_thousands": scaled})
             result = service.simulate(baseline, scenario)
             rows.append(
                 {
@@ -127,19 +124,95 @@ def _pca_diagnostics(settings: Settings) -> pd.DataFrame:
     )
 
 
+def _brl(value: float) -> str:
+    return f"R$ {value:,.0f}".replace(",", ".")
+
+
+def _expected_values(
+    settings: Settings, history: pd.DataFrame, forecast: pd.DataFrame, scenarios: pd.DataFrame
+) -> str:
+    """The number each visual must show, computed by pandas from the same sources.
+
+    If ``Vendas/m² média`` comes out 100× larger on screen, the culture trap caught the import;
+    text with ``Ã`` is the encoding trap; months out of calendar order lost ``sortByColumn``.
+    """
+    leaderboard = pd.read_csv(settings.artifacts_dir / "models" / "model_leaderboard.csv")
+    champion = leaderboard.sort_values("mae").iloc[0]
+    by_store = history.groupby("store_name")["sales_per_sqm"].mean().sort_values(ascending=False)
+    december = history[history["month_number"] == 12]["sales_per_sqm"].mean()
+    march = history[history["month_number"] == 3]["sales_per_sqm"].mean()
+    annual = history["sales_per_sqm"].mean()
+    ten_percent = scenarios[scenarios["variacao_pct"] == 10]["diferenca_pct"].mean()
+    lines = [
+        "# Valores esperados — conferir contra a tela",
+        "",
+        "Gerado por `shopping powerbi export`; recalculado em pandas a partir das MESMAS fontes",
+        "que as partições M leem. Divergir daqui é erro de importação, não opinião.",
+        "",
+        "## 1 · Visão executiva (sem filtro)",
+        "",
+        f"- Vendas/m² média: **{_brl(annual)}** — 100× maior é a armadilha de cultura",
+        f"- Aluguel/m² médio: **{_brl(history['rent_per_sqm'].mean())}**",
+        f"- Fluxo registrado: **{history['visitor_flow_thousands'].sum():.1f} mil**".replace(
+            ".", ","
+        ),
+        f"- Previsão · Jan +1: **{_brl(forecast['valor'].mean())}** "
+        f"(IC95 {_brl(forecast['ic_baixo'].mean())}–{_brl(forecast['ic_alto'].mean())})",
+        f"- Registros no contexto: **{len(history)}** · {history['store_id'].nunique()} lojas",
+        f"- MAE de validação: **{_brl(champion['mae'])}** · modelo {champion['model']}",
+        f"- Melhor loja: **{by_store.index[0]}** ({_brl(by_store.iloc[0])}/m²); "
+        f"pior: {by_store.index[-1]} ({_brl(by_store.iloc[-1])}/m²)",
+        f"- Índice sazonal de vendas: Dez **{100 * december / annual:.0f}**, "
+        f"Mar **{100 * march / annual:.0f}** — Janeiro à esquerda, Dezembro à direita",
+        f"- Simulação com variação +10%: diferença média **{ten_percent:+.1f}%**".replace(
+            ".", ","
+        ),
+        "",
+        "## 2 · Estrutura (PCA)",
+        "",
+    ]
+    pca = _pca_diagnostics(settings).iloc[0]
+    variance = pd.read_csv(settings.artifacts_dir / "pca" / "explained_variance.csv")
+    lines += [
+        f"- KMO global: **{pca['kmo']:.3f}**".replace(".", ",", 1),
+        f"- Bartlett p-valor: **{pca['bartlett_p']:.2e}**",
+        f"- Variância em PC1: **{100 * variance.iloc[0]['explained_variance_ratio']:.1f}%**"
+        .replace(".", ","),
+        f"- Observações: **{int(pca['observacoes'])}**",
+        "",
+        "## 3 · Modelo e cenário",
+        "",
+        f"- Leaderboard ordenado por MAE: {', '.join(leaderboard.sort_values('mae')['model'])}",
+        f"- MAE do campeão: **{champion['mae']:.2f}** "
+        f"(IC {champion['mae_ci_low']:.0f}–{champion['mae_ci_high']:.0f})",
+        "- O simulador fica em branco até UMA variação ser escolhida no slicer — igual à web,",
+        "  onde nenhum impacto aparece antes de consultar a API.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def export_support_data(settings: Settings | None = None) -> dict[str, str]:
     settings = settings or load_settings()
     history = pd.read_parquet(settings.gold_dir / "dashboard_metrics.parquet")
     service = PredictionService(settings)
     directory = _target_directory(settings)
 
+    forecast = _forecast(service, history)
+    scenarios = _scenarios(service, history)
     written: dict[str, str] = {}
     for name, frame in (
-        (FORECAST_FILE, _forecast(service, history)),
-        (SCENARIO_FILE, _scenarios(service, history)),
+        (FORECAST_FILE, forecast),
+        (SCENARIO_FILE, scenarios),
         (PCA_FILE, _pca_diagnostics(settings)),
     ):
         path = directory / name
         frame.to_csv(path, index=False, encoding="utf-8", lineterminator="\n")
         written[name] = str(path)
+
+    expected = settings.root / "powerbi" / "VALORES-ESPERADOS.md"
+    expected.write_text(
+        _expected_values(settings, history, forecast, scenarios), encoding="utf-8", newline="\n"
+    )
+    written["VALORES-ESPERADOS.md"] = str(expected)
     return written

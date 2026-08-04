@@ -1,0 +1,80 @@
+/// Previsões out-of-fold do rolling origin (abril a setembro), todas as candidatas.
+/// Outubro a dezembro ficam reservados à avaliação temporal final e não estão aqui.
+table validacao
+
+	column loja_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: loja_id
+
+	column mes_num
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: mes_num
+
+	column observado
+		dataType: double
+		summarizeBy: none
+		sourceColumn: observado
+		formatString: \R\$ #,##0.00
+
+	column previsto
+		dataType: double
+		summarizeBy: none
+		sourceColumn: previsto
+		formatString: \R\$ #,##0.00
+
+	column residuo
+		dataType: double
+		summarizeBy: none
+		sourceColumn: residuo
+		formatString: \R\$ #,##0.00
+
+	column modelo
+		dataType: string
+		summarizeBy: none
+		sourceColumn: modelo
+
+	/// O campeão vem de TOPN sobre o leaderboard, nunca de um nome digitado: trocar o
+	/// modelo publicado não pode exigir lembrar de editar uma medida.
+	measure 'Observado (campeao)' =
+			VAR campeao = CONCATENATEX ( TOPN ( 1, ALL ( modelos ), modelos[mae], ASC ), modelos[modelo] )
+			RETURN CALCULATE ( AVERAGE ( validacao[observado] ), validacao[modelo] = campeao )
+		formatString: \R\$ #,##0
+
+	measure 'Previsto (campeao)' =
+			VAR campeao = CONCATENATEX ( TOPN ( 1, ALL ( modelos ), modelos[mae], ASC ), modelos[modelo] )
+			RETURN CALCULATE ( AVERAGE ( validacao[previsto] ), validacao[modelo] = campeao )
+		formatString: \R\$ #,##0
+
+	measure 'Residuo absoluto medio (campeao)' =
+			VAR campeao = CONCATENATEX ( TOPN ( 1, ALL ( modelos ), modelos[mae], ASC ), modelos[modelo] )
+			RETURN CALCULATE ( AVERAGEX ( validacao, ABS ( validacao[residuo] ) ), validacao[modelo] = campeao )
+		formatString: \R\$ #,##0
+
+	partition validacao = m
+		mode: import
+		source =
+			let
+				Fonte = Parquet.Document(
+					File.Contents(PastaDados & "\artifacts\models\validation_predictions.parquet")
+				),
+				Selecionado = Table.SelectColumns(
+					Fonte,
+					{"store_id", "month_number", "sales_per_sqm", "prediction", "residual", "model"}
+				),
+				Renomeado = Table.RenameColumns(
+					Selecionado,
+					{
+						{"store_id", "loja_id"},
+						{"month_number", "mes_num"},
+						{"sales_per_sqm", "observado"},
+						{"prediction", "previsto"},
+						{"residual", "residuo"},
+						{"model", "modelo"}
+					}
+				)
+			in
+				Renomeado

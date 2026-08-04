@@ -1,0 +1,106 @@
+/// Leaderboard da validação rolling origin, direto de artifacts/models/ — o mesmo CSV
+/// que a API serve em /models/leaderboard. Fica SEM relacionamento: compara modelos,
+/// não lojas nem meses.
+table modelos
+
+	column modelo
+		dataType: string
+		summarizeBy: none
+		sourceColumn: modelo
+
+	column mae
+		dataType: double
+		summarizeBy: none
+		sourceColumn: mae
+		formatString: \R\$ #,##0.00
+
+	column mae_ci_low
+		dataType: double
+		summarizeBy: none
+		sourceColumn: mae_ci_low
+		formatString: \R\$ #,##0.00
+
+	column mae_ci_high
+		dataType: double
+		summarizeBy: none
+		sourceColumn: mae_ci_high
+		formatString: \R\$ #,##0.00
+
+	column rmse
+		dataType: double
+		summarizeBy: none
+		sourceColumn: rmse
+		formatString: \R\$ #,##0.00
+
+	column rmse_ci_low
+		dataType: double
+		summarizeBy: none
+		sourceColumn: rmse_ci_low
+		formatString: \R\$ #,##0.00
+
+	column rmse_ci_high
+		dataType: double
+		summarizeBy: none
+		sourceColumn: rmse_ci_high
+		formatString: \R\$ #,##0.00
+
+	column unseen_history_rmse
+		dataType: double
+		summarizeBy: none
+		sourceColumn: unseen_history_rmse
+		formatString: \R\$ #,##0.00
+
+	column cold_start_rmse
+		dataType: double
+		summarizeBy: none
+		sourceColumn: cold_start_rmse
+		formatString: \R\$ #,##0.00
+
+	/// O campeão é o menor MAE do leaderboard — a mesma regra da web (primeira linha).
+	measure 'MAE do campeao' = MIN ( modelos[mae] )
+		formatString: \R\$ #,##0
+
+	measure 'Campeao' = CONCATENATEX ( TOPN ( 1, ALL ( modelos ), modelos[mae], ASC ), SUBSTITUTE ( modelos[modelo], "_", " " ) )
+
+	measure 'Nota do campeao' = "Modelo: " & [Campeao]
+
+	/// Sem prefixo: o rótulo do cartão já diz "Incerteza" e o texto longo truncava.
+	measure 'Intervalo do MAE' =
+			VAR campeao = TOPN ( 1, ALL ( modelos ), modelos[mae], ASC )
+			RETURN
+				FORMAT ( MINX ( campeao, modelos[mae_ci_low] ), "\R\$ #,##0" )
+					& " – " & FORMAT ( MINX ( campeao, modelos[mae_ci_high] ), "\R\$ #,##0" )
+
+	partition modelos = m
+		mode: import
+		source =
+			let
+				Caminho = PastaDados & "\artifacts\models\model_leaderboard.csv",
+				Fonte = Csv.Document(
+					File.Contents(Caminho),
+					[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				// Seleção por NOME, não por contagem de colunas: o leaderboard ganha métricas com o tempo
+				// e cada coluna nova não pode quebrar esta consulta.
+				Selecionado = Table.SelectColumns(
+					Cabecalho,
+					{
+						"model", "mae", "mae_ci_low", "mae_ci_high",
+						"rmse", "rmse_ci_low", "rmse_ci_high",
+						"unseen_history_rmse", "cold_start_rmse"
+					}
+				),
+				Tipado = Table.TransformColumnTypes(
+					Selecionado,
+					{
+						{"model", type text}, {"mae", type number},
+						{"mae_ci_low", type number}, {"mae_ci_high", type number},
+						{"rmse", type number}, {"rmse_ci_low", type number}, {"rmse_ci_high", type number},
+						{"unseen_history_rmse", type number}, {"cold_start_rmse", type number}
+					},
+					"en-US"
+				),
+				Renomeado = Table.RenameColumns(Tipado, {{"model", "modelo"}})
+			in
+				Renomeado

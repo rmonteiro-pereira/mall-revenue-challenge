@@ -40,7 +40,7 @@ def _quality(_: argparse.Namespace) -> int:
     ]
     print(f"Data quality: {len(failures)} critical failures, {len(warnings)} warnings")
     for check in failures + warnings:
-        print(f"- {check['severity']}: {check['name']} — {check['detail']}")
+        print(f"- {check['severity']}: {check['name']} â€” {check['detail']}")
     return 1 if failures else 0
 
 
@@ -179,10 +179,17 @@ def _judge_calibration(args: argparse.Namespace) -> int:
     return 0 if result["summary"]["success_rate"] == 1.0 else 1
 
 
-def _powerbi(_: argparse.Namespace) -> int:
-    from shopping_ai.powerbi import verify_powerbi
+def _powerbi(args: argparse.Namespace) -> int:
+    from shopping_ai.powerbi import build_powerbi, export_support_data, verify_powerbi
 
-    print(json.dumps(verify_powerbi(), indent=2))
+    action = getattr(args, "action", "verify")
+    if action == "export":
+        result: dict = export_support_data()
+    elif action == "build":
+        result = {**build_powerbi(), **verify_powerbi()}
+    else:
+        result = verify_powerbi()
+    print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -328,7 +335,15 @@ def build_parser() -> argparse.ArgumentParser:
         benchmark.set_defaults(handler=_benchmark)
 
     powerbi = subcommands.add_parser(
-        "powerbi", help="Verify the migrated Power BI project without modifying it."
+        "powerbi", help="Build, verify or export support data for the Power BI project."
+    )
+    powerbi.add_argument(
+        "action",
+        nargs="?",
+        choices=["verify", "build", "export"],
+        default="verify",
+        help="verify: schema and cross-reference gates; build: regenerate powerbi/ from the "
+        "emitters and verify; export: refresh powerbi/dados_apoio/ with the published model.",
     )
     powerbi.set_defaults(handler=_powerbi)
 

@@ -1,0 +1,33 @@
+/// Dimensão de loja, distinta da própria camada Gold — nenhum atributo digitado à mão.
+table lojas
+
+	column loja_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: loja_id
+
+	column loja
+		dataType: string
+		summarizeBy: none
+		sourceColumn: loja
+
+	column categoria
+		dataType: string
+		summarizeBy: none
+		sourceColumn: categoria
+
+	partition lojas = m
+		mode: import
+		source =
+			let
+				Fonte = Parquet.Document(File.Contents(PastaDados & "\data\gold\dashboard_metrics.parquet")),
+				Selecionado = Table.SelectColumns(Fonte, {"store_id", "store_name", "store_category"}),
+				Distinto = Table.Distinct(Selecionado),
+				Renomeado = Table.RenameColumns(
+					Distinto,
+					{{"store_id", "loja_id"}, {"store_name", "loja"}, {"store_category", "categoria"}}
+				),
+				Traduzido = Table.TransformColumns(Renomeado, {{"categoria", each if _ = "fashion_beauty" then "Moda e beleza" else if _ = "home_technology" then "Casa e tecnologia" else if _ = "leisure_sports" then "Lazer e esporte" else if _ = "food" then "Alimentação" else "Outros", type text}})
+			in
+				Traduzido

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "p3Limitacoes",
+  "position": {
+    "x": 1180,
+    "y": 446,
+    "width": 406,
+    "height": 208,
+    "z": 19
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Limitações",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "color": "#0B2450",
+                      "fontWeight": "bold"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "A base cobre um único ciclo anual, então previsão de longo horizonte não se sustenta — e como cada mês tem exatamente um evento, não dá para separar o efeito do evento do efeito do próprio mês.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#64748B"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "A faixa de incerteza vem dos resíduos da própria validação, sem calibração independente. E a diferença entre cenários é o que o modelo associa a mais fluxo, não o que uma campanha causaria de fato.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#64748B"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

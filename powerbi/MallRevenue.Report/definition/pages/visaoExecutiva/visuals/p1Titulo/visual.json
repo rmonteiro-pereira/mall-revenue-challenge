@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p1Titulo",
   "position": {
-    "x": 206,
-    "y": 8,
-    "width": 1066,
-    "height": 40,
-    "z": 0
+    "x": 248,
+    "y": 10,
+    "width": 1030,
+    "height": 64,
+    "z": 9
   },
   "visual": {
     "visualType": "textbox",
@@ -18,16 +18,22 @@
               {
                 "textRuns": [
                   {
-                    "value": "Como o ano se comporta   ",
+                    "value": "Shopping Intelligence | Visão Executiva",
                     "textStyle": {
-                      "fontSize": "17pt",
+                      "fontSize": "19pt",
+                      "color": "#0B2450",
                       "fontWeight": "bold"
                     }
-                  },
+                  }
+                ]
+              },
+              {
+                "textRuns": [
                   {
-                    "value": "e onde está o buraco — Março é o vale, Dezembro o pico, e a distância entre lojas é maior que a distância entre meses",
+                    "value": "Desempenho histórico, estrutura multivariada e modelo publicado",
                     "textStyle": {
-                      "fontSize": "10pt"
+                      "fontSize": "11pt",
+                      "color": "#64748B"
                     }
                   }
                 ]

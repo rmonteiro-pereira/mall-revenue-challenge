@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p1CardVendas",
   "position": {
-    "x": 206,
-    "y": 52,
-    "width": 205,
-    "height": 88,
-    "z": 0
+    "x": 248,
+    "y": 84,
+    "width": 212,
+    "height": 76,
+    "z": 11
   },
   "visual": {
     "visualType": "card",
@@ -19,13 +19,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "fato_loja_mes"
+                      "Entity": "metricas"
                     }
                   },
                   "Property": "Vendas por m2 media"
                 }
               },
-              "queryRef": "fato_loja_mes.Vendas por m2 media",
+              "queryRef": "metricas.Vendas por m2 media",
               "nativeQueryRef": "Vendas por m2 media"
             }
           ]
@@ -39,7 +39,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "18D"
                 }
               }
             },
@@ -47,6 +47,17 @@
               "expr": {
                 "Literal": {
                   "Value": "1D"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0B2450'"
+                    }
+                  }
                 }
               }
             }
@@ -81,14 +92,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Vendas R$/m² (média)'"
+                  "Value": "'Vendas/m² média'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "12D"
                 }
               }
             },
@@ -96,6 +107,17 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0B2450'"
+                    }
+                  }
                 }
               }
             }

@@ -1,0 +1,77 @@
+/// Dimensão de mês derivada da própria Gold (12 linhas) mais a linha 13 da projeção.
+/// NÃO é tabela de calendário: não há data de verdade e o ciclo é único — sem time
+/// intelligence, porque não existe período anterior.
+table meses
+
+	/// 1..13. O 13 é o mês projetado — existe para o eixo da linha do tempo continuar um passo além de Dezembro, como na web.
+	column mes_num
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: mes_num
+
+	column mes_nome
+		dataType: string
+		summarizeBy: none
+		sourceColumn: mes_nome
+		sortByColumn: mes_num
+
+	/// Ordenar por mes_num: por rótulo é alfabético e destrói a leitura sazonal.
+	column rotulo
+		dataType: string
+		summarizeBy: none
+		sourceColumn: rotulo
+		sortByColumn: mes_num
+
+	/// Evento e mês são a MESMA variável — 12 eventos para 12 meses. Um visual "vendas por evento" descreve o mês, não o efeito do evento.
+	column evento
+		dataType: string
+		summarizeBy: none
+		sourceColumn: evento
+		sortByColumn: mes_num
+
+	column evento_curto
+		dataType: string
+		summarizeBy: none
+		sourceColumn: evento_curto
+		sortByColumn: mes_num
+
+	/// "Jan +1" conta como T1 do ciclo seguinte — deixá-lo nulo poria um "(Em branco)" no slicer, e o filtro de trimestre não alcança a previsão de qualquer forma.
+	column trimestre
+		dataType: string
+		summarizeBy: none
+		sourceColumn: trimestre
+
+	partition meses = m
+		mode: import
+		source =
+			let
+				Fonte = Parquet.Document(File.Contents(PastaDados & "\data\gold\dashboard_metrics.parquet")),
+				Meses = Table.Distinct(Table.SelectColumns(Fonte, {"month_number", "month_name", "event_name"})),
+				Renomeado = Table.RenameColumns(
+					Meses,
+					{{"month_number", "mes_num"}, {"month_name", "mes_nome"}, {"event_name", "evento"}}
+				),
+				Rotulos = {"Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"},
+				ComRotulo = Table.AddColumn(Renomeado, "rotulo", each Rotulos{[mes_num] - 1}, type text),
+				ComTrimestre = Table.AddColumn(
+					ComRotulo, "trimestre", each "T" & Text.From(Number.RoundUp([mes_num] / 3)), type text
+				),
+				Curtos = [#"Black Friday" = "Black", #"Dia das Mães" = "Mães", #"Dia dos Pais" = "Pais", #"Dia das Crianças" = "Crianças", #"Dia dos Namorados / Festas Juninas" = "Nam./Jun.", #"Férias de verão" = "Férias", #"Desconto de inverno" = "Inverno", #"Setembro de compras" = "Setembro", #"Sem evento especial" = "Nenhum", #"Carnaval" = "Carnaval", #"Páscoa" = "Páscoa", #"Natal" = "Natal"],
+				ComCurto = Table.AddColumn(
+					ComTrimestre, "evento_curto", each Record.FieldOrDefault(Curtos, [evento], [evento]), type text
+				),
+				ComProjecao = Table.InsertRows(
+					ComCurto,
+					Table.RowCount(ComCurto),
+					{[
+						mes_num = 13,
+						mes_nome = "Previsão",
+						evento = "Previsão do modelo",
+						rotulo = "Jan +1",
+						trimestre = "T1",
+						evento_curto = "Prev."
+					]}
+				),
+				Tipado = Table.TransformColumnTypes(ComProjecao, {{"mes_num", Int64.Type}}, "en-US")
+			in
+				Tipado

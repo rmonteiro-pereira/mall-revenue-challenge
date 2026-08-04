@@ -1,16 +1,21 @@
-/// Modelo semântico do desafio de receita de shopping center.
-/// Lê data/processed/ (fundação) e powerbi/dados_apoio/ (comunicação). Nunca data/raw/.
+/// Modelo semântico do Shopping Intelligence, espelho da visão executiva da aplicação web.
+/// Lê data/gold/ (a mesma camada que a API serve), artifacts/ e powerbi/dados_apoio/.
+/// Nunca data/raw/.
 model Model
 	culture: pt-BR
 	defaultPowerBIDataSourceVersion: powerBI_V3
 	discourageImplicitMeasures
 	sourceQueryCulture: en-US
 
-	annotation PBI_QueryOrder = ["PastaDados","fato_loja_mes","dim_loja","serie_mensal","correlacoes","cenario_marco","projecao"]
+	annotation PBI_QueryOrder = ["PastaDados", "lojas", "meses", "metricas", "previsao", "cenario", "validacao", "modelos", "pca_cargas", "pca_variancia", "pca_diagnostico"]
 
-ref table fato_loja_mes
-ref table dim_loja
-ref table serie_mensal
-ref table correlacoes
-ref table cenario_marco
-ref table projecao
+ref table lojas
+ref table meses
+ref table metricas
+ref table previsao
+ref table cenario
+ref table validacao
+ref table modelos
+ref table pca_cargas
+ref table pca_variancia
+ref table pca_diagnostico

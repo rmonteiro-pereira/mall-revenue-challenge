@@ -1,0 +1,86 @@
+/// Uma linha por loja: o mês seguinte ao último observado, calculado pelo MESMO
+/// PredictionService que a API usa (shopping powerbi export). Nenhum coeficiente é
+/// digitado em DAX: copiar o modelo para cá criaria uma segunda fonte que envelhece.
+table previsao
+
+	column loja_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: loja_id
+
+	column store_name
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: store_name
+
+	column mes_alvo
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: mes_alvo
+
+	column valor
+		dataType: double
+		summarizeBy: none
+		sourceColumn: valor
+		formatString: \R\$ #,##0.00
+
+	column ic_baixo
+		dataType: double
+		summarizeBy: none
+		sourceColumn: ic_baixo
+		formatString: \R\$ #,##0.00
+
+	column ic_alto
+		dataType: double
+		summarizeBy: none
+		sourceColumn: ic_alto
+		formatString: \R\$ #,##0.00
+
+	column fora_do_dominio
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: fora_do_dominio
+
+	column model_version
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: model_version
+
+	measure 'Previsao proximo mes' = AVERAGE ( previsao[valor] )
+		formatString: \R\$ #,##0
+
+	measure 'Previsao IC95' =
+			"IC95 " & FORMAT ( AVERAGE ( previsao[ic_baixo] ), "\R\$ #,##0" ) & "–"
+				& FORMAT ( AVERAGE ( previsao[ic_alto] ), "\R\$ #,##0" )
+				& IF ( MAX ( previsao[fora_do_dominio] ) = 1, " · fora do domínio", "" )
+
+	/// Repete Dezembro para o traço pontilhado nascer colado no histórico, como na web.
+	measure 'Linha previsao' =
+			VAR m = SELECTEDVALUE ( meses[mes_num] )
+			RETURN SWITCH ( TRUE (), m = 12, [Vendas por m2 media], m = 13, [Previsao proximo mes] )
+		formatString: \R\$ #,##0
+
+	partition previsao = m
+		mode: import
+		source =
+			let
+				Caminho = PastaDados & "\powerbi\dados_apoio\previsao_proximo_mes.csv",
+				Fonte = Csv.Document(
+					File.Contents(Caminho),
+					[Delimiter = ",", Columns = 8, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				// O "en-US" fixa a cultura da conversão. Sem ele, num Windows pt-BR o ponto decimal vira
+				// separador de milhar e a coluna inteira erra por 100×, sem erro e sem aviso. NÃO REMOVER.
+				Tipado = Table.TransformColumnTypes(
+					Cabecalho,
+					{{"store_id", type text}, {"store_name", type text}, {"mes_alvo", Int64.Type}, {"valor", type number}, {"ic_baixo", type number}, {"ic_alto", type number}, {"fora_do_dominio", Int64.Type}, {"model_version", type text}},
+					"en-US"
+				)
+			in
+				Table.RenameColumns(Tipado, {{"store_id", "loja_id"}})

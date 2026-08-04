@@ -1,0 +1,92 @@
+/// Cargas do PCA calculadas em Python (shopping analytics), não em DAX: uma segunda
+/// implementação seria uma segunda chance de discordar do relatório. Sem relacionamento.
+table pca_cargas
+
+	column variable
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: variable
+
+	column rotulo
+		dataType: string
+		summarizeBy: none
+		sourceColumn: rotulo
+
+	column PC1
+		dataType: double
+		summarizeBy: none
+		sourceColumn: PC1
+		formatString: #,##0.000
+
+	column PC2
+		dataType: double
+		summarizeBy: none
+		sourceColumn: PC2
+		formatString: #,##0.000
+
+	column PC3
+		dataType: double
+		summarizeBy: none
+		sourceColumn: PC3
+		formatString: #,##0.000
+
+	column PC4
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: PC4
+
+	column PC5
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: PC5
+
+	column PC6
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: PC6
+
+	column PC7
+		dataType: double
+		isHidden
+		summarizeBy: none
+		sourceColumn: PC7
+
+	measure 'Carga em PC1' = AVERAGE ( pca_cargas[PC1] )
+		formatString: #,##0.000
+
+	/// Só para ordenar o painel por |carga|, como a web — o sinal enterra o seno.
+	measure 'Carga em PC1 (abs)' = ABS ( AVERAGE ( pca_cargas[PC1] ) )
+		formatString: #,##0.000
+
+	measure 'Carga em PC2' = AVERAGE ( pca_cargas[PC2] )
+		formatString: #,##0.000
+
+	measure 'Carga em PC2 (abs)' = ABS ( AVERAGE ( pca_cargas[PC2] ) )
+		formatString: #,##0.000
+
+	partition pca_cargas = m
+		mode: import
+		source =
+			let
+				Caminho = PastaDados & "\artifacts\pca\loadings.csv",
+				Fonte = Csv.Document(
+					File.Contents(Caminho),
+					[Delimiter = ",", Columns = 8, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				Tipado = Table.TransformColumnTypes(
+					Cabecalho,
+					{
+						{"variable", type text},
+						{"PC1", type number}, {"PC2", type number}, {"PC3", type number},
+						{"PC4", type number}, {"PC5", type number}, {"PC6", type number}, {"PC7", type number}
+					},
+					"en-US"
+				),
+				ComRotulo = Table.AddColumn(Tipado, "rotulo", each if [variable] = "rent_per_sqm" then "Aluguel/m²" else if [variable] = "sales_lag1" then "Vendas do mês anterior" else if [variable] = "visitor_flow_lag1" then "Fluxo do mês anterior" else if [variable] = "month_sin" then "Sazonalidade (seno)" else if [variable] = "month_cos" then "Sazonalidade (cosseno)" else if [variable] = "promotional_period" then "Período promocional" else if [variable] = "rent_increased" then "Aluguel reajustado" else [variable], type text)
+			in
+				ComRotulo

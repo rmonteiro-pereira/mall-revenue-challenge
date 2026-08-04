@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p1Linha",
   "position": {
-    "x": 206,
-    "y": 148,
-    "width": 640,
-    "height": 250,
-    "z": 0
+    "x": 248,
+    "y": 196,
+    "width": 560,
+    "height": 304,
+    "z": 23
   },
   "visual": {
     "visualType": "lineChart",
@@ -19,14 +19,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "serie_mensal"
+                      "Entity": "meses"
                     }
                   },
-                  "Property": "mes_nome"
+                  "Property": "rotulo"
                 }
               },
-              "queryRef": "serie_mensal.mes_nome",
-              "nativeQueryRef": "mes_nome",
+              "queryRef": "meses.rotulo",
+              "nativeQueryRef": "rotulo",
               "displayName": "Mês"
             }
           ]
@@ -38,34 +38,191 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "serie_mensal"
+                      "Entity": "metricas"
                     }
                   },
-                  "Property": "Indice de vendas"
+                  "Property": "Linha historico"
                 }
               },
-              "queryRef": "serie_mensal.Indice de vendas",
-              "nativeQueryRef": "Indice de vendas",
-              "displayName": "Índice de vendas"
+              "queryRef": "metricas.Linha historico",
+              "nativeQueryRef": "Linha historico",
+              "displayName": "Histórico"
             },
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "serie_mensal"
+                      "Entity": "previsao"
                     }
                   },
-                  "Property": "Indice de fluxo"
+                  "Property": "Linha previsao"
                 }
               },
-              "queryRef": "serie_mensal.Indice de fluxo",
-              "nativeQueryRef": "Indice de fluxo",
-              "displayName": "Índice de fluxo"
+              "queryRef": "previsao.Linha previsao",
+              "nativeQueryRef": "Linha previsao",
+              "displayName": "Previsão do modelo"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "meses"
+                  }
+                },
+                "Property": "rotulo"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
       }
+    },
+    "objects": {
+      "dataPoint": [
+        {
+          "selector": {
+            "metadata": "metricas.Linha historico"
+          },
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#103F99'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "selector": {
+            "metadata": "previsao.Linha previsao"
+          },
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#079A9B'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "lineStyles": [
+        {
+          "properties": {
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            }
+          }
+        },
+        {
+          "selector": {
+            "metadata": "previsao.Linha previsao"
+          },
+          "properties": {
+            "lineStyle": {
+              "expr": {
+                "Literal": {
+                  "Value": "'dashed'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "legend": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryAxis": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "valueAxis": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "visualContainerObjects": {
       "title": [
@@ -81,14 +238,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Índice mensal de vendas e de fluxo'"
+                  "Value": "'Vendas/m² por Mês'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "12D"
                 }
               }
             },
@@ -96,6 +253,17 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0B2450'"
+                    }
+                  }
                 }
               }
             }
@@ -115,7 +283,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'1,0 é a média do ano. Março é o vale — e é o único mês sem evento.'"
+                  "Value": "'Histórico até Dez · previsão posterior com fluxo e aluguel mantidos'"
                 }
               }
             },
@@ -123,6 +291,17 @@
               "expr": {
                 "Literal": {
                   "Value": "9D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#64748B'"
+                    }
+                  }
                 }
               }
             }

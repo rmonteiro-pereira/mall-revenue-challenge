@@ -5,9 +5,27 @@
       "name": "CY24SU10",
       "reportVersionAtImport": "5.61",
       "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "ShoppingIntelligence.json",
+      "reportVersionAtImport": "5.61",
+      "type": "RegisteredResources"
     }
   },
   "layoutOptimization": "None",
+  "resourcePackages": [
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "ShoppingIntelligence.json",
+          "path": "ShoppingIntelligence.json",
+          "type": "CustomTheme"
+        }
+      ]
+    }
+  ],
   "annotations": [
     {
       "name": "defaultPage",

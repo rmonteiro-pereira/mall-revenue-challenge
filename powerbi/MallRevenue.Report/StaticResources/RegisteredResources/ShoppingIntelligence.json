@@ -1,0 +1,18 @@
+{
+  "name": "ShoppingIntelligence",
+  "dataColors": [
+    "#103F99",
+    "#0AA4A1",
+    "#123E7C",
+    "#17648A",
+    "#2AA7BD",
+    "#7D8C66",
+    "#6D86A9",
+    "#8B6BA4",
+    "#F06F4F",
+    "#E89B4C"
+  ],
+  "foreground": "#0B2450",
+  "background": "#FFFFFF",
+  "tableAccent": "#103F78"
+}

@@ -1,0 +1,48 @@
+/// Variância explicada por componente, de artifacts/pca/. Sem relacionamento.
+table pca_variancia
+
+	column componente
+		dataType: string
+		summarizeBy: none
+		sourceColumn: componente
+
+	column individual
+		dataType: double
+		summarizeBy: none
+		sourceColumn: individual
+		formatString: #,##0.000
+
+	column acumulada
+		dataType: double
+		summarizeBy: none
+		sourceColumn: acumulada
+		formatString: #,##0.000
+
+	measure 'Variancia individual pct' = 100 * AVERAGE ( pca_variancia[individual] )
+		formatString: #,##0.0
+
+	measure 'Variancia acumulada pct' = 100 * AVERAGE ( pca_variancia[acumulada] )
+		formatString: #,##0.0
+
+	measure 'Variancia PC1 pct' = CALCULATE ( [Variancia individual pct], pca_variancia[componente] = "PC1" )
+		formatString: #,##0.0
+
+	partition pca_variancia = m
+		mode: import
+		source =
+			let
+				Caminho = PastaDados & "\artifacts\pca\explained_variance.csv",
+				Fonte = Csv.Document(
+					File.Contents(Caminho),
+					[Delimiter = ",", Columns = 3, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				// O "en-US" fixa a cultura da conversão. Sem ele, num Windows pt-BR o ponto decimal vira
+				// separador de milhar e a coluna inteira erra por 100×, sem erro e sem aviso. NÃO REMOVER.
+				Tipado = Table.TransformColumnTypes(
+					Cabecalho,
+					{{"component", type text}, {"explained_variance_ratio", type number}, {"cumulative_variance_ratio", type number}},
+					"en-US"
+				)
+			in
+				Table.RenameColumns(Tipado, {{"component", "componente"}, {"explained_variance_ratio", "individual"}, {"cumulative_variance_ratio", "acumulada"}})

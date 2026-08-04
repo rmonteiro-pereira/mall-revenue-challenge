@@ -131,11 +131,12 @@ def relationships_tmdl() -> str:
         ("validacao", "loja_id", "lojas"),
         ("validacao", "mes_num", "meses"),
     ]
-    blocks = [
-        "/// Estrela sem ambiguidade: toda relação é muitos-para-um na direção fato → dimensão.\n"
-        "/// previsao NÃO se relaciona a meses: ela é o mês seguinte ao último observado, e\n"
-        "/// filtrá-la pelo mês selecionado noutro visual apagaria o cartão de previsão."
-    ]
+    # Sem comentário /// neste arquivo: doc-comment vira `description`, e relationship não a
+    # aceita — o Desktop recusa abrir com "Property 'description' is unknown". A justificativa da
+    # estrela fica aqui: toda relação é muitos-para-um fato → dimensão, sem ambiguidade; previsao
+    # NÃO se relaciona a meses porque ela é o mês seguinte ao último observado, e filtrá-la pelo
+    # mês selecionado noutro visual apagaria o cartão de previsão.
+    blocks = []
     for fact, column, dimension in pairs:
         blocks.append(
             f"relationship {dimension}_para_{fact}_{column}\n"
@@ -283,7 +284,7 @@ let
             mes_nome = "Previsão",
             evento = "Previsão do modelo",
             rotulo = "Jan +1",
-            trimestre = null,
+            trimestre = "T1",
             evento_curto = "Prev."
         ]}}
     ),
@@ -313,7 +314,12 @@ in
             '"vendas por evento" descreve o mês, não o efeito do evento.',
         ),
         *_column("evento_curto", "string", sort_by="mes_num"),
-        *_column("trimestre", "string"),
+        *_column(
+            "trimestre",
+            "string",
+            doc='"Jan +1" conta como T1 do ciclo seguinte — deixá-lo nulo poria um "(Em branco)" '
+            "no slicer, e o filtro de trimestre não alcança a previsão de qualquer forma.",
+        ),
     ]
     return _table(
         "meses",
@@ -608,6 +614,24 @@ IF ( HASONEVALUE ( cenario[variacao_pct] ), AVERAGE ( cenario[diferenca_pct] ) )
             "IF ( HASONEVALUE ( cenario[variacao_pct] ), AVERAGE ( cenario[diferenca_abs] ) )",
             format_string=MONEY,
         ),
+        *_measure(
+            "Cenario diferenca pct texto",
+            """
+VAR valor = [Cenario diferenca pct]
+RETURN IF ( ISBLANK ( valor ), "—", FORMAT ( valor, "+0.0;-0.0" ) & "%" )
+""",
+            doc=[
+                'O cartão mostra "—" em vez do "(Em branco)" do Power BI enquanto nenhuma',
+                "variação está selecionada — mesma postura da web, sem parecer visual quebrado.",
+            ],
+        ),
+        *_measure(
+            "Cenario diferenca abs texto",
+            """
+VAR valor = [Cenario diferenca abs]
+RETURN IF ( ISBLANK ( valor ), "—", FORMAT ( valor, "\\R\\$ #,##0" ) & "/m²" )
+""",
+        ),
         *_measure("Cenario base medio", "AVERAGE ( cenario[valor_base] )", format_string=MONEY),
         *_measure("Cenario valor medio", "AVERAGE ( cenario[valor_cenario] )", format_string=MONEY),
         *_measure(
@@ -767,9 +791,10 @@ in
             f"""
 VAR campeao = {champion_row}
 RETURN
-    "Intervalo do MAE: " & FORMAT ( MINX ( campeao, modelos[mae_ci_low] ), "\\R\\$ #,##0" )
-        & "–" & FORMAT ( MINX ( campeao, modelos[mae_ci_high] ), "\\R\\$ #,##0" )
+    FORMAT ( MINX ( campeao, modelos[mae_ci_low] ), "\\R\\$ #,##0" )
+        & " – " & FORMAT ( MINX ( campeao, modelos[mae_ci_high] ), "\\R\\$ #,##0" )
 """.replace("    ", "\t"),
+            doc=['Sem prefixo: o rótulo do cartão já diz "Incerteza" e o texto longo truncava.'],
         ),
     ]
     return _table(
@@ -818,6 +843,18 @@ in
         *_column("PC6", "double", hidden=True),
         *_column("PC7", "double", hidden=True),
         *_measure("Carga em PC1", "AVERAGE ( pca_cargas[PC1] )", format_string=THREE_DECIMALS),
+        *_measure(
+            "Carga em PC1 (abs)",
+            "ABS ( AVERAGE ( pca_cargas[PC1] ) )",
+            format_string=THREE_DECIMALS,
+            doc=["Só para ordenar o painel por |carga|, como a web — o sinal enterra o seno."],
+        ),
+        *_measure("Carga em PC2", "AVERAGE ( pca_cargas[PC2] )", format_string=THREE_DECIMALS),
+        *_measure(
+            "Carga em PC2 (abs)",
+            "ABS ( AVERAGE ( pca_cargas[PC2] ) )",
+            format_string=THREE_DECIMALS,
+        ),
     ]
     return _table(
         "pca_cargas",

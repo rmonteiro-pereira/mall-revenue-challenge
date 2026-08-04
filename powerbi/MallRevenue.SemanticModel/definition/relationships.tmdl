@@ -1,7 +1,27 @@
-relationship dim_loja_para_fato
-	fromColumn: fato_loja_mes.loja
-	toColumn: dim_loja.loja
+relationship lojas_para_metricas_loja_id
+	fromColumn: metricas.loja_id
+	toColumn: lojas.loja_id
 
-relationship serie_mensal_para_fato
-	fromColumn: fato_loja_mes.mes_num
-	toColumn: serie_mensal.mes_num
+relationship meses_para_metricas_mes_num
+	fromColumn: metricas.mes_num
+	toColumn: meses.mes_num
+
+relationship lojas_para_cenario_loja_id
+	fromColumn: cenario.loja_id
+	toColumn: lojas.loja_id
+
+relationship meses_para_cenario_mes_num
+	fromColumn: cenario.mes_num
+	toColumn: meses.mes_num
+
+relationship lojas_para_previsao_loja_id
+	fromColumn: previsao.loja_id
+	toColumn: lojas.loja_id
+
+relationship lojas_para_validacao_loja_id
+	fromColumn: validacao.loja_id
+	toColumn: lojas.loja_id
+
+relationship meses_para_validacao_mes_num
+	fromColumn: validacao.mes_num
+	toColumn: meses.mes_num

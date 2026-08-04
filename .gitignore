@@ -30,6 +30,8 @@ apps/web/out/
 *.pbix.bak
 powerbi/*-real.pbix
 powerbi/BUILD.md
+powerbi/dados_apoio/
+powerbi/VALORES-ESPERADOS.md
 dashboard/
 entrega/
 slides/

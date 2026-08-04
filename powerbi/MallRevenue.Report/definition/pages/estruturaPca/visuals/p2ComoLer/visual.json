@@ -1,0 +1,69 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "p2ComoLer",
+  "position": {
+    "x": 1152,
+    "y": 572,
+    "width": 434,
+    "height": 316,
+    "z": 14
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Como ler este PCA",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "color": "#0B2450",
+                      "fontWeight": "bold"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "PC1 amarra aluguel reajustado, vendas do mês anterior e a sazonalidade de verão no mesmo eixo: é o retrato da temporada aquecida, não um ranking do que importa para prever vendas.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#64748B"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "PC2 separa o nível de aluguel e as vendas defasadas dos períodos promocionais: loja cara e loja em promoção puxam para lados opostos.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#64748B"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "KMO e Bartlett ficam como descrição, sem teste formal: os doze meses de uma mesma loja não são observações independentes. A estabilidade das cargas foi conferida por bootstrap, reamostrando lojas inteiras.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#64748B"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

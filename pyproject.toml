@@ -70,6 +70,11 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.ruff.lint.per-file-ignores]
+# Emissores de TMDL/M/PBIR: a linha longa está DENTRO do template e quebrá-la mudaria o artefato.
+"src/shopping_ai/powerbi/model.py" = ["E501"]
+"src/shopping_ai/powerbi/report.py" = ["E501"]
+
 [tool.mypy]
 python_version = "3.12"
 warn_unused_ignores = true

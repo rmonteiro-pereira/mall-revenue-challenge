@@ -1,0 +1,58 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "p3Notas",
+  "position": {
+    "x": 1040,
+    "y": 662,
+    "width": 546,
+    "height": 226,
+    "z": 21
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "De onde vêm estes números",
+                    "textStyle": {
+                      "fontSize": "11pt",
+                      "color": "#0B2450",
+                      "fontWeight": "bold"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "O Power BI não roda modelo nenhum na atualização. Cada combinação de loja, mês e variação de fluxo foi calculada antes, pelo mesmo serviço que atende a API e o dashboard web, e gravada como dado de apoio do projeto.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#64748B"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Por construção, o número exibido aqui é o que a aplicação web mostraria para o mesmo cenário.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#64748B"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

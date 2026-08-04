@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p1CardFluxo",
   "position": {
-    "x": 421,
-    "y": 52,
-    "width": 205,
-    "height": 88,
-    "z": 0
+    "x": 696,
+    "y": 84,
+    "width": 212,
+    "height": 76,
+    "z": 15
   },
   "visual": {
     "visualType": "card",
@@ -19,14 +19,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "fato_loja_mes"
+                      "Entity": "metricas"
                     }
                   },
-                  "Property": "Fluxo por loja medio"
+                  "Property": "Fluxo registrado (mil)"
                 }
               },
-              "queryRef": "fato_loja_mes.Fluxo por loja medio",
-              "nativeQueryRef": "Fluxo por loja medio"
+              "queryRef": "metricas.Fluxo registrado (mil)",
+              "nativeQueryRef": "Fluxo registrado (mil)"
             }
           ]
         }
@@ -39,7 +39,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "20D"
+                  "Value": "18D"
                 }
               }
             },
@@ -47,6 +47,17 @@
               "expr": {
                 "Literal": {
                   "Value": "1D"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0B2450'"
+                    }
+                  }
                 }
               }
             }
@@ -81,14 +92,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Fluxo por loja (mil, média)'"
+                  "Value": "'Fluxo registrado (mil)'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "11D"
+                  "Value": "12D"
                 }
               }
             },
@@ -96,6 +107,17 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0B2450'"
+                    }
+                  }
                 }
               }
             }

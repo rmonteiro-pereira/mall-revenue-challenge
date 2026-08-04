@@ -1,0 +1,105 @@
+/// Grade pré-computada do simulador: toda combinação (loja, mês, variação de fluxo em
+/// passos de 5pp entre -20% e +30%) que o painel pode exibir já é uma linha — um slicer
+/// não chama modelo. O nowcast condicional é linear no fluxo, então os passos descrevem
+/// a mesma reta que o slider contínuo da web.
+table cenario
+
+	column loja_id
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: loja_id
+
+	column mes_num
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: mes_num
+
+	column variacao_pct
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: variacao_pct
+		formatString: +#,##0\%;-#,##0\%;0\%
+
+	column valor_base
+		dataType: double
+		summarizeBy: none
+		sourceColumn: valor_base
+		formatString: \R\$ #,##0.00
+
+	column valor_cenario
+		dataType: double
+		summarizeBy: none
+		sourceColumn: valor_cenario
+		formatString: \R\$ #,##0.00
+
+	column diferenca_abs
+		dataType: double
+		summarizeBy: none
+		sourceColumn: diferenca_abs
+		formatString: \R\$ #,##0.00
+
+	column diferenca_pct
+		dataType: double
+		summarizeBy: none
+		sourceColumn: diferenca_pct
+		formatString: +#,##0.0\%;-#,##0.0\%;0.0\%
+
+	column fora_do_dominio
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: fora_do_dominio
+
+	/// Em branco até existir UMA variação selecionada — nenhum impacto aparece antes
+	/// de uma escolha, como na web nenhum aparece antes de consultar a API.
+	measure 'Cenario diferenca pct' = IF ( HASONEVALUE ( cenario[variacao_pct] ), AVERAGE ( cenario[diferenca_pct] ) )
+		formatString: +#,##0.0\%;-#,##0.0\%;0.0\%
+
+	measure 'Cenario diferenca abs' = IF ( HASONEVALUE ( cenario[variacao_pct] ), AVERAGE ( cenario[diferenca_abs] ) )
+		formatString: \R\$ #,##0
+
+	/// O cartão mostra "—" em vez do "(Em branco)" do Power BI enquanto nenhuma
+	/// variação está selecionada — mesma postura da web, sem parecer visual quebrado.
+	measure 'Cenario diferenca pct texto' =
+			VAR valor = [Cenario diferenca pct]
+			RETURN IF ( ISBLANK ( valor ), "—", FORMAT ( valor, "+0.0;-0.0" ) & "%" )
+
+	measure 'Cenario diferenca abs texto' =
+			VAR valor = [Cenario diferenca abs]
+			RETURN IF ( ISBLANK ( valor ), "—", FORMAT ( valor, "\R\$ #,##0" ) & "/m²" )
+
+	measure 'Cenario base medio' = AVERAGE ( cenario[valor_base] )
+		formatString: \R\$ #,##0
+
+	measure 'Cenario valor medio' = AVERAGE ( cenario[valor_cenario] )
+		formatString: \R\$ #,##0
+
+	measure 'Cenario resumo' =
+			IF (
+				NOT HASONEVALUE ( cenario[variacao_pct] ),
+				"Nenhum impacto é exibido antes de escolher a variação de fluxo.",
+				FORMAT ( [Cenario base medio], "\R\$ #,##0" ) & " → "
+					& FORMAT ( [Cenario valor medio], "\R\$ #,##0" ) & "/m² (média no contexto)"
+			)
+
+	partition cenario = m
+		mode: import
+		source =
+			let
+				Caminho = PastaDados & "\powerbi\dados_apoio\cenario_fluxo.csv",
+				Fonte = Csv.Document(
+					File.Contents(Caminho),
+					[Delimiter = ",", Columns = 8, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				// O "en-US" fixa a cultura da conversão. Sem ele, num Windows pt-BR o ponto decimal vira
+				// separador de milhar e a coluna inteira erra por 100×, sem erro e sem aviso. NÃO REMOVER.
+				Tipado = Table.TransformColumnTypes(
+					Cabecalho,
+					{{"store_id", type text}, {"month_number", Int64.Type}, {"variacao_pct", Int64.Type}, {"valor_base", type number}, {"valor_cenario", type number}, {"diferenca_abs", type number}, {"diferenca_pct", type number}, {"fora_do_dominio", Int64.Type}},
+					"en-US"
+				)
+			in
+				Table.RenameColumns(Tipado, {{"store_id", "loja_id"}, {"month_number", "mes_num"}})
