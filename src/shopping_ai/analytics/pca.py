@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.optimize import linear_sum_assignment
 from scipy.stats import chi2
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
@@ -14,11 +15,13 @@ from sklearn.preprocessing import StandardScaler
 from shopping_ai.settings import Settings, load_settings
 
 PCA_COLUMNS = (
-    "sales_per_sqm",
     "rent_per_sqm",
-    "visitor_flow_thousands",
+    "sales_lag1",
+    "visitor_flow_lag1",
     "month_sin",
     "month_cos",
+    "promotional_period",
+    "rent_increased",
 )
 
 
@@ -45,14 +48,25 @@ def kmo(values: np.ndarray) -> tuple[float, np.ndarray]:
 
 
 def _bootstrap_loadings(
-    values: np.ndarray, reference: np.ndarray, repetitions: int = 300
+    values: np.ndarray,
+    reference: np.ndarray,
+    clusters: np.ndarray,
+    repetitions: int = 300,
 ) -> pd.DataFrame:
     rng = np.random.default_rng(42)
+    unique_clusters = np.unique(clusters)
     samples = []
     for _ in range(repetitions):
-        index = rng.integers(0, len(values), len(values))
+        sampled_clusters = rng.choice(
+            unique_clusters, size=len(unique_clusters), replace=True
+        )
+        index = np.concatenate(
+            [np.flatnonzero(clusters == cluster) for cluster in sampled_clusters]
+        )
         fit = PCA(n_components=values.shape[1]).fit(values[index])
         candidate = fit.components_.T * np.sqrt(fit.explained_variance_)
+        _, assignment = linear_sum_assignment(-np.abs(reference.T @ candidate))
+        candidate = candidate[:, assignment]
         for component in range(candidate.shape[1]):
             if np.dot(candidate[:, component], reference[:, component]) < 0:
                 candidate[:, component] *= -1
@@ -90,7 +104,9 @@ def run_pca(settings: Settings | None = None) -> dict[str, Path]:
     if not source.exists():
         raise FileNotFoundError("Model features not found. Run `shopping pipeline` first.")
     frame = pd.read_parquet(source)
-    scaled = StandardScaler().fit_transform(frame[list(PCA_COLUMNS)])
+    pca_frame = frame.dropna(subset=list(PCA_COLUMNS)).copy()
+    scaler = StandardScaler()
+    scaled = scaler.fit_transform(pca_frame[list(PCA_COLUMNS)])
     model = PCA(n_components=len(PCA_COLUMNS)).fit(scaled)
     scores = model.transform(scaled)
     loadings = model.components_.T * np.sqrt(model.explained_variance_)
@@ -115,14 +131,18 @@ def run_pca(settings: Settings | None = None) -> dict[str, Path]:
     config = {
         "variables": list(PCA_COLUMNS),
         "standardization": "StandardScaler",
-        "observations": len(frame),
+        "observations": len(pca_frame),
+        "excluded_target": "sales_per_sqm",
+        "rows_excluded_without_lag": int(len(frame) - len(pca_frame)),
         "bartlett_statistic": bartlett_stat,
         "bartlett_p_value": bartlett_p,
         "kmo_overall": kmo_overall,
         "kmo_per_variable": dict(zip(PCA_COLUMNS, kmo_variables.tolist(), strict=True)),
         "interpretation": (
-            "PCA describes covariance structure and is not supervised feature importance."
+            "PCA describes covariance structure and is not supervised feature importance. "
+            "KMO and Bartlett are descriptive because repeated months within stores are dependent."
         ),
+        "bootstrap": "cluster bootstrap by store with component matching and sign alignment",
     }
     paths["config"].write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
     pd.DataFrame(
@@ -151,10 +171,12 @@ def run_pca(settings: Settings | None = None) -> dict[str, Path]:
     pd.DataFrame(contribution, index=PCA_COLUMNS, columns=components).rename_axis(
         "variable"
     ).to_csv(paths["contributions"])
-    score_frame = frame[["store_id", "month_number"]].copy()
+    score_frame = pca_frame[["store_id", "month_number", "sales_per_sqm"]].copy()
     score_frame[components] = scores
     score_frame.to_csv(paths["scores"], index=False)
-    _bootstrap_loadings(scaled, loadings).to_csv(paths["stability"], index=False)
+    _bootstrap_loadings(
+        scaled, loadings, pca_frame["store_id"].to_numpy()
+    ).to_csv(paths["stability"], index=False)
     reconstruction = []
     for count in range(1, len(PCA_COLUMNS) + 1):
         reduced = PCA(n_components=count).fit(scaled)

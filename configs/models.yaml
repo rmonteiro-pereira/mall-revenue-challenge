@@ -1,10 +1,12 @@
 target: sales_per_sqm
 validation:
-  primary: leave_one_month_out
-  stress: leave_one_store_out
+  primary: rolling_origin_months_4_to_9
+  final_holdout: train_jan_sep_test_oct_dec
+  transfer_with_history: unseen_store_with_history_q4
+  cold_start: cold_start_q4_without_store_history
   random_seed: 42
 selection:
-  primary_metric: mae
+  primary_metric: rmse
   simplicity_tolerance: 0.01
 models:
   dummy: {}

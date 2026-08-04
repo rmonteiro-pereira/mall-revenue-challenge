@@ -8,7 +8,7 @@
 | validação | substituída por Pandera e relatórios DQ estruturados |
 | análise | consolidada em EDA e PCA reproduzíveis |
 | modelos | substituídos pela matriz Dummy, Bayesian Ridge, GAM e CatBoost |
-| validação de modelos | Leave-One-Month-Out principal; loja e tempo como stress tests |
+| validação de modelos | rolling origin principal; cold start por loja como stress test |
 | API | consolidada em serviços e contratos Pydantic |
 | agente | reconstruído com ferramentas determinísticas e grafo pequeno |
 | benchmark | golden comportamental de 36 casos, harness determinístico e bateria multi-LLM end-to-end |

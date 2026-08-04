@@ -6,14 +6,18 @@ file and then execute the notebooks in order before publishing them with outputs
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import nbformat as nbf
 
 ROOT = Path(__file__).resolve().parent
+ONLY_NOTEBOOK = os.getenv("SHOPPING_NOTEBOOK")
 
 
 def notebook(name: str, cells: list[tuple[str, str]]) -> None:
+    if ONLY_NOTEBOOK and name != ONLY_NOTEBOOK:
+        return
     built = []
     for index, (kind, source) in enumerate(cells):
         cell = (
@@ -71,8 +75,8 @@ notebook(
 # 01 — Análise exploratória e diagnósticos
 
 Este notebook investiga a estrutura real do painel antes da modelagem. Ele separa variação
-**entre lojas** de variação **dentro da mesma loja**, mede o paradoxo de Simpson observado no
-fluxo, verifica o confundimento entre mês e evento e testa as principais hipóteses dos resíduos.
+**entre lojas** de variação **dentro da mesma loja**, compara segmentos comerciais, mede relações
+em diferenças mensais e testa com RMSE se o fluxo defasado acrescenta sinal preditivo.
 
 As conclusões são descritivas. Com apenas um ciclo anual, associação não deve ser apresentada
 como causalidade nem como validação temporal de longo prazo.
@@ -133,7 +137,66 @@ plt.tight_layout(); plt.show()
         (
             "md",
             """
-## 3. Sazonalidade e confundimento mês–evento
+## 3. Categorias de loja, vendas e aluguel
+
+As categorias abaixo foram criadas manualmente a partir dos nomes das dez lojas. Elas são uma
+hipótese exploratória, não um cadastro oficial. Os boxplots usam os doze meses de cada loja;
+portanto, grupos com poucas lojas — especialmente Alimentação — não permitem generalizar o
+resultado para todo o segmento.
+""",
+        ),
+        (
+            "code",
+            """
+store_categories = {
+    "Beleza Pura": "Moda e cuidados",
+    "Calçados Prime": "Moda e cuidados",
+    "Joias Elegance": "Moda e cuidados",
+    "Moda Viva": "Moda e cuidados",
+    "Casa & Estilo": "Casa e tecnologia",
+    "Tech Center": "Casa e tecnologia",
+    "Brinquedo Mania": "Lazer e esportes",
+    "Esporte Total": "Lazer e esportes",
+    "Livraria Horizonte": "Lazer e esportes",
+    "Sabor Gourmet": "Alimentação",
+}
+category_order = ["Moda e cuidados", "Casa e tecnologia", "Lazer e esportes", "Alimentação"]
+segmented = silver.assign(store_category=silver.store_name.map(store_categories))
+assert segmented.store_category.notna().all(), "Existe loja sem categoria manual"
+category_sizes = (
+    segmented[["store_name", "store_category"]].drop_duplicates()
+    .groupby("store_category").size().reindex(category_order).rename("n_lojas")
+)
+display(category_sizes.to_frame())
+
+colors = dict(zip(category_order, ["#17477d", "#0a9f9e", "#d68b28", "#77539a"], strict=True))
+fig, axes = plt.subplots(1, 3, figsize=(17, 5))
+for category in category_order:
+    group = segmented[segmented.store_category == category]
+    axes[0].scatter(group.rent_per_sqm, group.sales_per_sqm, s=30, alpha=.70,
+                    color=colors[category], label=category)
+axes[0].set(xlabel="Aluguel/m²", ylabel="Vendas/m²",
+            title="Vendas/m² × aluguel/m²")
+axes[0].legend(fontsize=8)
+
+sales_boxes = [segmented.loc[segmented.store_category == category, "sales_per_sqm"]
+               for category in category_order]
+flow_boxes = [segmented.loc[segmented.store_category == category, "visitor_flow_thousands"]
+              for category in category_order]
+axes[1].boxplot(sales_boxes, tick_labels=category_order, patch_artist=True)
+axes[1].set(title="Vendas/m² por categoria", ylabel="Vendas/m²")
+axes[2].boxplot(flow_boxes, tick_labels=category_order, patch_artist=True)
+axes[2].set(title="Fluxo por categoria", ylabel="Fluxo (mil)")
+for ax in axes[1:]:
+    ax.tick_params(axis="x", rotation=25)
+fig.suptitle("Segmentação exploratória das lojas", fontweight="bold")
+plt.tight_layout(); plt.show()
+""",
+        ),
+        (
+            "md",
+            """
+## 4. Sazonalidade e confundimento mês–evento
 
 Cada evento aparece em um único mês e cada mês tem um único evento. Portanto, não existe variação
 na base que permita separar “efeito do evento” de “efeito do mês”. Podemos descrever novembro e
@@ -172,7 +235,7 @@ ax.legend(); plt.tight_layout(); plt.show()
         (
             "md",
             """
-## 4. Entre lojas × dentro da loja: o paradoxo de Simpson
+## 5. Entre lojas × dentro da loja: heterogeneidade e agregação
 
 A correlação agrupada mistura dois mecanismos: diferenças permanentes entre lojas e mudanças
 mensais dentro de cada loja. Centralizar cada variável pela média da própria loja remove o primeiro
@@ -212,49 +275,94 @@ axes[1].plot(xline, intercept + slope * xline, color="#123f94", lw=2)
 axes[1].axhline(0, color="gray", lw=.8); axes[1].axvline(0, color="gray", lw=.8)
 axes[1].set(xlabel="Fluxo − média da loja", ylabel="Vendas/m² − média da loja",
             title="Within: efeito fixo da loja removido")
-fig.suptitle("Paradoxo de Simpson: a agregação esconde a relação fluxo–vendas", fontweight="bold")
+fig.suptitle("A agregação atenua a relação fluxo–vendas", fontweight="bold")
 plt.tight_layout(); plt.show()
 """,
         ),
         (
             "md",
             """
-## 5. Decomposição da variância e o degrau do aluguel
+## 6. O degrau do aluguel como indicador
 
-O aluguel funciona principalmente como atributo entre lojas. A razão abaixo compara o desvio das
-médias das lojas com o desvio mensal médio dentro delas. Também verificamos se há mudança comum
-entre os dois semestres, que pode ser contratual e não sazonal.
+O salto comum em julho pode ser representado por `rent_increased`, igual a 1 após o reajuste. Isso
+é mais interpretável do que uma decomposição de variância, mas o indicador coincide com o segundo
+semestre: qualquer diferença de vendas também pode refletir sazonalidade. Sua utilidade deve ser
+decidida por erro fora da amostra, não por interpretação causal.
 """,
         ),
         (
             "code",
             """
-spread = []
-for column in numeric:
-    between = silver.groupby("store_id")[column].mean().std(ddof=1)
-    within_sd = silver.groupby("store_id")[column].std(ddof=1).mean()
-    spread.append({"variável": labels[column], "desvio entre lojas": between,
-                   "desvio dentro da loja": within_sd, "razão entre/dentro": between / within_sd})
-display(pd.DataFrame(spread).style.format(precision=3))
-
-h1 = monthly.loc[monthly.month_number <= 6, "aluguel"].mean()
-h2 = monthly.loc[monthly.month_number >= 7, "aluguel"].mean()
-print(f"Mudança média do aluguel H1 → H2: {100 * (h2 / h1 - 1):+.2f}%")
+rent_frame = silver.assign(rent_increased=(silver.month_number >= 7).astype("int8"))
+rent_summary = rent_frame.groupby("rent_increased").agg(
+    observações=("store_id", "size"),
+    aluguel_médio=("rent_per_sqm", "mean"),
+    vendas_médias=("sales_per_sqm", "mean"),
+    fluxo_médio=("visitor_flow_thousands", "mean"),
+)
+display(rent_summary.style.format(precision=2))
+before = rent_summary.loc[0, "aluguel_médio"]
+after = rent_summary.loc[1, "aluguel_médio"]
+print(f"Mudança média do aluguel antes → após julho: {100 * (after / before - 1):+.2f}%")
 fig, ax = plt.subplots(figsize=(11, 4))
 ax.step(monthly.month_name, monthly.aluguel, where="mid", color="#77539a", lw=2.5)
-ax.axvline(5.5, color="#c84949", ls="--", label="início do segundo semestre")
+ax.axvline(5.5, color="#c84949", ls="--", label="rent_increased = 1")
 ax.set_ylabel("Aluguel/m² médio"); ax.tick_params(axis="x", rotation=35)
-ax.set_title("Aluguel/m²: mudança de nível comum às lojas")
+ax.set_title("Aluguel/m²: indicador compacto para o reajuste comum")
 ax.legend(); plt.tight_layout(); plt.show()
 """,
         ),
         (
             "md",
             """
-## 6. Co-movimento do fluxo entre lojas
+## 7. Correlação entre as variações de fluxo e vendas
 
-Se as séries de fluxo sobem e descem juntas, o sinal é mais compatível com tráfego do shopping do
-que com choques independentes em cada loja.
+Correlacionar os níveis de séries que variam juntas ao longo do ano pode produzir relação espúria.
+Por isso calculamos `delta = valor(t) − valor(t−1)` dentro de cada loja. A diferença mensal remove
+o nível persistente da loja e concentra a análise nas mudanças; com onze diferenças por loja, a
+estimativa ainda é exploratória.
+""",
+        ),
+        (
+            "code",
+            """
+panel = silver.sort_values(["store_id", "month_number"]).copy()
+panel["delta_sales"] = panel.groupby("store_id").sales_per_sqm.diff()
+panel["delta_flow"] = panel.groupby("store_id").visitor_flow_thousands.diff()
+panel["delta_rent"] = panel.groupby("store_id").rent_per_sqm.diff()
+deltas = panel.dropna(subset=["delta_sales", "delta_flow", "delta_rent"])
+per_store_delta = deltas.groupby("store_id").apply(
+    lambda group: group.delta_sales.corr(group.delta_flow), include_groups=False
+)
+delta_summary = pd.DataFrame({
+    "relação": ["vendas × fluxo", "vendas × aluguel"],
+    "correlação nos níveis": [silver.sales_per_sqm.corr(silver.visitor_flow_thousands),
+                              silver.sales_per_sqm.corr(silver.rent_per_sqm)],
+    "correlação dos deltas": [deltas.delta_sales.corr(deltas.delta_flow),
+                              deltas.delta_sales.corr(deltas.delta_rent)],
+})
+display(delta_summary.style.format(precision=3))
+print(f"Delta vendas × delta fluxo — média das correlações por loja: {per_store_delta.mean():.3f}")
+
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.scatter(deltas.delta_flow, deltas.delta_sales, color="#0a9f9e", alpha=.72)
+slope, intercept = np.polyfit(deltas.delta_flow, deltas.delta_sales, 1)
+xline = np.linspace(deltas.delta_flow.min(), deltas.delta_flow.max(), 100)
+ax.plot(xline, intercept + slope * xline, color="#123f94", lw=2)
+ax.axhline(0, color="gray", lw=.8); ax.axvline(0, color="gray", lw=.8)
+ax.set(xlabel="Δ fluxo (mil)", ylabel="Δ vendas/m²",
+       title="Co-movimento mensal após diferenciar as séries")
+plt.tight_layout(); plt.show()
+""",
+        ),
+        (
+            "md",
+            """
+## 8. Co-movimento do fluxo entre lojas em diferenças
+
+Para evitar que um padrão anual comum infle a correlação, a comparação entre lojas também usa
+`Δ fluxo`. Se as mudanças mensais continuam sincronizadas, o sinal é mais compatível com tráfego
+comum do shopping do que com choques independentes em cada loja.
 """,
         ),
         (
@@ -263,90 +371,83 @@ que com choques independentes em cada loja.
 pivot_flow = silver.pivot(
     index="month_number", columns="store_name", values="visitor_flow_thousands"
 )
-flow_corr = pivot_flow.corr()
+delta_flow_by_store = pivot_flow.diff().dropna()
+flow_corr = delta_flow_by_store.corr()
 upper = flow_corr.where(np.triu(np.ones(flow_corr.shape), 1).astype(bool)).stack()
 print(
-    f"Correlação entre lojas — mínimo: {upper.min():.3f}, "
+    f"Correlação dos deltas entre lojas — mínimo: {upper.min():.3f}, "
     f"mediana: {upper.median():.3f}, máximo: {upper.max():.3f}"
 )
 fig, ax = plt.subplots(figsize=(8, 6.5))
-image = ax.imshow(flow_corr, cmap="YlGnBu", vmin=flow_corr.min().min(), vmax=1)
+image = ax.imshow(flow_corr, cmap="RdBu_r", vmin=-1, vmax=1)
 ax.set_xticks(range(len(flow_corr)), flow_corr.columns, rotation=55, ha="right", fontsize=8)
 ax.set_yticks(range(len(flow_corr)), flow_corr.index, fontsize=8)
-ax.set_title("Correlação do fluxo mensal entre lojas")
+ax.set_title("Correlação de Δ fluxo mensal entre lojas")
 plt.colorbar(image, ax=ax, fraction=.046); plt.tight_layout(); plt.show()
 """,
         ),
         (
             "md",
             """
-## 7. Diagnósticos do modelo associativo
+## 9. O fluxo do mês anterior ajuda a prever vendas?
 
-Para testar hipóteses estatísticas, ajustamos `log(vendas) ~ log(fluxo) + efeito fixo de loja`.
-Breusch–Pagan e White testam heterocedasticidade; Durbin–Watson observa dependência serial;
-Jarque–Bera e Shapiro avaliam normalidade; RESET procura forma funcional omitida. Com somente dez
-lojas, p-valores assintóticos devem ser tratados como sinais, não como prova definitiva.
+Criamos `flow_lag1` e comparamos três regressões em validação temporal expansiva: efeito de loja,
+efeito de loja mais vendas anteriores, e a mesma base acrescida do fluxo anterior. Para cada mês
+de abril a setembro, o treino usa somente meses anteriores. A comparação relevante é o RMSE; não
+há teste de normalidade porque o objetivo aqui é previsão, não inferência sobre coeficientes.
 """,
         ),
         (
             "code",
             """
-import statsmodels.formula.api as smf
-from statsmodels.stats.diagnostic import het_breuschpagan, het_white, linear_reset
-from statsmodels.stats.stattools import durbin_watson, jarque_bera
-from statsmodels.stats.outliers_influence import OLSInfluence, variance_inflation_factor
+from sklearn.linear_model import LinearRegression
 
-diagnostic = silver.assign(log_sales=np.log(silver.sales_per_sqm),
-                           log_flow=np.log(silver.visitor_flow_thousands))
-fit = smf.ols("log_sales ~ log_flow + C(store_id)", data=diagnostic).fit()
-bp = het_breuschpagan(fit.resid, fit.model.exog)
-white = het_white(fit.resid, fit.model.exog)
-jb = jarque_bera(fit.resid)
-shapiro = stats.shapiro(fit.resid)
-reset = linear_reset(fit, power=2, use_f=True)
-tests = pd.DataFrame([
-    ["Breusch–Pagan", bp[0], bp[1], "H0: variância constante"],
-    ["White", white[0], white[1], "H0: variância constante"],
-    ["Jarque–Bera", jb[0], jb[1], "H0: resíduos normais"],
-    ["Shapiro–Wilk", shapiro.statistic, shapiro.pvalue, "H0: resíduos normais"],
-    ["Ramsey RESET", float(reset.fvalue), float(reset.pvalue), "H0: forma funcional adequada"],
-], columns=["teste", "estatística", "p_valor", "hipótese_nula"])
-display(tests.style.format({"estatística": "{:.4f}", "p_valor": "{:.6f}"}))
-print(f"Durbin–Watson (ordenação loja/mês): {durbin_watson(fit.resid):.3f}")
-print(f"Elasticidade associativa estimada do fluxo: {fit.params['log_flow']:.3f}")
+panel["sales_lag1"] = panel.groupby("store_id").sales_per_sqm.shift(1)
+panel["flow_lag1"] = panel.groupby("store_id").visitor_flow_thousands.shift(1)
+model_frame = panel.dropna(subset=["sales_lag1", "flow_lag1"]).copy()
+specifications = {
+    "loja": [],
+    "loja + vendas_lag1": ["sales_lag1"],
+    "loja + vendas_lag1 + fluxo_lag1": ["sales_lag1", "flow_lag1"],
+}
 
-fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
-axes[0].scatter(fit.fittedvalues, fit.resid, color="#0a9f9e", alpha=.75)
-axes[0].axhline(0, color="gray", ls="--"); axes[0].set(xlabel="ajustado", ylabel="resíduo",
-                                                         title="Resíduos × valores ajustados")
-stats.probplot(fit.resid, dist="norm", plot=axes[1]); axes[1].set_title("Q–Q dos resíduos")
-plt.tight_layout(); plt.show()
-""",
-        ),
-        (
-            "md",
-            """
-## 8. Influência
+def regression_design(frame, numeric_columns):
+    encoded_store = pd.get_dummies(frame.store_id, prefix="loja", dtype=float)
+    return pd.concat([encoded_store, frame[numeric_columns].astype(float)], axis=1)
 
-Cook combina tamanho do resíduo e alavancagem. O corte `4/n` é uma regra de triagem; observações
-marcadas precisam ser examinadas e não simplesmente apagadas.
-""",
-        ),
-        (
-            "code",
-            """
-influence = OLSInfluence(fit)
-cook = influence.cooks_distance[0]
-cutoff = 4 / len(diagnostic)
-marked = diagnostic.loc[cook > cutoff, ["store_name", "month_name", "sales_per_sqm"]].copy()
-marked["cook"] = cook[cook > cutoff]
-print(f"Corte 4/n = {cutoff:.4f} | observações acima do corte: {len(marked)}")
-display(marked.sort_values("cook", ascending=False))
-fig, ax = plt.subplots(figsize=(12, 3.8))
-ax.stem(np.arange(len(cook)), cook, linefmt="#17477d", markerfmt=" ", basefmt=" ")
-ax.axhline(cutoff, color="#c84949", ls="--", label="4/n")
-ax.set(xlabel="observação", ylabel="distância de Cook", title="Influência no modelo associativo")
-ax.legend(); plt.tight_layout(); plt.show()
+prediction_rows = []
+for test_month in range(4, 10):
+    train = model_frame[model_frame.month_number < test_month]
+    test = model_frame[model_frame.month_number == test_month]
+    for model_name, model_features in specifications.items():
+        x_train = regression_design(train, model_features)
+        x_test = regression_design(test, model_features).reindex(
+            columns=x_train.columns, fill_value=0
+        )
+        fitted = LinearRegression().fit(x_train, train.sales_per_sqm)
+        predicted = fitted.predict(x_test)
+        for observed, estimate in zip(test.sales_per_sqm, predicted, strict=True):
+            prediction_rows.append({"mês": test_month, "modelo": model_name,
+                                    "observado": observed, "previsto": estimate,
+                                    "erro": observed - estimate})
+
+lag_predictions = pd.DataFrame(prediction_rows)
+summary_rows = []
+for model_name, group in lag_predictions.groupby("modelo"):
+    summary_rows.append({"modelo": model_name,
+                         "RMSE": np.sqrt(np.mean(group.erro ** 2)),
+                         "MAE": np.mean(np.abs(group.erro))})
+lag_summary = pd.DataFrame(summary_rows).sort_values("RMSE")
+display(lag_summary.style.format({"RMSE": "{:.2f}", "MAE": "{:.2f}"}))
+baseline_rmse = lag_summary.set_index("modelo").loc["loja + vendas_lag1", "RMSE"]
+flow_rmse = lag_summary.set_index("modelo").loc["loja + vendas_lag1 + fluxo_lag1", "RMSE"]
+print(f"Variação do RMSE ao acrescentar fluxo_lag1: {100 * (flow_rmse / baseline_rmse - 1):+.2f}%")
+
+fold_rmse = (lag_predictions.assign(squared_error=lambda frame: frame.erro ** 2)
+             .groupby(["mês", "modelo"]).squared_error.mean().pow(.5).unstack())
+fold_rmse.plot(marker="o", figsize=(11, 4.5), color=["#17477d", "#0a9f9e", "#d68b28"])
+plt.ylabel("RMSE"); plt.title("RMSE por mês em validação temporal expansiva")
+plt.xticks(range(4, 10)); plt.tight_layout(); plt.show()
 """,
         ),
         (
@@ -356,12 +457,15 @@ ax.legend(); plt.tight_layout(); plt.show()
 
 - O painel é pequeno e balanceado: dez lojas, doze meses e um único ciclo anual.
 - Mês e evento estão perfeitamente confundidos; efeitos causais de eventos não são identificáveis.
-- A leitura pooled subestima a relação mensal entre fluxo e vendas: o controle por loja revela o
-  paradoxo de Simpson.
-- O aluguel separa principalmente lojas e apresenta mudança de nível; não deve ser interpretado
-  automaticamente como alavanca mensal.
-- Os testes de resíduos informam as limitações do modelo associativo e devem acompanhar qualquer
-  intervalo ou cenário publicado.
+- As categorias de loja são hipóteses manuais; grupos com poucas lojas não sustentam conclusões de
+  segmento.
+- A leitura agrupada mistura heterogeneidade estrutural entre lojas com variação mensal; a
+  centralização por loja separa descritivamente esses dois níveis.
+- Correlações temporais são reportadas nos deltas mensais, reduzindo o risco de relação espúria
+  entre séries não estacionárias.
+- O reajuste comum do aluguel vira um indicador booleano candidato, confundido com semestre.
+- O valor de `flow_lag1` é julgado pelo ganho ou perda de RMSE temporal sobre a regressão com
+  efeito de loja e vendas defasadas; um único ano torna esse resultado preliminar.
 """,
         ),
     ],
@@ -374,19 +478,19 @@ notebook(
         (
             "md",
             """
-# 02 — PCA, adequação e estabilidade
+# 02 — Estrutura multivariada dos preditores
 
-O PCA descreve covariação; ele não mede importância supervisionada nem causalidade. Este notebook
-publica os artefatos, testa adequação com KMO/Bartlett, compara autovalores com análise paralela,
-inspeciona cargas e estabilidade por bootstrap e recupera a distinção crítica entre PCA agrupado
-e PCA *within*.
+O PCA resume a estrutura de covariância dos preditores disponíveis antes do fechamento mensal.
+As variáveis são padronizadas, o alvo `sales_per_sqm` permanece fora do ajuste e o fluxo entra com
+uma defasagem mensal. A visualização concentra-se em PC1 e PC2; os demais componentes são mantidos
+apenas para quantificar variância explicada e apoiar a decisão de retenção.
 """,
         ),
         ("code", SETUP),
         (
             "code",
             """
-from shopping_ai.analytics.pca import run_pca
+from shopping_ai.analytics.pca import PCA_COLUMNS, run_pca
 paths = run_pca()
 config = json.loads(Path(paths["config"]).read_text(encoding="utf-8"))
 variance = pd.read_csv(paths["variance"])
@@ -396,25 +500,38 @@ communalities = pd.read_csv(paths["communalities"]).set_index("variable")
 contributions = pd.read_csv(paths["contributions"]).set_index("variable")
 scores = pd.read_csv(paths["scores"])
 stability = pd.read_csv(paths["stability"])
-pd.Series({"observações": config["observations"], "KMO geral": config["kmo_overall"],
-           "Bartlett χ²": config["bartlett_statistic"], "Bartlett p": config["bartlett_p_value"]})
+input_matrix = pd.DataFrame({
+    "variável": PCA_COLUMNS,
+    "papel": ["contrato vigente", "histórico conhecido", "histórico conhecido",
+              "calendário conhecido", "calendário conhecido", "calendário conhecido",
+              "indicador contratual"],
+})
+display(input_matrix)
+print(f"Matriz do PCA: {config['observations']} observações completas | "
+      f"linhas sem histórico anterior excluídas: {config['rows_excluded_without_lag']}")
+print("Transformação aplicada: StandardScaler (média 0 e desvio-padrão 1)")
 """,
         ),
         (
             "md",
             """
-## 1. Quantos componentes reter?
+## 1. Variância explicada e retenção
 
-O critério visual, a variância acumulada e a análise paralela são mostrados juntos. Na análise
-paralela, um componente só é retido quando seu autovalor supera o percentil 95 de dados aleatórios
-com a mesma dimensão.
+O scree plot mostra a variância concentrada em cada combinação linear. A análise paralela fornece
+um critério adicional: um componente é retido quando seu autovalor supera o percentil 95 obtido em
+matrizes aleatórias com a mesma dimensão.
 """,
         ),
         (
             "code",
             """
-display(variance)
-display(eigen)
+retention = variance.merge(eigen[["component", "eigenvalue", "parallel_95", "retain_parallel"]],
+                           on="component")
+display(retention.style.format({"explained_variance_ratio": "{:.1%}",
+                                "cumulative_variance_ratio": "{:.1%}",
+                                "eigenvalue": "{:.3f}", "parallel_95": "{:.3f}"}))
+print(f"PC1 + PC2 explicam {variance.iloc[1].cumulative_variance_ratio:.1%} da variância; "
+      f"a análise paralela retém {int(eigen.retain_parallel.sum())} componentes.")
 fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
 axes[0].plot(eigen.component, eigen.eigenvalue, marker="o", lw=2.3, label="observado")
 axes[0].plot(eigen.component, eigen.parallel_95, marker="s", ls="--", label="aleatório p95")
@@ -430,84 +547,84 @@ plt.tight_layout(); plt.show()
         (
             "md",
             """
-## 2. Cargas, contribuições e comunalidades
+## 2. Interpretação em duas dimensões
 
-Carga é a correlação aproximada entre variável e componente. Contribuição divide a formação de
-cada eixo; comunalidade informa quanto da variância da variável foi recuperado até cada componente.
-""",
-        ),
-        (
-            "code",
-            """
-fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-for ax, table, title, cmap in [(axes[0], loadings, "Cargas", "RdBu_r"),
-                               (axes[1], contributions, "Contribuição (%)", "YlGnBu")]:
-    image = ax.imshow(table, cmap=cmap, aspect="auto")
-    ax.set_xticks(range(table.shape[1]), table.columns)
-    ax.set_yticks(range(table.shape[0]), table.index)
-    for i in range(table.shape[0]):
-        for j in range(table.shape[1]):
-            ax.text(j, i, f"{table.iloc[i, j]:.2f}", ha="center", va="center", fontsize=8)
-    ax.set_title(title); plt.colorbar(image, ax=ax, fraction=.045)
-plt.tight_layout(); plt.show()
-display(communalities.style.format(precision=3))
-""",
-        ),
-        (
-            "md",
-            """
-## 3. Mapa das observações
-
-Os escores PC1–PC2 mostram se o PCA está separando lojas, meses ou ambos. Separação persistente por
-loja indica que o eixo resume heterogeneidade estrutural, não necessariamente uma alavanca mensal.
+PC1 e PC2 formam o plano principal de visualização. Os loadings identificam quais variáveis
+originais compõem cada direção; variáveis com vetores próximos carregam informação semelhante,
+enquanto direções opostas representam co-movimento inverso. A cor das observações mostra vendas
+apenas como diagnóstico posterior — o alvo não participou do ajuste.
 """,
         ),
         (
             "code",
             """
 score_frame = scores.merge(silver[["store_id", "store_name"]].drop_duplicates(), on="store_id")
-fig, ax = plt.subplots(figsize=(10, 6))
-for store, group in score_frame.groupby("store_name"):
-    ax.scatter(group.PC1, group.PC2, s=35, alpha=.75, label=store)
+fig, ax = plt.subplots(figsize=(11, 7))
+points = ax.scatter(score_frame.PC1, score_frame.PC2, c=score_frame.sales_per_sqm,
+                    cmap="viridis", s=46, alpha=.78)
+arrow_scale = 2.3
+for variable, row in loadings[["PC1", "PC2"]].iterrows():
+    ax.arrow(0, 0, arrow_scale * row.PC1, arrow_scale * row.PC2,
+             color="#c84949", width=.012, head_width=.12, length_includes_head=True)
+    ax.text(arrow_scale * row.PC1 * 1.10, arrow_scale * row.PC2 * 1.10,
+            variable, color="#8f2f2f", fontsize=8, ha="center")
 ax.axhline(0, color="gray", lw=.8); ax.axvline(0, color="gray", lw=.8)
-ax.set(xlabel="PC1", ylabel="PC2", title="Escores das observações por loja")
-ax.legend(fontsize=7, ncol=2, bbox_to_anchor=(1.02, 1), loc="upper left")
+ax.set(xlabel=f"PC1 ({variance.iloc[0].explained_variance_ratio:.1%})",
+       ylabel=f"PC2 ({variance.iloc[1].explained_variance_ratio:.1%})",
+       title="Plano PC1–PC2 e loadings dos preditores")
+plt.colorbar(points, ax=ax, label="Vendas/m² — diagnóstico externo")
 plt.tight_layout(); plt.show()
+
+interpretation = pd.DataFrame({
+    "loading_PC1": loadings.PC1,
+    "loading_PC2": loadings.PC2,
+    "contribuição_PC1_pct": contributions.PC1,
+    "contribuição_PC2_pct": contributions.PC2,
+    "comunalidade_PC1_PC2": communalities.PC2,
+}).sort_values("contribuição_PC1_pct", ascending=False)
+display(interpretation.style.format(precision=3))
 """,
         ),
         (
             "md",
             """
-## 4. Estabilidade das cargas
+## 3. Validação técnica da solução
 
-O bootstrap reamostra as 120 observações e realinha o sinal dos componentes. Intervalos largos ou
-que cruzam zero indicam uma interpretação instável da carga.
+KMO e Bartlett descrevem a estrutura compartilhada, mas seus p-valores usuais não corrigem a
+dependência dos meses dentro de cada loja. A análise paralela restringe a retenção, enquanto o
+bootstrap por loja, com pareamento e alinhamento dos componentes, avalia a estabilidade dos
+loadings: intervalos largos ou que cruzam zero indicam interpretações frágeis.
 """,
         ),
         (
             "code",
             """
-pc1 = stability[stability.component == "PC1"].sort_values("mean")
-fig, ax = plt.subplots(figsize=(10, 4.5))
-xerr = np.vstack([pc1["mean"] - pc1.ci_low, pc1.ci_high - pc1["mean"]])
-ax.errorbar(pc1["mean"], pc1.variable, xerr=xerr, fmt="o", color="#17477d", capsize=4)
-ax.axvline(0, color="gray", ls="--")
-ax.set(
-    xlabel="carga PC1 e IC95 bootstrap",
-    title="Estabilidade das cargas do primeiro componente",
-)
+adequacy = pd.Series({"observações": config["observations"],
+                      "KMO geral": config["kmo_overall"],
+                      "Bartlett χ²": config["bartlett_statistic"],
+                      "Bartlett p": config["bartlett_p_value"],
+                      "componentes retidos (paralela)": int(eigen.retain_parallel.sum())})
+display(adequacy.to_frame("valor"))
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+for ax, component, color in zip(axes, ["PC1", "PC2"], ["#17477d", "#0a9f9e"], strict=True):
+    stable = stability[stability.component == component].sort_values("mean")
+    xerr = np.vstack([stable["mean"] - stable.ci_low, stable.ci_high - stable["mean"]])
+    ax.errorbar(stable["mean"], stable.variable, xerr=xerr, fmt="o", color=color, capsize=4)
+    ax.axvline(0, color="gray", ls="--")
+    ax.set(xlabel="loading e IC95 bootstrap por loja", title=f"Estabilidade — {component}")
 plt.tight_layout(); plt.show()
-display(pc1[["variable", "mean", "std", "ci_low", "ci_high"]].style.format(precision=3))
 """,
         ),
         (
             "md",
             """
-## 5. PCA agrupado × PCA within
+## 4. Estrutura entre lojas × variação mensal
 
-Este é o diagnóstico que impede uma leitura enganosa. O PCA agrupado mistura diferenças entre
-lojas e mudanças mensais. No PCA *within*, cada variável é centralizada pela média da loja antes da
-padronização; assim o eixo descreve co-movimento mensal com o nível da loja controlado.
+O PCA agrupado mistura diferenças persistentes entre lojas com mudanças mensais. Na versão
+*within*, cada preditor é centralizado pela média da própria loja antes da padronização. A
+comparação mostra se a dimensão principal representa posicionamento estrutural ou co-movimento no
+tempo.
 """,
         ),
         (
@@ -516,20 +633,21 @@ padronização; assim o eixo descreve co-movimento mensal com o nível da loja c
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 
-base_columns = ["sales_per_sqm", "rent_per_sqm", "visitor_flow_thousands"]
-within_frame = silver[base_columns] - silver.groupby("store_id")[base_columns].transform("mean")
+pca_frame = features.dropna(subset=list(PCA_COLUMNS)).copy()
+within_frame = (pca_frame[list(PCA_COLUMNS)]
+                - pca_frame.groupby("store_id")[list(PCA_COLUMNS)].transform("mean"))
 
 def pca_summary(frame):
     z = StandardScaler().fit_transform(frame)
-    fitted = PCA(n_components=len(base_columns)).fit(z)
+    fitted = PCA(n_components=len(PCA_COLUMNS)).fit(z)
     loads = fitted.components_.T * np.sqrt(fitted.explained_variance_)
-    if loads[0, 0] < 0:
-        loads[:, 0] *= -1
     return fitted.explained_variance_ratio_, loads
 
-pooled_var, pooled_load = pca_summary(silver[base_columns])
+pooled_var, pooled_load = pca_summary(pca_frame[list(PCA_COLUMNS)])
 within_var, within_load = pca_summary(within_frame)
-comparison = pd.DataFrame({"variável": base_columns,
+if np.dot(pooled_load[:, 0], within_load[:, 0]) < 0:
+    within_load[:, 0] *= -1
+comparison = pd.DataFrame({"variável": PCA_COLUMNS,
                            "PC1 agrupado": pooled_load[:, 0], "PC1 within": within_load[:, 0]})
 display(comparison.style.format(precision=3))
 print(f"Variância PC1 agrupado: {pooled_var[0]:.1%} | PC1 within: {within_var[0]:.1%}")
@@ -544,12 +662,16 @@ plt.xticks(rotation=20, ha="right"); plt.tight_layout(); plt.show()
             """
 ## Síntese
 
-- KMO e Bartlett respondem se existe estrutura compartilhada; não transformam PCA em importância.
-- Scree, análise paralela e bootstrap evitam escolher e nomear componentes apenas por aparência.
-- O mapa de escores revela quanto os componentes separam lojas.
-- A comparação agrupado/*within* mostra que aluguel pode carregar por distinguir lojas, enquanto
-  fluxo e vendas dominam a variação mensal controlada por loja.
-- Para prever vendas, a evidência supervisionada do notebook 03 tem precedência sobre as cargas.
+- O PCA foi ajustado exclusivamente sobre preditores padronizados e disponíveis antes do
+  fechamento mensal; vendas correntes não participam da construção dos componentes.
+- PC1 e PC2 concentram 65,1% da variância, e a análise paralela retém esses dois componentes.
+- O KMO geral de 0,553 indica adequação apenas moderada; a redução é útil como síntese exploratória,
+  mas não substitui as variáveis originais sem validação preditiva.
+- Os loadings identificam quais preditores formam cada efeito combinado, e o bootstrap explicita a
+  estabilidade dessas interpretações.
+- A comparação agrupado/*within* distingue heterogeneidade estrutural de co-movimento mensal.
+- Loadings descrevem estrutura não supervisionada. Relevância para previsão é estabelecida por
+  RMSE temporal, ablação e importância supervisionada no notebook de seleção de modelos.
 """,
         ),
     ],
@@ -562,19 +684,22 @@ notebook(
         (
             "md",
             """
-# 03 — Seleção, validação e diagnóstico dos modelos
+# 03 — Forecast mensal e seleção de modelos
 
-Todos os candidatos usam os mesmos folds. A seleção principal deixa um mês inteiro de fora
-(*leave-one-month-out*); deixar uma loja de fora é um teste de estresse para generalização entre
-lojas. O notebook compara erro, incerteza, resíduos, estabilidade por mês/loja e explicações.
+O instante de previsão é o início do mês. Aluguel, categoria e calendário do período são conhecidos;
+vendas e fluxo correntes não são. O problema é formulado como regressão supervisionada com
+variáveis defasadas. A seleção usa validação temporal expansiva e RMSE, enquanto um teste separado
+mede o desempenho para lojas sem histórico no treino.
 """,
         ),
         ("code", SETUP),
         (
             "code",
             """
+from IPython.utils.io import capture_output
 from shopping_ai.modeling.training import train_models
-result = train_models()
+with capture_output():
+    result = train_models()
 leaderboard = pd.read_csv(result["leaderboard"])
 predictions = pd.read_parquet(result["predictions"])
 importance = pd.read_csv(result["importance"])
@@ -587,42 +712,54 @@ display(leaderboard.style.format(precision=3))
         (
             "md",
             """
-## 1. Erro principal e incerteza entre folds
+## 1. Erro de forecast em origem expansiva
 
-O MAE é comparado com intervalo bootstrap dos doze folds mensais. O modelo simples permanece
-preferível quando seu erro está até 1% do melhor, evitando complexidade sem ganho material.
+Para prever cada mês de abril a setembro, o treino contém somente meses anteriores. O RMSE pooled
+penaliza mais os erros grandes e orienta a seleção; o MAE permanece como medida complementar.
+Outubro a dezembro não participa da escolha do modelo. Entre modelos com RMSE até 1% do melhor,
+prevalece o candidato mais simples.
 """,
         ),
         (
             "code",
             """
-ordered = leaderboard.sort_values("mae", ascending=True)
+ordered = leaderboard.sort_values("rmse", ascending=True)
 fig, ax = plt.subplots(figsize=(10, 4.8))
-error = np.vstack([ordered.mae - ordered.mae_ci_low, ordered.mae_ci_high - ordered.mae])
-ax.barh(ordered.model, ordered.mae, color=["#0a9f9e" if model == result["champion"] else "#17477d"
-                                          for model in ordered.model])
-ax.errorbar(ordered.mae, ordered.model, xerr=error, fmt="none", ecolor="#17233f", capsize=4)
-ax.set(xlabel="MAE de validação", title="Leave-one-month-out: erro médio e IC95 entre folds")
+error = np.vstack([ordered.rmse - ordered.rmse_ci_low,
+                   ordered.rmse_ci_high - ordered.rmse])
+ax.barh(ordered.model, ordered.rmse,
+        color=["#0a9f9e" if model == result["champion"] else "#17477d"
+               for model in ordered.model])
+ax.errorbar(ordered.rmse, ordered.model, xerr=error, fmt="none",
+            ecolor="#17233f", capsize=4)
+ax.set(xlabel="RMSE temporal", title="Rolling origin: RMSE pooled e IC95 exploratório")
 plt.tight_layout(); plt.show()
 """,
         ),
         (
             "md",
             """
-## 2. Robustez entre estratégias
+## 2. Loja conhecida, loja inédita com histórico e cold start
 
-Um bom resultado ao deixar meses de fora não garante generalização para uma loja inédita. A
-distância entre MAE mensal e MAE LOSO torna essa diferença explícita.
+O teste principal prevê meses futuros das lojas observadas. Na transferência com histórico, a
+identidade da loja é removida do treino, mas seus lags operacionais continuam disponíveis. No
+*cold start* real, esses lags também são mascarados: restam apenas atributos conhecidos de uma
+loja nova, como aluguel e categoria. As duas perguntas são reportadas separadamente.
 """,
         ),
         (
             "code",
             """
-strategy = leaderboard.set_index("model")[["mae", "loso_mae"]].rename(
-    columns={"mae": "mês deixado de fora", "loso_mae": "loja deixada de fora"})
+strategy = leaderboard.set_index("model")[
+    ["rmse", "unseen_history_rmse", "cold_start_rmse"]
+].rename(columns={
+    "rmse": "rolling origin",
+    "unseen_history_rmse": "loja inédita com histórico",
+    "cold_start_rmse": "cold start sem histórico",
+})
 display(strategy.style.format(precision=2))
-strategy.plot.bar(figsize=(11, 4.5), color=["#17477d", "#0a9f9e"])
-plt.ylabel("MAE"); plt.title("Generalização temporal relativa × generalização entre lojas")
+strategy.plot.bar(figsize=(11, 4.5), color=["#17477d", "#0a9f9e", "#d68b28"])
+plt.ylabel("RMSE"); plt.title("Três condições de generalização")
 plt.xticks(rotation=0); plt.tight_layout(); plt.show()
 """,
         ),
@@ -656,35 +793,125 @@ plt.tight_layout(); plt.show()
         (
             "md",
             """
-## 4. Heterocedasticidade e normalidade dos erros de validação
+## 4. Ablação de features e codificação do calendário
 
-Os testes são aplicados aos resíduos fora do fold. Breusch–Pagan e White verificam se a variância
-do erro muda com o nível previsto; Jarque–Bera e Shapiro verificam normalidade. Intervalos empíricos
-de resíduos são mais defensáveis quando essas hipóteses falham.
+A ablação acrescenta blocos de informação à mesma regressão Ridge. A diferença de RMSE mostra o
+valor incremental de vendas anteriores, histórico de fluxo e identidade da loja. Em paralelo,
+comparamos calendário cíclico e one-hot sob os mesmos cortes temporais; a escolha não é feita por
+preferência visual, mas por generalização fora do treino.
 """,
         ),
         (
             "code",
             """
-import statsmodels.api as sm
-from statsmodels.stats.diagnostic import het_breuschpagan, het_white
-from statsmodels.stats.stattools import jarque_bera
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-exog = sm.add_constant(champion_predictions[["prediction"]])
-bp = het_breuschpagan(champion_predictions.residual, exog)
-white = het_white(champion_predictions.residual, exog)
-jb = jarque_bera(champion_predictions.residual)
-sw = stats.shapiro(champion_predictions.residual)
-diagnostics = pd.DataFrame([
-    ["Breusch–Pagan", bp[0], bp[1], "variância constante"],
-    ["White", white[0], white[1], "variância constante"],
-    ["Jarque–Bera", jb[0], jb[1], "normalidade"],
-    ["Shapiro–Wilk", sw.statistic, sw.pvalue, "normalidade"],
-], columns=["teste", "estatística", "p_valor", "H0"])
-display(diagnostics.style.format({"estatística": "{:.4f}", "p_valor": "{:.6f}"}))
-fig, ax = plt.subplots(figsize=(6.5, 5))
-stats.probplot(champion_predictions.residual, dist="norm", plot=ax)
-ax.set_title("Q–Q dos resíduos fora do fold"); plt.tight_layout(); plt.show()
+def ridge_pipeline(numeric_columns, categorical_columns):
+    numeric = Pipeline([("impute", SimpleImputer(strategy="median")),
+                        ("scale", StandardScaler())])
+    categorical = Pipeline([("impute", SimpleImputer(strategy="most_frequent")),
+                            ("encode", OneHotEncoder(handle_unknown="ignore",
+                                                     sparse_output=False))])
+    return Pipeline([
+        ("preprocess", ColumnTransformer([("numeric", numeric, numeric_columns),
+                                           ("categorical", categorical,
+                                            categorical_columns)])),
+        ("model", Ridge(alpha=10.0)),
+    ])
+
+def evaluate_feature_set(numeric_columns, categorical_columns):
+    rolling_errors = []
+    for month in range(4, 10):
+        train = features[features.month_number < month]
+        test = features[features.month_number == month]
+        model = ridge_pipeline(numeric_columns, categorical_columns)
+        columns = numeric_columns + categorical_columns
+        model.fit(train[columns], train.sales_per_sqm)
+        rolling_errors.extend(test.sales_per_sqm - model.predict(test[columns]))
+
+    unseen_errors = []
+    cold_errors = []
+    history_columns = [
+        column for column in ["sales_lag1", "visitor_flow_lag1",
+                              "visitor_flow_rolling_3", "visitor_flow_growth_lag1"]
+        if column in numeric_columns
+    ]
+    for store_id in sorted(features.store_id.unique()):
+        train = features[(features.store_id != store_id) & (features.month_number <= 9)]
+        test = features[(features.store_id == store_id) & (features.month_number >= 10)].copy()
+        model = ridge_pipeline(numeric_columns, categorical_columns)
+        columns = numeric_columns + categorical_columns
+        model.fit(train[columns], train.sales_per_sqm)
+        unseen_errors.extend(test.sales_per_sqm - model.predict(test[columns]))
+        cold_test = test.copy()
+        cold_test.loc[:, history_columns] = np.nan
+        cold_errors.extend(test.sales_per_sqm - model.predict(cold_test[columns]))
+    return (
+        np.sqrt(np.mean(np.square(rolling_errors))),
+        np.sqrt(np.mean(np.square(unseen_errors))),
+        np.sqrt(np.mean(np.square(cold_errors))),
+    )
+
+calendar = ["month_sin", "month_cos", "promotional_period", "rent_increased"]
+sales_history = ["sales_lag1"]
+flow_last = ["visitor_flow_lag1"]
+flow_history = ["visitor_flow_rolling_3", "visitor_flow_growth_lag1"]
+ablation_specs = {
+    "aluguel + calendário + categoria": (["rent_per_sqm", *calendar], ["store_category"]),
+    "+ vendas_lag1": (["rent_per_sqm", *calendar, *sales_history], ["store_category"]),
+    "+ fluxo_lag1": (["rent_per_sqm", *calendar, *sales_history, *flow_last],
+                      ["store_category"]),
+    "+ histórico de fluxo": (["rent_per_sqm", *calendar, *sales_history, *flow_last,
+                               *flow_history], ["store_category"]),
+    "+ identidade da loja": (["rent_per_sqm", *calendar, *sales_history, *flow_last,
+                               *flow_history], ["store_category", "store_id"]),
+}
+ablation_rows = []
+for name, (numeric_columns, categorical_columns) in ablation_specs.items():
+    rolling_rmse, unseen_rmse, cold_rmse = evaluate_feature_set(
+        numeric_columns, categorical_columns)
+    ablation_rows.append({"especificação": name, "RMSE rolling": rolling_rmse,
+                          "RMSE inédita com histórico": unseen_rmse,
+                          "RMSE cold start": cold_rmse})
+ablation = pd.DataFrame(ablation_rows)
+display(ablation.style.format({"RMSE rolling": "{:.2f}", "RMSE cold start": "{:.2f}"}))
+sales_baseline = ablation.loc[1, "RMSE rolling"]
+flow_complete = ablation.loc[3, "RMSE rolling"]
+print(f"Ganho do bloco completo de fluxo sobre a base com vendas_lag1: "
+      f"{100 * (1 - flow_complete / sales_baseline):+.2f}% no RMSE rolling.")
+
+history = ["rent_per_sqm", *sales_history, *flow_last, *flow_history]
+calendar_specs = {
+    "sem calendário": (history, ["store_category"]),
+    "seno/cosseno": ([*history, *calendar], ["store_category"]),
+    "mês one-hot": (history, ["store_category", "month_number"]),
+}
+calendar_rows = []
+for name, (numeric_columns, categorical_columns) in calendar_specs.items():
+    rolling_rmse, unseen_rmse, cold_rmse = evaluate_feature_set(
+        numeric_columns, categorical_columns)
+    calendar_rows.append({"codificação": name, "RMSE rolling": rolling_rmse,
+                          "RMSE inédita com histórico": unseen_rmse,
+                          "RMSE cold start": cold_rmse})
+calendar_comparison = pd.DataFrame(calendar_rows)
+display(calendar_comparison.style.format({"RMSE rolling": "{:.2f}",
+                                          "RMSE cold start": "{:.2f}"}))
+best_calendar = calendar_comparison.loc[calendar_comparison["RMSE rolling"].idxmin(),
+                                        "codificação"]
+print(f"Melhor especificação de calendário no rolling origin: {best_calendar}.")
+
+fig, axes = plt.subplots(1, 2, figsize=(15, 5))
+axes[0].barh(ablation["especificação"], ablation["RMSE rolling"], color="#17477d")
+axes[0].set(title="Ablação — rolling origin", xlabel="RMSE")
+axes[1].bar(calendar_comparison["codificação"], calendar_comparison["RMSE rolling"],
+            color="#0a9f9e")
+axes[1].set(title="Codificação do calendário", ylabel="RMSE")
+axes[1].tick_params(axis="x", rotation=20)
+plt.tight_layout(); plt.show()
 """,
         ),
         (
@@ -718,7 +945,7 @@ plt.tight_layout(); plt.show()
             """
 ## 6. Importância supervisionada e SHAP
 
-Permutação mede quanto o erro do campeão piora ao embaralhar uma variável. SHAP é calculado no
+Permutação mede quanto o RMSE do campeão piora ao embaralhar uma variável. SHAP é calculado no
 CatBoost e descreve a magnitude média das contribuições desse candidato. São explicações de modelos
 diferentes e não devem ser confundidas com efeito causal.
 """,
@@ -729,7 +956,7 @@ diferentes e não devem ser confundidas com efeito causal.
 fig, axes = plt.subplots(1, 2, figsize=(14, 5))
 perm = importance.sort_values("importance_mean")
 axes[0].barh(perm.feature, perm.importance_mean, xerr=perm.importance_std, color="#17477d")
-axes[0].set(title=f"Importância por permutação — {result['champion']}", xlabel="aumento do MAE")
+axes[0].set(title=f"Importância por permutação — {result['champion']}", xlabel="aumento do RMSE")
 shap_plot = shap.sort_values("mean_absolute_shap")
 axes[1].barh(shap_plot.feature, shap_plot.mean_absolute_shap, color="#0a9f9e")
 axes[1].set(title="SHAP médio absoluto — CatBoost", xlabel="|SHAP| médio")
@@ -749,7 +976,7 @@ segundo ciclo sazonal para validação de longo prazo.
         (
             "code",
             """
-display(pd.Series(metadata["temporal_stress_test"], name="teste temporal"))
+display(pd.Series(metadata["final_holdout"], name="holdout temporal final"))
 print("Intervalo empírico de resíduos 95%:", metadata["residual_interval_95"])
 print("\\nLimitações publicadas:")
 for limitation in metadata["limitations"]:
@@ -761,15 +988,26 @@ for limitation in metadata["limitations"]:
             """
 ## Síntese
 
-- A escolha do campeão considera erro fora do fold e preferência explícita por simplicidade.
-- LOMO e LOSO respondem perguntas diferentes; ambas permanecem visíveis.
-- Resíduos, heterocedasticidade, normalidade e cortes por mês/loja acompanham a métrica global.
+- O forecast usa somente informações disponíveis antes do fechamento do mês; fluxo corrente e
+  vendas correntes não entram como preditores.
+- A escolha do campeão considera RMSE em origem expansiva e preferência explícita por simplicidade.
+- Rolling origin, transferência com histórico e cold start real respondem perguntas diferentes.
+- `sales_lag1` concentra o maior ganho incremental. O histórico de fluxo acrescenta ganho modesto
+  quando usado como bloco; `flow_lag1` isolado não melhora a regressão.
+- A identidade da loja não supera a categoria e piora o cold start. Nenhuma codificação mensal
+  supera a especificação sem calendário neste único ciclo, embora one-hot seja melhor que
+  seno/cosseno.
 - Importância por permutação e SHAP explicam comportamento preditivo, não causalidade.
-- A previsão futura é posterior ao histórico disponível, mas sua incerteza continua limitada por
-  haver somente um ciclo anual.
+- Com um único ciclo anual e dez lojas, sazonalidade futura e novas categorias continuam sendo
+  extrapolações com evidência limitada.
 """,
         ),
     ],
 )
 
-print("Notebooks gerados:", "01_eda.ipynb, 02_pca.ipynb, 03_model_selection.ipynb")
+generated = (
+    f"{ONLY_NOTEBOOK}.ipynb"
+    if ONLY_NOTEBOOK
+    else "01_eda.ipynb, 02_pca.ipynb, 03_model_selection.ipynb"
+)
+print("Notebooks gerados:", generated)

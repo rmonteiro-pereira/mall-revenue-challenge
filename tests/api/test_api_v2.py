@@ -29,8 +29,10 @@ def test_health_metadata_prediction_and_agent() -> None:
 
         validation = client.get("/models/validation-predictions")
         assert validation.status_code == 200
-        assert len(validation.json()) == 120
-        assert {item["model"] for item in validation.json()} == {"bayesian_ridge"}
+        assert len(validation.json()) == 60
+        assert {item["model"] for item in validation.json()} == {
+            prediction.json()["evidence"][0]["model"]
+        }
 
         explanation = client.post(
             "/explanations",

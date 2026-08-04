@@ -15,16 +15,24 @@ from sklearn.preprocessing import OneHotEncoder, SplineTransformer, StandardScal
 TARGET = "sales_per_sqm"
 NUMERIC_FEATURES = (
     "rent_per_sqm",
-    "visitor_flow_thousands",
-    "month_sin",
-    "month_cos",
-    "visitor_flow_promotional",
+    "sales_lag1",
+    "visitor_flow_lag1",
+    "visitor_flow_rolling_3",
+    "visitor_flow_growth_lag1",
 )
-CATEGORICAL_FEATURES = ("store_id", "event_group")
+CATEGORICAL_FEATURES = ("store_category",)
 FEATURES = (*NUMERIC_FEATURES, *CATEGORICAL_FEATURES)
+NOWCAST_NUMERIC_FEATURES = ("rent_per_sqm", "visitor_flow_thousands")
+NOWCAST_CATEGORICAL_FEATURES = ("store_category",)
+NOWCAST_FEATURES = (*NOWCAST_NUMERIC_FEATURES, *NOWCAST_CATEGORICAL_FEATURES)
 
 
-def _preprocessor(*, splines: bool = False) -> ColumnTransformer:
+def _preprocessor(
+    *,
+    numeric_features: tuple[str, ...] = NUMERIC_FEATURES,
+    categorical_features: tuple[str, ...] = CATEGORICAL_FEATURES,
+    splines: bool = False,
+) -> ColumnTransformer:
     numeric_steps: list[tuple[str, object]] = [("impute", SimpleImputer(strategy="median"))]
     if splines:
         numeric_steps.append(
@@ -39,8 +47,8 @@ def _preprocessor(*, splines: bool = False) -> ColumnTransformer:
     )
     return ColumnTransformer(
         [
-            ("numeric", Pipeline(numeric_steps), list(NUMERIC_FEATURES)),
-            ("categorical", categorical, list(CATEGORICAL_FEATURES)),
+            ("numeric", Pipeline(numeric_steps), list(numeric_features)),
+            ("categorical", categorical, list(categorical_features)),
         ]
     )
 
@@ -51,6 +59,21 @@ def build_dummy() -> Pipeline:
 
 def build_bayesian_ridge() -> Pipeline:
     return Pipeline([("preprocess", _preprocessor()), ("model", BayesianRidge())])
+
+
+def build_nowcast_bayesian_ridge() -> Pipeline:
+    return Pipeline(
+        [
+            (
+                "preprocess",
+                _preprocessor(
+                    numeric_features=NOWCAST_NUMERIC_FEATURES,
+                    categorical_features=NOWCAST_CATEGORICAL_FEATURES,
+                ),
+            ),
+            ("model", BayesianRidge()),
+        ]
+    )
 
 
 def build_gam() -> Pipeline:
@@ -64,7 +87,7 @@ def build_catboost() -> CatBoostRegressor:
         learning_rate=0.03,
         l2_leaf_reg=10.0,
         loss_function="RMSE",
-        eval_metric="MAE",
+        eval_metric="RMSE",
         random_seed=42,
         verbose=False,
         allow_writing_files=False,

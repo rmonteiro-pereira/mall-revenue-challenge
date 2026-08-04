@@ -12,8 +12,20 @@ import pandas as pd
 from catboost import Pool
 from sklearn.inspection import permutation_importance
 
-from shopping_ai.modeling.registry import FEATURES, PREDICTOR_REGISTRY, TARGET, create_predictor
-from shopping_ai.modeling.validation import validate_grouped, validate_temporal
+from shopping_ai.modeling.registry import (
+    FEATURES,
+    NOWCAST_FEATURES,
+    PREDICTOR_REGISTRY,
+    TARGET,
+    build_nowcast_bayesian_ridge,
+    create_predictor,
+)
+from shopping_ai.modeling.validation import (
+    validate_cold_start,
+    validate_rolling_origin,
+    validate_temporal,
+    validate_unseen_store_with_history,
+)
 from shopping_ai.observability import get_logger, new_id
 from shopping_ai.settings import Settings, load_settings
 
@@ -21,11 +33,11 @@ SIMPLICITY_RANK = {"bayesian_ridge": 1, "gam": 2, "catboost": 3, "dummy": 99}
 
 
 def _select_champion(leaderboard: pd.DataFrame, tolerance: float = 0.01) -> str:
-    candidates = leaderboard[leaderboard["model"] != "dummy"].sort_values("mae")
-    best_mae = float(candidates.iloc[0]["mae"])
-    comparable = candidates[candidates["mae"] <= best_mae * (1 + tolerance)].copy()
+    candidates = leaderboard[leaderboard["model"] != "dummy"].sort_values("rmse")
+    best_rmse = float(candidates.iloc[0]["rmse"])
+    comparable = candidates[candidates["rmse"] <= best_rmse * (1 + tolerance)].copy()
     comparable["simplicity"] = comparable["model"].map(SIMPLICITY_RANK)
-    return str(comparable.sort_values(["simplicity", "mae"]).iloc[0]["model"])
+    return str(comparable.sort_values(["simplicity", "rmse"]).iloc[0]["model"])
 
 
 def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
@@ -39,22 +51,30 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
     logger.info("training_started", candidates=list(PREDICTOR_REGISTRY))
 
     primary_results = [
-        validate_grouped(frame, model_name, "month_number") for model_name in PREDICTOR_REGISTRY
+        validate_rolling_origin(frame, model_name) for model_name in PREDICTOR_REGISTRY
     ]
-    leaderboard = pd.DataFrame(result.summary() for result in primary_results).sort_values("mae")
-    stress_results = {
-        model_name: validate_grouped(frame, model_name, "store_id")
+    leaderboard = pd.DataFrame(result.summary() for result in primary_results).sort_values("rmse")
+    unseen_history_results = {
+        model_name: validate_unseen_store_with_history(frame, model_name)
         for model_name in PREDICTOR_REGISTRY
     }
-    stress_summary = pd.DataFrame(result.summary() for result in stress_results.values())
-    stress_summary = stress_summary.rename(
-        columns={
-            column: f"loso_{column}"
-            for column in stress_summary.columns
-            if column not in {"model", "strategy"}
-        }
-    ).drop(columns="strategy")
-    leaderboard = leaderboard.merge(stress_summary, on="model", how="left")
+    cold_start_results = {
+        model_name: validate_cold_start(frame, model_name)
+        for model_name in PREDICTOR_REGISTRY
+    }
+    for prefix, results in (
+        ("unseen_history", unseen_history_results),
+        ("cold_start", cold_start_results),
+    ):
+        summary = pd.DataFrame(result.summary() for result in results.values())
+        summary = summary.rename(
+            columns={
+                column: f"{prefix}_{column}"
+                for column in summary.columns
+                if column not in {"model", "strategy"}
+            }
+        ).drop(columns="strategy")
+        leaderboard = leaderboard.merge(summary, on="model", how="left")
     champion_name = _select_champion(leaderboard)
     champion = create_predictor(champion_name)
     champion.fit(frame[list(FEATURES)], frame[TARGET])
@@ -69,6 +89,7 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
     leaderboard_path = output / "model_leaderboard.csv"
     predictions_path = output / "validation_predictions.parquet"
     model_path = output / "champion_model.joblib"
+    nowcast_model_path = output / "conditional_nowcast_model.joblib"
     metadata_path = output / "champion_metadata.json"
     importance_path = output / "feature_importance.csv"
     shap_path = output / "catboost_shap_summary.csv"
@@ -77,10 +98,26 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
         [result.predictions for result in primary_results], ignore_index=True
     )
     model_version = f"{champion_name}-{run_id}"
-    all_predictions["model_version"] = model_version
+    all_predictions["model_version"] = all_predictions["model"].map(
+        lambda model_name: f"{model_name}-{run_id}"
+    )
     all_predictions.to_parquet(predictions_path, index=False)
     all_predictions.to_parquet(settings.gold_dir / "predictions.parquet", index=False)
     joblib.dump(champion, model_path)
+    nowcast = build_nowcast_bayesian_ridge()
+    nowcast_residuals = []
+    for month in range(4, 13):
+        train = frame[frame["month_number"] < month]
+        test = frame[frame["month_number"] == month]
+        fold_nowcast = build_nowcast_bayesian_ridge()
+        fold_nowcast.fit(train[list(NOWCAST_FEATURES)], train[TARGET])
+        nowcast_residuals.extend(
+            test[TARGET].to_numpy()
+            - fold_nowcast.predict(test[list(NOWCAST_FEATURES)])
+        )
+    nowcast.fit(frame[list(NOWCAST_FEATURES)], frame[TARGET])
+    joblib.dump(nowcast, nowcast_model_path)
+    nowcast_residuals = np.asarray(nowcast_residuals, dtype=float)
     temporal = validate_temporal(frame, champion_name)
     metadata = {
         "model_name": champion_name,
@@ -88,30 +125,57 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
         "trained_at": datetime.now(UTC).isoformat(),
         "features": list(FEATURES),
         "target": TARGET,
-        "validation": "leave_one_month_out",
-        "selection_rule": "Lowest MAE; prefer simpler model when within 1% of the best.",
+        "validation": "rolling_origin_months_4_to_9",
+        "selection_rule": "Lowest RMSE; prefer simpler model when within 1% of the best.",
         "residual_interval_95": interval,
-        "temporal_stress_test": temporal,
+        "final_holdout": temporal,
+        "interval_method": (
+            "Heuristic 2.5% and 97.5% quantiles of rolling-origin selection residuals; "
+            "not an independently calibrated prediction interval."
+        ),
+        "conditional_nowcast": {
+            "model_name": "bayesian_ridge",
+            "model_version": f"conditional-nowcast-{run_id}",
+            "features": list(NOWCAST_FEATURES),
+            "residual_interval_95": [
+                float(np.quantile(nowcast_residuals, 0.025)),
+                float(np.quantile(nowcast_residuals, 0.975)),
+            ],
+            "purpose": (
+                "Conditional same-month scenario using observed or assumed contemporaneous flow; "
+                "not an ex-ante forecast and not a causal estimate."
+            ),
+        },
         "limitations": [
             "One annual cycle does not support robust long-horizon forecasting.",
             "Month and event are perfectly confounded.",
+            "Cold-start evidence is limited by ten stores and one singleton category.",
+            "The empirical residual band is heuristic and not independently calibrated.",
             "Scenario differences are associative, not guaranteed causal effects.",
         ],
     }
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-    importance = permutation_importance(
-        champion,
-        frame[list(FEATURES)],
-        frame[TARGET],
-        n_repeats=30,
-        random_state=42,
-        scoring="neg_mean_absolute_error",
-    )
+    fold_importances = []
+    for month in range(4, 10):
+        train = frame[frame["month_number"] < month]
+        test = frame[frame["month_number"] == month]
+        fold_model = create_predictor(champion_name)
+        fold_model.fit(train[list(FEATURES)], train[TARGET])
+        fold_importance = permutation_importance(
+            fold_model,
+            test[list(FEATURES)],
+            test[TARGET],
+            n_repeats=20,
+            random_state=42 + month,
+            scoring="neg_root_mean_squared_error",
+        )
+        fold_importances.append(fold_importance.importances)
+    importance_values = np.concatenate(fold_importances, axis=1)
     importance_frame = pd.DataFrame(
         {
             "feature": FEATURES,
-            "importance_mean": importance.importances_mean,
-            "importance_std": importance.importances_std,
+            "importance_mean": importance_values.mean(axis=1),
+            "importance_std": importance_values.std(axis=1, ddof=1),
         }
     ).sort_values("importance_mean", ascending=False)
     importance_frame.to_csv(importance_path, index=False)
@@ -123,7 +187,7 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
         Pool(
             frame[list(FEATURES)],
             label=frame[TARGET],
-            cat_features=["store_id", "event_group"],
+            cat_features=["store_category"],
         ),
         type="ShapValues",
     )
@@ -156,6 +220,7 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
         "leaderboard": leaderboard_path,
         "predictions": predictions_path,
         "model": model_path,
+        "nowcast_model": nowcast_model_path,
         "metadata": metadata_path,
         "importance": importance_path,
         "shap": shap_path,
