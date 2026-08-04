@@ -81,9 +81,10 @@ TABLE_ORDER = [
 ]
 
 
-def _m_if_chain(column: str, mapping: dict[str, str], fallback: str) -> str:
+def _m_if_chain(subject: str, mapping: dict[str, str], fallback: str) -> str:
+    """An ``each if …`` chain over ``subject`` (``_`` in TransformColumns, ``[col]`` in AddColumn)."""
     branches = " else if ".join(
-        f'_ = "{source}" then "{target}"' for source, target in mapping.items()
+        f'{subject} = "{source}" then "{target}"' for source, target in mapping.items()
     )
     return f"each if {branches} else {fallback}"
 
@@ -139,7 +140,7 @@ def relationships_tmdl() -> str:
         blocks.append(
             f"relationship {dimension}_para_{fact}_{column}\n"
             f"\tfromColumn: {fact}.{column}\n"
-            f"\ttoColumn: {dimension}.{column if column != 'loja_id' else 'loja_id'}"
+            f"\ttoColumn: {dimension}.{column}"
         )
     return "\n\n".join(blocks) + "\n"
 
@@ -223,7 +224,7 @@ in
 
 
 def lojas_tmdl() -> str:
-    categoria = _m_if_chain("categoria", STORE_CATEGORIES, '"Outros"')
+    categoria = _m_if_chain("_", STORE_CATEGORIES, '"Outros"')
     partition = f"""
 let
     Fonte = Parquet.Document(File.Contents(PastaDados & "\\data\\gold\\dashboard_metrics.parquet")),
@@ -327,7 +328,7 @@ in
 
 
 def metricas_tmdl() -> str:
-    grupo = _m_if_chain("grupo_evento", EVENT_GROUPS, '"Sem evento"')
+    grupo = _m_if_chain("_", EVENT_GROUPS, '"Sem evento"')
     partition = f"""
 let
     Fonte = Parquet.Document(File.Contents(PastaDados & "\\data\\gold\\dashboard_metrics.parquet")),
@@ -784,7 +785,7 @@ RETURN
 
 
 def pca_cargas_tmdl() -> str:
-    rotulo = _m_if_chain("variable", PCA_LABELS, "[variable]")
+    rotulo = _m_if_chain("[variable]", PCA_LABELS, "[variable]")
     partition = f"""
 let
     Caminho = PastaDados & "\\artifacts\\pca\\loadings.csv",
@@ -802,7 +803,7 @@ let
         }},
         "en-US"
     ),
-    ComRotulo = Table.AddColumn(Tipado, "rotulo", {rotulo.replace('_ = ', '[variable] = ').replace('each if', 'each if')}, type text)
+    ComRotulo = Table.AddColumn(Tipado, "rotulo", {rotulo}, type text)
 in
     ComRotulo
 """.replace("    ", "\t")
