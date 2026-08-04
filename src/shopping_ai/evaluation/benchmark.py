@@ -764,10 +764,34 @@ class OpenRouterBenchmarkClient(OllamaBenchmarkClient):
                     dropped.append(param)
         return request, dropped
 
+    # Modelos caros aplicam limite de taxa por rajada; sem backoff, um 429 vira
+    # cascata de falhas instantâneas (visto no gpt-5.6-sol). Espera e tenta de novo.
+    _RETRY_STATUSES = (429, 500, 502, 503)
+    _RETRY_ATTEMPTS = 4
+
     def _stream_chat(self, payload: dict[str, Any]) -> dict[str, Any]:
         request, dropped = self._openai_payload(
             payload, self._supported_for(str(payload.get("model") or ""))
         )
+        attempt = 0
+        while True:
+            try:
+                return self._stream_once(request, dropped)
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                if status not in self._RETRY_STATUSES or attempt >= self._RETRY_ATTEMPTS:
+                    raise
+                attempt += 1
+                wait = min(120, 15 * 2 ** (attempt - 1))
+                print(
+                    f"[benchmark] {status} do provider; aguardando {wait}s "
+                    f"(tentativa {attempt}/{self._RETRY_ATTEMPTS})",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                sleep(wait)
+
+    def _stream_once(self, request: dict[str, Any], dropped: list[str]) -> dict[str, Any]:
         started = perf_counter()
         first_token_at: float | None = None
         content: list[str] = []
