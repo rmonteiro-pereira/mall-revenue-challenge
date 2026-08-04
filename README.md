@@ -40,6 +40,18 @@ digitado. Para regerar o PNG e o PDF a partir do HTML: `node apps/web/scripts/re
 
 ![Slide de insights: Mais fluxo, mais aluguel](slides/slide.png)
 
+### Demo gravada
+
+[▶ Assistir à demonstração completa (MP4, 2min14s)](reports/demo/shopping-intelligence-demo.mp4)
+
+A gravação percorre a interface real em 1920×1080: cross-filter, filtros combinados,
+drill-through, Analytics, PCA, comparação de modelos, simulador, conversa multi-turno com o agente
+e as três páginas do Power BI. A conversa demonstrativa foi revalidada após a gravação: **12/12**
+turnos no scorer determinístico, **12/12** no LLM-as-judge e **12/12** no cross-check, com
+naturalidade média de **4,5/5**. O relatório auditável está em
+[`reports/agent-golden-conversation.json`](reports/agent-golden-conversation.json), e o roteiro
+reproduzível em [`reports/demo_script.md`](reports/demo_script.md).
+
 ## Produtos analíticos
 
 ### Power BI — produto executivo principal
@@ -50,6 +62,10 @@ PBIR são versionados como código; os números abaixo foram carregados da mesma
 pela API e pelo dashboard web.
 
 ![Visão executiva do Power BI com dados reais](docs/images/powerbi-dashboard.png)
+
+| Estrutura multivariada e PCA | Modelos e cenários |
+|---|---|
+| ![Página PCA do Power BI](docs/images/powerbi-pca.png) | ![Página de modelos do Power BI](docs/images/powerbi-models.png) |
 
 ### Dashboard web — exploração e interação
 

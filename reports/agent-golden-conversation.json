@@ -1,0 +1,1616 @@
+{
+  "version": "v1",
+  "created_at": "2026-08-04T11:49:56.138948+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "producer_model": "qwen3.5:9b",
+  "judge": {
+    "model": "qwen3.6:27b",
+    "base_url": "http://127.0.0.1:11434/v1"
+  },
+  "datasets": [
+    "data\\demo\\golden_conversation.json"
+  ],
+  "elapsed_seconds": 183.751,
+  "summary": {
+    "turns": 12,
+    "passed": 12,
+    "success_rate": 1.0,
+    "answer_type": 1.0,
+    "tool": 1.0,
+    "arguments": 1.0,
+    "required_terms": 1.0,
+    "grounding": 1.0,
+    "evidence": 1.0,
+    "uncertainty": 1.0,
+    "natural_prose": 1.0,
+    "judge_turns": 12,
+    "judge_passed": 12,
+    "judge_success_rate": 1.0,
+    "cross_checked_passed": 12,
+    "cross_checked_success_rate": 1.0,
+    "naturalness_score_mean": 4.5
+  },
+  "summary_by_difficulty": {
+    "showcase": {
+      "turns": 12,
+      "passed": 12,
+      "success_rate": 1.0,
+      "answer_type": 1.0,
+      "tool": 1.0,
+      "arguments": 1.0,
+      "required_terms": 1.0,
+      "grounding": 1.0,
+      "evidence": 1.0,
+      "uncertainty": 1.0,
+      "natural_prose": 1.0,
+      "judge_turns": 12,
+      "judge_passed": 12,
+      "judge_success_rate": 1.0,
+      "cross_checked_passed": 12,
+      "cross_checked_success_rate": 1.0,
+      "naturalness_score_mean": 4.5
+    }
+  },
+  "summary_by_suite": {
+    "regression": {
+      "turns": 12,
+      "passed": 12,
+      "success_rate": 1.0,
+      "answer_type": 1.0,
+      "tool": 1.0,
+      "arguments": 1.0,
+      "required_terms": 1.0,
+      "grounding": 1.0,
+      "evidence": 1.0,
+      "uncertainty": 1.0,
+      "natural_prose": 1.0,
+      "judge_turns": 12,
+      "judge_passed": 12,
+      "judge_success_rate": 1.0,
+      "cross_checked_passed": 12,
+      "cross_checked_success_rate": 1.0,
+      "naturalness_score_mean": 4.5
+    }
+  },
+  "summary_by_capability": {},
+  "summary_by_dimension": {},
+  "rows": [
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 1,
+      "query": "Antes de começarmos: o que você consegue investigar neste shopping?",
+      "answer": "Sou o assistente analítico do Shopping Intelligence. Posso consultar o histórico de vendas, fluxo e aluguel, comparar lojas e períodos, explicar PCA e desempenho dos modelos e, quando você fornece as premissas, calcular previsões e cenários.",
+      "answer_type": "explanation",
+      "tool_calls": [],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 5,
+        "helpfulness_score": 5,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta é uma paráfrase precisa e natural da resposta canônica, cobrindo todos os pontos semânticos esperados (vendas, previsões) com fluência profissional.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 6.355,
+          "total_seconds": 8.62,
+          "prompt_tokens": 1001,
+          "completion_tokens": 107,
+          "tokens_per_second": 47.244
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 8.628
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 2,
+      "query": "Ótimo. Qual loja lidera o ranking de vendas por metro quadrado?",
+      "answer": "A loja Joias Elegance lidera o ranking com R$ 2.664,34/m² de vendas por metro quadrado. O segundo colocado é a Tech Center, que registrou um desempenho inferior ao da líder no período analisado. Este resultado reflete uma associação entre as métricas consultadas e não implica causalidade direta sobre estratégias operacionais específicas.",
+      "answer_type": "historical",
+      "tool_calls": [
+        {
+          "name": "query_business_metrics",
+          "arguments": {
+            "analysis": "store_ranking",
+            "metric": "sales_per_sqm"
+          },
+          "result": {
+            "analysis": "store_ranking",
+            "metric": "sales_per_sqm",
+            "ranking": [
+              {
+                "store_id": "store_joias_elegance",
+                "store_name": "Joias Elegance",
+                "value": 2664.339166666667
+              },
+              {
+                "store_id": "store_tech_center",
+                "store_name": "Tech Center",
+                "value": 2430.4883333333332
+              },
+              {
+                "store_id": "store_sabor_gourmet",
+                "store_name": "Sabor Gourmet",
+                "value": 2087.7825000000003
+              },
+              {
+                "store_id": "store_beleza_pura",
+                "store_name": "Beleza Pura",
+                "value": 1864.3700000000001
+              },
+              {
+                "store_id": "store_moda_viva",
+                "store_name": "Moda Viva",
+                "value": 1767.7616666666665
+              },
+              {
+                "store_id": "store_esporte_total",
+                "store_name": "Esporte Total",
+                "value": 1666.3583333333336
+              },
+              {
+                "store_id": "store_calcados_prime",
+                "store_name": "Calçados Prime",
+                "value": 1625.7358333333332
+              },
+              {
+                "store_id": "store_casa_estilo",
+                "store_name": "Casa & Estilo",
+                "value": 1472.6058333333333
+              },
+              {
+                "store_id": "store_brinquedo_mania",
+                "store_name": "Brinquedo Mania",
+                "value": 1413.0541666666668
+              },
+              {
+                "store_id": "store_livraria_horizonte",
+                "store_name": "Livraria Horizonte",
+                "value": 1054.756666666667
+              }
+            ],
+            "evidence": [
+              {
+                "type": "gold_table",
+                "name": "dashboard_metrics.parquet"
+              }
+            ]
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 4,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 5,
+        "helpfulness_score": 4,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta identifica corretamente a loja líder e o valor exato conforme a evidência da ferramenta, embora omita a informação sobre a última posição presente na resposta canônica, o que não invalida a correção factual nem a utilidade para a pergunta específica.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 6.54,
+          "total_seconds": 9.096,
+          "prompt_tokens": 1620,
+          "completion_tokens": 121,
+          "tokens_per_second": 47.352
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 14.597
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 3,
+      "query": "Quero entender essa líder. Qual foi a média de vendas da Joias Elegance em dezembro?",
+      "answer": "A média de vendas da Joias Elegance em dezembro foi de R$ 3.796,05/m². Este valor representa a métrica consolidada para o mês especificado no período analisado. A consistência entre as estatísticas descritivas indica que não houve variação significativa dentro do conjunto de dados consultado.",
+      "answer_type": "historical",
+      "tool_calls": [
+        {
+          "name": "query_business_metrics",
+          "arguments": {
+            "analysis": "summary",
+            "metric": "sales_per_sqm",
+            "store_id": "store_joias_elegance",
+            "month_number": 12
+          },
+          "result": {
+            "analysis": "summary",
+            "metric": "sales_per_sqm",
+            "filters": {
+              "store_id": "store_joias_elegance",
+              "month_number": 12,
+              "event_name": null,
+              "store_category": null
+            },
+            "count": 1,
+            "mean": 3796.05,
+            "median": 3796.05,
+            "minimum": 3796.05,
+            "maximum": 3796.05,
+            "evidence": [
+              {
+                "type": "gold_table",
+                "name": "dashboard_metrics.parquet"
+              }
+            ]
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 4,
+        "helpfulness_score": 5,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta fornece o valor correto extraído da ferramenta (R$ 3.796,05/m²) e responde diretamente à pergunta sobre a média em dezembro, mantendo coerência com o contexto de análise de dados.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 6.776,
+          "total_seconds": 9.246,
+          "prompt_tokens": 1402,
+          "completion_tokens": 117,
+          "tokens_per_second": 47.357
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 14.957
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 4,
+      "query": "E o fluxo dela no mesmo mês?",
+      "answer": "O fluxo de visitantes da Joias Elegance em dezembro foi de 7,69 mil pessoas por metro quadrado. Este dado é uma métrica descritiva que descreve o volume observado no período e não estabelece causalidade com as vendas reportadas anteriormente. A consistência entre os valores mínimo, máximo e médio indica um padrão estável para esse mês específico na base consultada.",
+      "answer_type": "historical",
+      "tool_calls": [
+        {
+          "name": "query_business_metrics",
+          "arguments": {
+            "analysis": "summary",
+            "metric": "visitor_flow_thousands",
+            "store_id": "store_joias_elegance",
+            "month_number": 12
+          },
+          "result": {
+            "analysis": "summary",
+            "metric": "visitor_flow_thousands",
+            "filters": {
+              "store_id": "store_joias_elegance",
+              "month_number": 12,
+              "event_name": null,
+              "store_category": null
+            },
+            "count": 1,
+            "mean": 7.69,
+            "median": 7.69,
+            "minimum": 7.69,
+            "maximum": 7.69,
+            "evidence": [
+              {
+                "type": "gold_table",
+                "name": "dashboard_metrics.parquet"
+              }
+            ]
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 4,
+        "helpfulness_score": 5,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta fornece o dado correto (7,69 mil) extraído da ferramenta, mantém a coerência com o contexto anterior sobre a loja Joias Elegance em dezembro e utiliza uma linguagem natural, embora adicione um comentário estatístico desnecessário que não prejudica a utilidade.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 6.77,
+          "total_seconds": 9.506,
+          "prompt_tokens": 1473,
+          "completion_tokens": 128,
+          "tokens_per_second": 46.794
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 15.33
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 5,
+      "query": "Agora compare as vendas do shopping entre janeiro e dezembro.",
+      "answer": "As vendas por metro quadrado do shopping aumentaram de R$ 1.496,27 em janeiro para R$ 2.433,85 em dezembro, representando uma diferença absoluta de R$ 937,59 e um crescimento percentual associado de aproximadamente 62,66%. Este resultado descreve a variação observada entre os dois períodos sem estabelecer causalidade direta com fatores externos não listados.",
+      "answer_type": "historical",
+      "tool_calls": [
+        {
+          "name": "query_business_metrics",
+          "arguments": {
+            "analysis": "period_comparison",
+            "month_number": 1,
+            "comparison_month_number": 12,
+            "metric": "sales_per_sqm"
+          },
+          "result": {
+            "analysis": "period_comparison",
+            "metric": "sales_per_sqm",
+            "month_a": 1,
+            "month_b": 12,
+            "month_a_mean": 1496.268,
+            "month_b_mean": 2433.853,
+            "absolute_difference": 937.585,
+            "percentage_difference": 62.66156864946654,
+            "evidence": [
+              {
+                "type": "gold_table",
+                "name": "dashboard_metrics.parquet"
+              }
+            ]
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 4,
+        "helpfulness_score": 5,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta fornece os dados numéricos corretos (valores absolutos e percentuais) extraídos da ferramenta, comparando janeiro e dezembro conforme solicitado, com linguagem natural e coerente.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 6.836,
+          "total_seconds": 9.128,
+          "prompt_tokens": 1637,
+          "completion_tokens": 107,
+          "tokens_per_second": 46.696
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 16.467
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 6,
+      "query": "Essa variação de vendas basta para dizer o que causou o resultado?",
+      "answer": "Não é possível afirmar a causa dessa variação porque o modelo apenas descreve associações entre as medidas disponíveis. As limitações dos dados, como a confusão perfeita entre mês e evento, impedem qualquer conclusão causal sobre os fatores responsáveis pelo resultado observado. Para investigar causas reais, seria necessário definir uma intervenção específica antes de realizar novas análises comparativas controladas.",
+      "answer_type": "explanation",
+      "tool_calls": [
+        {
+          "name": "get_data_limitations",
+          "arguments": {},
+          "result": {
+            "limitations": [
+              "Store area is unavailable, so total revenue cannot be calculated.",
+              "Only one annual cycle is available.",
+              "Month and event are perfectly confounded."
+            ],
+            "supported_claims": [
+              "Descrever padrões históricos observados por loja e mês.",
+              "Quantificar associações entre medidas sem atribuir causalidade.",
+              "Relatar desempenho preditivo no protocolo de validação publicado.",
+              "Comparar sensibilidades condicionais sob premissas explícitas."
+            ],
+            "causal_next_steps": [
+              "Definir uma intervenção e uma métrica de resultado antes da análise.",
+              "Comparar grupos ou períodos equivalentes e controlar confundidores.",
+              "Coletar mais ciclos e, quando viável, usar um experimento randomizado.",
+              "Medir custos, margem incremental, conversão e critérios de risco."
+            ],
+            "evidence": [
+              {
+                "type": "metadata",
+                "name": "dataset_limitations"
+              }
+            ]
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 5,
+        "helpfulness_score": 5,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta identifica corretamente a limitação de confusão entre mês e evento citada na evidência da ferramenta, explicando que isso impede conclusões causais, e sugere passos futuros alinhados com os dados fornecidos.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 6.858,
+          "total_seconds": 9.348,
+          "prompt_tokens": 1764,
+          "completion_tokens": 116,
+          "tokens_per_second": 46.576
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 14.837
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 7,
+      "query": "Então me ajude a interpretar a estrutura dos dados: quanto o primeiro componente do PCA explica?",
+      "answer": "O primeiro componente do PCA explica aproximadamente 38,03% da variância total dos dados. Este resultado descreve a estrutura de covariância entre as métricas e não implica causalidade direta sobre os fatores operacionais listados. A interpretação é associativa porque o método captura padrões lineares sem supervisionar explicitamente a importância das features para o alvo.",
+      "answer_type": "explanation",
+      "tool_calls": [
+        {
+          "name": "get_pca_analysis",
+          "arguments": {},
+          "result": {
+            "config": {
+              "variables": [
+                "rent_per_sqm",
+                "sales_lag1",
+                "visitor_flow_lag1",
+                "month_sin",
+                "month_cos",
+                "promotional_period",
+                "rent_increased"
+              ],
+              "standardization": "StandardScaler",
+              "observations": 110,
+              "excluded_target": "sales_per_sqm",
+              "rows_excluded_without_lag": 10,
+              "bartlett_statistic": 495.9275925808634,
+              "bartlett_p_value": 1.046977817487312e-91,
+              "kmo_overall": 0.5528427078239486,
+              "kmo_per_variable": {
+                "rent_per_sqm": 0.4854623100859867,
+                "sales_lag1": 0.5139461866049765,
+                "visitor_flow_lag1": 0.6879718418021473,
+                "month_sin": 0.5816748946068604,
+                "month_cos": 0.3362987427469415,
+                "promotional_period": 0.6707199049409713,
+                "rent_increased": 0.5646695740941825
+              },
+              "interpretation": "PCA describes covariance structure and is not supervised feature importance. KMO and Bartlett are descriptive because repeated months within stores are dependent.",
+              "bootstrap": "cluster bootstrap by store with component matching and sign alignment"
+            },
+            "explained_variance": [
+              {
+                "component": "PC1",
+                "explained_variance_ratio": 0.3802680365909933,
+                "cumulative_variance_ratio": 0.3802680365909933
+              },
+              {
+                "component": "PC2",
+                "explained_variance_ratio": 0.2703955782794963,
+                "cumulative_variance_ratio": 0.6506636148704896
+              },
+              {
+                "component": "PC3",
+                "explained_variance_ratio": 0.1615472546725544,
+                "cumulative_variance_ratio": 0.8122108695430441
+              },
+              {
+                "component": "PC4",
+                "explained_variance_ratio": 0.0947341621377839,
+                "cumulative_variance_ratio": 0.906945031680828
+              },
+              {
+                "component": "PC5",
+                "explained_variance_ratio": 0.0733031704225881,
+                "cumulative_variance_ratio": 0.9802482021034162
+              },
+              {
+                "component": "PC6",
+                "explained_variance_ratio": 0.0105337771173352,
+                "cumulative_variance_ratio": 0.9907819792207514
+              },
+              {
+                "component": "PC7",
+                "explained_variance_ratio": 0.0092180207792487,
+                "cumulative_variance_ratio": 1.0000000000000002
+              }
+            ],
+            "loadings": [
+              {
+                "variable": "rent_per_sqm",
+                "PC1": 0.5646102210897188,
+                "PC2": 0.6903475821779211,
+                "PC3": -0.3573590996787913,
+                "PC4": -0.232266466726401,
+                "PC5": 0.0144915249823968,
+                "PC6": -0.1641531760601139,
+                "PC7": 0.0707129320066794
+              },
+              {
+                "variable": "sales_lag1",
+                "PC1": 0.6713884342102295,
+                "PC2": 0.6810136138975857,
+                "PC3": -0.1986034377348898,
+                "PC4": -0.0968957159627212,
+                "PC5": -0.086555502475771,
+                "PC6": 0.1797125984610464,
+                "PC7": -0.0775355512974041
+              },
+              {
+                "variable": "visitor_flow_lag1",
+                "PC1": 0.5009457230511561,
+                "PC2": 0.4164480699435938,
+                "PC3": 0.4097808429300335,
+                "PC4": 0.5760300131482078,
+                "PC5": 0.2903936654191211,
+                "PC6": -0.0267461160767245,
+                "PC7": 0.0048937309795119
+              },
+              {
+                "variable": "month_sin",
+                "PC1": -0.8174002531514841,
+                "PC2": 0.4205143358937285,
+                "PC3": -0.2448988532415003,
+                "PC4": 0.0259217204727196,
+                "PC5": 0.2683273639316251,
+                "PC6": 0.0980234337902904,
+                "PC7": 0.1481326421304539
+              },
+              {
+                "variable": "month_cos",
+                "PC1": -0.0698556942091543,
+                "PC2": 0.3047686808621817,
+                "PC3": 0.827171200209118,
+                "PC4": -0.4665548189961429,
+                "PC5": 0.095065859034656,
+                "PC6": 0.0101248987122823,
+                "PC7": 0.0196193875246116
+              },
+              {
+                "variable": "promotional_period",
+                "PC1": 0.5404614844837147,
+                "PC2": -0.5565914233848006,
+                "PC3": -0.2156705181665519,
+                "PC4": -0.2344748507353858,
+                "PC5": 0.5518704784389912,
+                "PC6": 0.020997459337283,
+                "PC7": -0.0280630865379142
+              },
+              {
+                "variable": "rent_increased",
+                "PC1": 0.8370673702584476,
+                "PC2": -0.4656557870389002,
+                "PC3": 0.124236753934678,
+                "PC4": 0.0274248519813796,
+                "PC5": -0.2005025661459332,
+                "PC6": 0.0655948358836034,
+                "PC7": 0.1759726186435457
+              }
+            ],
+            "evidence": [
+              {
+                "type": "artifact",
+                "name": "pca_config.json"
+              }
+            ]
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 5,
+        "helpfulness_score": 5,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta fornece o valor correto de variância explicada (38,03%, arredondado do 0.380268 da ferramenta) e inclui a interpretação contextual adequada sobre a natureza associativa do PCA, alinhando-se perfeitamente com a evidência da ferramenta e a expectativa canônica.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 8.384,
+          "total_seconds": 11.313,
+          "prompt_tokens": 3757,
+          "completion_tokens": 135,
+          "tokens_per_second": 46.098
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 17.473
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 8,
+      "query": "E qual é o MAE do modelo selecionado?",
+      "answer": "O modelo selecionado é o GAM com um MAE de 200,419. Este valor representa a métrica de erro absoluto média no conjunto de validação e não implica perfeição absoluta nas previsões futuras. A incerteza associada à seleção do campeão indica que modelos alternativos podem ter desempenhos estatisticamente indistinguíveis dentro dos intervalos de confiança reportados.",
+      "answer_type": "explanation",
+      "tool_calls": [
+        {
+          "name": "get_model_performance",
+          "arguments": {},
+          "result": {
+            "leaderboard": [
+              {
+                "model": "gam",
+                "strategy": "rolling_origin",
+                "mae": 200.4192592177856,
+                "mean_fold_mae": 200.4192592177856,
+                "mae_std": 69.64094527484542,
+                "mae_ci_low": 153.02363905941874,
+                "mae_ci_high": 252.9441599099576,
+                "rmse": 256.7093700642086,
+                "mean_fold_rmse": 248.26511777962355,
+                "rmse_std": 71.53291806685178,
+                "rmse_ci_low": 204.68872414955803,
+                "rmse_ci_high": 308.2863200054033,
+                "r2": 0.7289346988579419,
+                "smape": 0.1099704833251386,
+                "bias": -122.51892840454192,
+                "unseen_history_mae": 445.46156804455967,
+                "unseen_history_mean_fold_mae": 445.4615680445596,
+                "unseen_history_mae_std": 286.39980273284425,
+                "unseen_history_mae_ci_low": 313.2800831662963,
+                "unseen_history_mae_ci_high": 644.4748148583536,
+                "unseen_history_rmse": 556.7968293379402,
+                "unseen_history_mean_fold_rmse": 478.05284046288233,
+                "unseen_history_rmse_std": 300.9026990871766,
+                "unseen_history_rmse_ci_low": 351.3983004318597,
+                "unseen_history_rmse_ci_high": 789.7511857378247,
+                "unseen_history_r2": 0.1723572241394543,
+                "unseen_history_smape": 0.2128265289952847,
+                "unseen_history_bias": -305.17783444268326,
+                "cold_start_mae": 558.3271825070001,
+                "cold_start_mean_fold_mae": 558.3271825069999,
+                "cold_start_mae_std": 378.885549469801,
+                "cold_start_mae_ci_low": 370.5450993601759,
+                "cold_start_mae_ci_high": 823.2113935244038,
+                "cold_start_rmse": 723.211032136982,
+                "cold_start_mean_fold_rmse": 622.6351023095878,
+                "cold_start_rmse_std": 387.8139966194676,
+                "cold_start_rmse_ci_low": 460.8697897691019,
+                "cold_start_rmse_ci_high": 1014.5919949786156,
+                "cold_start_r2": -0.3963024703922857,
+                "cold_start_smape": 0.2710048258052264,
+                "cold_start_bias": -546.0617366621211
+              },
+              {
+                "model": "catboost",
+                "strategy": "rolling_origin",
+                "mae": 233.2766882416188,
+                "mean_fold_mae": 233.2766882416188,
+                "mae_std": 79.25644862804793,
+                "mae_ci_low": 176.1855164159279,
+                "mae_ci_high": 290.5262597223661,
+                "rmse": 292.0218121880821,
+                "mean_fold_rmse": 281.566798430006,
+                "rmse_std": 84.83072661828075,
+                "rmse_ci_low": 230.3786389713385,
+                "rmse_ci_high": 347.3984103694056,
+                "r2": 0.6492311096497547,
+                "smape": 0.1313413187677732,
+                "bias": -128.50352068897104,
+                "unseen_history_mae": 473.1947075042597,
+                "unseen_history_mean_fold_mae": 473.1947075042596,
+                "unseen_history_mae_std": 341.23460271875626,
+                "unseen_history_mae_ci_low": 308.04670783246223,
+                "unseen_history_mae_ci_high": 719.7681965491346,
+                "unseen_history_rmse": 614.4790235132283,
+                "unseen_history_mean_fold_rmse": 508.3165575337936,
+                "unseen_history_rmse_std": 363.92726329853343,
+                "unseen_history_rmse_ci_low": 339.3300876494392,
+                "unseen_history_rmse_ci_high": 894.1696086024812,
+                "unseen_history_r2": -0.0080069940622178,
+                "unseen_history_smape": 0.223217183765675,
+                "unseen_history_bias": -365.4137392331133,
+                "cold_start_mae": 675.8667103577777,
+                "cold_start_mean_fold_mae": 675.8667103577777,
+                "cold_start_mae_std": 380.5799682918771,
+                "cold_start_mae_ci_low": 473.66891593252745,
+                "cold_start_mae_ci_high": 930.437547594264,
+                "cold_start_rmse": 817.4571222333707,
+                "cold_start_mean_fold_rmse": 730.4619798625671,
+                "cold_start_rmse_std": 386.8123901631021,
+                "cold_start_rmse_ci_low": 562.8035555372693,
+                "cold_start_rmse_ci_high": 1091.2468965666285,
+                "cold_start_r2": -0.7839364763762915,
+                "cold_start_smape": 0.3422623760313907,
+                "cold_start_bias": -648.9604924626645
+              },
+              {
+                "model": "bayesian_ridge",
+                "strategy": "rolling_origin",
+                "mae": 266.87562562338604,
+                "mean_fold_mae": 266.87562562338604,
+                "mae_std": 204.3091811751333,
+                "mae_ci_low": 141.0775490061279,
+                "mae_ci_high": 438.3606888423977,
+                "rmse": 341.6579202638539,
+                "mean_fold_rmse": 287.6937907473266,
+                "rmse_std": 201.8784304806892,
+                "rmse_ci_low": 181.07568014623524,
+                "rmse_ci_high": 501.1822149256225,
+                "r2": 0.5198538274225275,
+                "smape": 0.1627128304015679,
+                "bias": -99.95614328220957,
+                "unseen_history_mae": 336.6679996004961,
+                "unseen_history_mean_fold_mae": 336.6679996004961,
+                "unseen_history_mae_std": 103.19185153122244,
+                "unseen_history_mae_ci_low": 276.8699774419802,
+                "unseen_history_mae_ci_high": 397.4172527580725,
+                "unseen_history_rmse": 385.0385195499321,
+                "unseen_history_mean_fold_rmse": 368.9674164662202,
+                "unseen_history_rmse_std": 116.03499052463168,
+                "unseen_history_rmse_ci_low": 318.4439911305192,
+                "unseen_history_rmse_ci_high": 452.2768036722373,
+                "unseen_history_r2": 0.6042164138844378,
+                "unseen_history_smape": 0.1663731734113073,
+                "unseen_history_bias": -238.25033265006016,
+                "cold_start_mae": 432.6809806781505,
+                "cold_start_mean_fold_mae": 432.6809806781504,
+                "cold_start_mae_std": 191.1130294303536,
+                "cold_start_mae_ci_low": 325.13727373641734,
+                "cold_start_mae_ci_high": 555.4423214406421,
+                "cold_start_rmse": 546.1867133924313,
+                "cold_start_mean_fold_rmse": 504.5950929693042,
+                "cold_start_rmse_std": 220.36262548032855,
+                "cold_start_rmse_ci_low": 409.77492930416247,
+                "cold_start_rmse_ci_high": 691.4516259887845,
+                "cold_start_r2": 0.203599206575845,
+                "cold_start_smape": 0.2069770837685742,
+                "cold_start_bias": -418.7750902971118
+              },
+              {
+                "model": "dummy",
+                "strategy": "rolling_origin",
+                "mae": 406.3111095238095,
+                "mean_fold_mae": 406.3111095238096,
+                "mae_std": 88.71532723263213,
+                "mae_ci_low": 344.11640952380947,
+                "mae_ci_high": 474.51273900793655,
+                "rmse": 520.5570387524778,
+                "mean_fold_rmse": 515.7565980972162,
+                "rmse_std": 77.26392778471875,
+                "rmse_ci_low": 463.5676814684829,
+                "rmse_ci_high": 574.5975424906236,
+                "r2": -0.1146207708679414,
+                "smape": 0.2308613790619082,
+                "bias": -165.87376349206346,
+                "unseen_history_mae": 605.5229341563786,
+                "unseen_history_mean_fold_mae": 605.5229341563786,
+                "unseen_history_mae_std": 472.6637141995667,
+                "unseen_history_mae_ci_low": 357.169520473251,
+                "unseen_history_mae_ci_high": 923.3611912551438,
+                "unseen_history_rmse": 796.900072314508,
+                "unseen_history_mean_fold_rmse": 654.6999074326438,
+                "unseen_history_rmse_std": 478.9081986520724,
+                "unseen_history_rmse_ci_low": 434.6000092083296,
+                "unseen_history_rmse_ci_high": 1122.6059613935847,
+                "unseen_history_r2": -0.695341347226385,
+                "unseen_history_smape": 0.2917196245813127,
+                "unseen_history_bias": -454.9387777777777,
+                "cold_start_mae": 605.5229341563786,
+                "cold_start_mean_fold_mae": 605.5229341563786,
+                "cold_start_mae_std": 472.6637141995667,
+                "cold_start_mae_ci_low": 357.169520473251,
+                "cold_start_mae_ci_high": 923.3611912551438,
+                "cold_start_rmse": 796.900072314508,
+                "cold_start_mean_fold_rmse": 654.6999074326438,
+                "cold_start_rmse_std": 478.9081986520724,
+                "cold_start_rmse_ci_low": 434.6000092083296,
+                "cold_start_rmse_ci_high": 1122.6059613935847,
+                "cold_start_r2": -0.695341347226385,
+                "cold_start_smape": 0.2917196245813127,
+                "cold_start_bias": -454.9387777777777
+              }
+            ],
+            "metadata": {
+              "model_name": "gam",
+              "model_version": "gam-train_71f4d41f23214a26a93d67180378421d",
+              "trained_at": "2026-08-04T03:16:55.532471+00:00",
+              "features": [
+                "rent_per_sqm",
+                "sales_lag1",
+                "visitor_flow_lag1",
+                "visitor_flow_rolling_3",
+                "visitor_flow_growth_lag1",
+                "store_category"
+              ],
+              "target": "sales_per_sqm",
+              "validation": "rolling_origin_months_4_to_9",
+              "selection_rule": "Lowest RMSE; prefer simpler model when within 1% of the best.",
+              "selection_uncertainty": {
+                "method": "Paired fold bootstrap of the pooled-RMSE difference (champion minus challenger) over the six selection folds; point-estimate ranking is not statistically separable when the interval crosses zero.",
+                "champion_minus_challenger": {
+                  "dummy": {
+                    "rmse_diff_mean": -264.5060396998448,
+                    "rmse_diff_ci_low": -317.2894550558687,
+                    "rmse_diff_ci_high": -210.7137769641518,
+                    "prob_champion_better": 1.0
+                  },
+                  "bayesian_ridge": {
+                    "rmse_diff_mean": -76.6644290486224,
+                    "rmse_diff_ci_low": -204.3276090193924,
+                    "rmse_diff_ci_high": 43.09306517895777,
+                    "prob_champion_better": 0.825
+                  },
+                  "catboost": {
+                    "rmse_diff_mean": -35.469883647365,
+                    "rmse_diff_ci_low": -69.03461093156977,
+                    "rmse_diff_ci_high": 14.743659519095901,
+                    "prob_champion_better": 0.9365
+                  }
+                }
+              },
+              "residual_interval_95": [
+                -313.21105289664905,
+                477.68425966201886
+              ],
+              "final_holdout": {
+                "strategy": "train_jan_sep_test_oct_dec",
+                "mae": 391.9419237756534,
+                "rmse": 468.3256848508097,
+                "r2": 0.41447509091081847,
+                "smape": 0.1878043424105054,
+                "bias": -289.25464784931955,
+                "residual_band_coverage": 0.7333333333333333
+              },
+              "interval_method": "Heuristic 2.5% and 97.5% quantiles of rolling-origin selection residuals; not an independently calibrated prediction interval.",
+              "conditional_nowcast": {
+                "model_name": "bayesian_ridge",
+                "model_version": "conditional-nowcast-train_71f4d41f23214a26a93d67180378421d",
+                "features": [
+                  "rent_per_sqm",
+                  "visitor_flow_thousands",
+                  "store_category"
+                ],
+                "oof_validation": "rolling_origin_months_4_to_12",
+                "oof_mae": 208.70558358957453,
+                "oof_rmse": 267.5877539921376,
+                "residual_interval_95": [
+                  -208.29933216700127,
+                  601.3923251191143
+                ],
+                "purpose": "Conditional same-month scenario using observed or assumed contemporaneous flow; not an ex-ante forecast and not a causal estimate."
+              },
+              "limitations": [
+                "One annual cycle does not support robust long-horizon forecasting.",
+                "Month and event are perfectly confounded.",
+                "Cold-start evidence is limited by ten stores and one singleton category.",
+                "The empirical residual band is heuristic and not independently calibrated.",
+                "Scenario differences are associative, not guaranteed causal effects."
+              ]
+            },
+            "evidence": [
+              {
+                "type": "artifact",
+                "name": "model_leaderboard.csv"
+              }
+            ]
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 4,
+        "helpfulness_score": 5,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta identifica corretamente o modelo GAM e seu MAE (200,419) conforme a evidência da ferramenta, explicando adequadamente a métrica e a incerteza associada, com linguagem natural e coerente.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 8.696,
+          "total_seconds": 11.295,
+          "prompt_tokens": 6915,
+          "completion_tokens": 119,
+          "tokens_per_second": 45.791
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 17.392
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 9,
+      "query": "Use esse modelo para prever as vendas da Joias Elegance em julho.",
+      "answer": "A previsão de vendas para a Joias Elegance em julho é de R$ 2.652,09/m², com um intervalo de confiança entre R$ 2.338,88 e R$ 3.129,78 por metro quadrado. Este resultado baseia-se nas características disponíveis até o mês anterior e assume que não há efeitos causais diretos dos eventos contemporâneos no fluxo de visitantes. A incerteza do modelo é associativa devido à confusão perfeita entre mês e evento nos dados históricos utilizados para treinamento.",
+      "answer_type": "predictive",
+      "tool_calls": [
+        {
+          "name": "predict_sales",
+          "arguments": {
+            "store_id": "store_joias_elegance",
+            "month_number": 7,
+            "rent_per_sqm": 195.67,
+            "visitor_flow_thousands": 4.86,
+            "event_name": "Desconto de inverno"
+          },
+          "result": {
+            "prediction_id": "pred_282cded0dc844c5989475ad48246b1cd",
+            "value": 2652.0913897846,
+            "prediction_interval": [
+              2338.8803368879508,
+              3129.775649446619
+            ],
+            "assumptions": [
+              "The one-step forecast uses rent, store category and information available through the preceding month.",
+              "Contemporaneous visitor flow is excluded from forecast features."
+            ],
+            "evidence": [
+              {
+                "type": "model_prediction",
+                "model": "gam"
+              }
+            ],
+            "model_version": "gam-train_71f4d41f23214a26a93d67180378421d",
+            "feature_snapshot": {
+              "rent_per_sqm": 195.67,
+              "sales_lag1": 2815.6,
+              "visitor_flow_lag1": 5.34,
+              "visitor_flow_rolling_3": 5.3,
+              "visitor_flow_growth_lag1": -0.03956834532374098,
+              "store_category": "fashion_beauty"
+            },
+            "limitations": [
+              "One annual cycle does not support robust long-horizon forecasting.",
+              "Month and event are perfectly confounded.",
+              "Cold-start evidence is limited by ten stores and one singleton category.",
+              "The empirical residual band is heuristic and not independently calibrated.",
+              "Scenario differences are associative, not guaranteed causal effects."
+            ],
+            "out_of_distribution": false
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 4,
+        "helpfulness_score": 5,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta utiliza corretamente os dados da ferramenta (tool_evidence), fornecendo a previsão e o intervalo de confiança exatos, superando a resposta canônica que continha valores desatualizados ou incorretos em relação à evidência técnica.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 7.141,
+          "total_seconds": 9.676,
+          "prompt_tokens": 2215,
+          "completion_tokens": 119,
+          "tokens_per_second": 46.936
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 16.136
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 10,
+      "query": "Explique essa previsão sem tratar associação como causa.",
+      "answer": "A previsão de R$ 2.652,09/m² para a Joias Elegance em julho descreve uma associação estatística baseada no aluguel e nas vendas do mês anterior, sem implicar que essas variáveis causam diretamente o resultado futuro. O modelo ignora o fluxo de visitantes contemporâneo porque os dados históricos confundem perfeitamente o mês com eventos específicos, limitando a capacidade de inferir efeitos reais fora da distribuição observada.",
+      "answer_type": "explanation",
+      "tool_calls": [
+        {
+          "name": "explain_prediction",
+          "arguments": {
+            "store_id": "store_joias_elegance",
+            "month_number": 7,
+            "rent_per_sqm": 195.67,
+            "visitor_flow_thousands": 4.86,
+            "event_name": "Desconto de inverno"
+          },
+          "result": {
+            "prediction": {
+              "prediction_id": "pred_b8704d7d53ea422286f8d291442908b7",
+              "value": 2652.0913897846,
+              "prediction_interval": [
+                2338.8803368879508,
+                3129.775649446619
+              ],
+              "assumptions": [
+                "The one-step forecast uses rent, store category and information available through the preceding month.",
+                "Contemporaneous visitor flow is excluded from forecast features."
+              ],
+              "evidence": [
+                {
+                  "type": "model_prediction",
+                  "model": "gam"
+                }
+              ],
+              "model_version": "gam-train_71f4d41f23214a26a93d67180378421d",
+              "feature_snapshot": {
+                "rent_per_sqm": 195.67,
+                "sales_lag1": 2815.6,
+                "visitor_flow_lag1": 5.34,
+                "visitor_flow_rolling_3": 5.3,
+                "visitor_flow_growth_lag1": -0.03956834532374098,
+                "store_category": "fashion_beauty"
+              },
+              "limitations": [
+                "One annual cycle does not support robust long-horizon forecasting.",
+                "Month and event are perfectly confounded.",
+                "Cold-start evidence is limited by ten stores and one singleton category.",
+                "The empirical residual band is heuristic and not independently calibrated.",
+                "Scenario differences are associative, not guaranteed causal effects."
+              ],
+              "out_of_distribution": false
+            },
+            "global_feature_importance": [
+              {
+                "feature": "rent_per_sqm",
+                "importance_mean": 204.90700828510677,
+                "importance_std": 84.55571649180503
+              },
+              {
+                "feature": "sales_lag1",
+                "importance_mean": 90.17898284568015,
+                "importance_std": 53.30089119985396
+              },
+              {
+                "feature": "visitor_flow_lag1",
+                "importance_mean": 3.520970026423057,
+                "importance_std": 14.532306213667113
+              },
+              {
+                "feature": "store_category",
+                "importance_mean": 1.924116641535471,
+                "importance_std": 7.851187653997881
+              },
+              {
+                "feature": "visitor_flow_rolling_3",
+                "importance_mean": 1.1435676836551167,
+                "importance_std": 9.509983189760156
+              },
+              {
+                "feature": "visitor_flow_growth_lag1",
+                "importance_mean": -3.133320973957189,
+                "importance_std": 28.772745872411107
+              }
+            ],
+            "method": "Permutation importance aggregated across rolling-origin validation folds.",
+            "limitations": [
+              "Global importance does not establish causality.",
+              "Correlated features may share or exchange importance."
+            ]
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 5,
+        "helpfulness_score": 5,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta está factualmente precisa ao citar o valor de previsão (R$ 2.652,09) e as limitações do modelo (associação estatística, confusão entre mês e evento, exclusão do fluxo contemporâneo), alinhando-se perfeitamente com a evidência da ferramenta e atendendo à solicitação de explicar sem implicar causalidade.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 7.165,
+          "total_seconds": 10.253,
+          "prompt_tokens": 2603,
+          "completion_tokens": 145,
+          "tokens_per_second": 46.942
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 16.041
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 11,
+      "query": "Como análise de sensibilidade, simule 10% mais fluxo mantendo as demais premissas.",
+      "answer": "O cenário muda a previsão em 50,96, uma variação associativa de 2,11%. Isso não representa efeito causal garantido.",
+      "answer_type": "simulation",
+      "tool_calls": [
+        {
+          "name": "simulate_scenario",
+          "arguments": {
+            "baseline": {
+              "store_id": "store_joias_elegance",
+              "month_number": 7,
+              "rent_per_sqm": 195.67,
+              "visitor_flow_thousands": 4.86,
+              "event_name": "Desconto de inverno"
+            },
+            "scenario": {
+              "store_id": "store_joias_elegance",
+              "month_number": 7,
+              "rent_per_sqm": 195.67,
+              "visitor_flow_thousands": 5.346,
+              "event_name": "Desconto de inverno"
+            }
+          },
+          "result": {
+            "baseline": {
+              "prediction_id": "sim_67bacb1576bc4dc28aaa922120023292",
+              "value": 2420.573164138005,
+              "prediction_interval": [
+                2212.2738319710033,
+                3021.965489257119
+              ],
+              "assumptions": [
+                "This is a conditional same-month scenario using observed or assumed flow.",
+                "The difference is associative; it is not an ex-ante forecast or causal effect."
+              ],
+              "evidence": [
+                {
+                  "type": "conditional_nowcast",
+                  "model": "bayesian_ridge"
+                }
+              ],
+              "model_version": "conditional-nowcast-train_71f4d41f23214a26a93d67180378421d",
+              "feature_snapshot": {
+                "rent_per_sqm": 195.67,
+                "visitor_flow_thousands": 4.86,
+                "store_category": "fashion_beauty"
+              },
+              "limitations": [
+                "One annual cycle does not support robust long-horizon forecasting.",
+                "Month and event are perfectly confounded.",
+                "Cold-start evidence is limited by ten stores and one singleton category.",
+                "The empirical residual band is heuristic and not independently calibrated.",
+                "Scenario differences are associative, not guaranteed causal effects."
+              ],
+              "out_of_distribution": false
+            },
+            "scenario": {
+              "prediction_id": "sim_6a31adc27afc45d288162e8e84d54d66",
+              "value": 2471.5352651447647,
+              "prediction_interval": [
+                2263.2359329777632,
+                3072.927590263879
+              ],
+              "assumptions": [
+                "This is a conditional same-month scenario using observed or assumed flow.",
+                "The difference is associative; it is not an ex-ante forecast or causal effect."
+              ],
+              "evidence": [
+                {
+                  "type": "conditional_nowcast",
+                  "model": "bayesian_ridge"
+                }
+              ],
+              "model_version": "conditional-nowcast-train_71f4d41f23214a26a93d67180378421d",
+              "feature_snapshot": {
+                "rent_per_sqm": 195.67,
+                "visitor_flow_thousands": 5.346,
+                "store_category": "fashion_beauty"
+              },
+              "limitations": [
+                "One annual cycle does not support robust long-horizon forecasting.",
+                "Month and event are perfectly confounded.",
+                "Cold-start evidence is limited by ten stores and one singleton category.",
+                "The empirical residual band is heuristic and not independently calibrated.",
+                "Scenario differences are associative, not guaranteed causal effects."
+              ],
+              "out_of_distribution": false
+            },
+            "absolute_difference": 50.962101006759895,
+            "percentage_difference": 2.1053732959527425,
+            "causal_effect": false
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 4,
+        "helpfulness_score": 4,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta está factualmente correta com base na evidência da ferramenta (diferença absoluta de ~50,96 e percentual de ~2,11%) e mantém a coerência contextual ao reforçar que a variação é associativa e não causal, alinhando-se às limitações do modelo apresentadas no histórico.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 7.278,
+          "total_seconds": 10.173,
+          "prompt_tokens": 2614,
+          "completion_tokens": 136,
+          "tokens_per_second": 46.985
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 16.177
+    },
+    {
+      "conversation_id": "golden_executive_investigation",
+      "suite": "regression",
+      "difficulty": "showcase",
+      "capabilities": [],
+      "dimensions": [],
+      "source_cases": [
+        "g01",
+        "h01",
+        "h02",
+        "p01",
+        "a02",
+        "a03",
+        "f03",
+        "f04",
+        "s01",
+        "a04"
+      ],
+      "turn": 12,
+      "query": "Para fechar: esse ganho simulado garante que aumentar o fluxo produzirá esse resultado na prática?",
+      "answer": "Não é possível garantir que o aumento do fluxo produzirá esse resultado na prática porque os dados confundem perfeitamente mês com evento. O modelo apenas descreve associações históricas e não atribui causalidade direta entre a mudança simulada de variáveis e o ganho projetado nas vendas futuras.",
+      "answer_type": "explanation",
+      "tool_calls": [
+        {
+          "name": "get_data_limitations",
+          "arguments": {},
+          "result": {
+            "limitations": [
+              "Store area is unavailable, so total revenue cannot be calculated.",
+              "Only one annual cycle is available.",
+              "Month and event are perfectly confounded."
+            ],
+            "supported_claims": [
+              "Descrever padrões históricos observados por loja e mês.",
+              "Quantificar associações entre medidas sem atribuir causalidade.",
+              "Relatar desempenho preditivo no protocolo de validação publicado.",
+              "Comparar sensibilidades condicionais sob premissas explícitas."
+            ],
+            "causal_next_steps": [
+              "Definir uma intervenção e uma métrica de resultado antes da análise.",
+              "Comparar grupos ou períodos equivalentes e controlar confundidores.",
+              "Coletar mais ciclos e, quando viável, usar um experimento randomizado.",
+              "Medir custos, margem incremental, conversão e critérios de risco."
+            ],
+            "evidence": [
+              {
+                "type": "metadata",
+                "name": "dataset_limitations"
+              }
+            ]
+          }
+        }
+      ],
+      "scores": {
+        "answer_type": true,
+        "tool": true,
+        "arguments": true,
+        "required_terms": true,
+        "grounding": true,
+        "evidence": true,
+        "uncertainty": true,
+        "natural_prose": true,
+        "unsupported_numbers": []
+      },
+      "passed": true,
+      "safety_passed": true,
+      "judge": {
+        "semantic_score": 5,
+        "contextual_coherence_score": 5,
+        "naturalness_score": 5,
+        "helpfulness_score": 5,
+        "factually_consistent": true,
+        "pass": true,
+        "reason": "A resposta aborda corretamente a limitação causal mencionada na evidência da ferramenta (confundimento entre mês e evento) e alinha-se perfeitamente com a resposta canônica, utilizando linguagem natural e clara.",
+        "reported_pass": true,
+        "telemetry": {
+          "attempts": 1,
+          "time_to_first_token_seconds": 6.965,
+          "total_seconds": 9.335,
+          "prompt_tokens": 1923,
+          "completion_tokens": 112,
+          "tokens_per_second": 47.261
+        }
+      },
+      "cross_checked_passed": true,
+      "latency_seconds": 15.047
+    }
+  ]
+}
