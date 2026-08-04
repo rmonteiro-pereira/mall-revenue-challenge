@@ -58,6 +58,9 @@ class AnalyticsService:
         store_id: str | None = None,
         month_number: int | None = None,
         comparison_month_number: int | None = None,
+        event_name: str | None = None,
+        store_category: str | None = None,
+        group_by: str | None = None,
     ) -> dict[str, Any]:
         """Compile a typed analytical plan into read-only DuckDB SQL over the gold Parquet."""
         semantic_layer = self.semantic_layer()
@@ -77,16 +80,25 @@ class AnalyticsService:
         try:
             connection.read_parquet(str(path)).create_view("business_metrics")
             evidence = [{"type": "gold_table", "name": "dashboard_metrics.parquet"}]
+            clauses: list[str] = []
+            parameters: list[Any] = []
+            for filter_column, filter_value in (
+                ("store_id", store_id),
+                ("month_number", month_number),
+                ("event_name", event_name),
+                ("store_category", store_category),
+            ):
+                if filter_value is not None:
+                    clauses.append(f"{filter_column} = ?")
+                    parameters.append(filter_value)
+            where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+            filters = {
+                "store_id": store_id,
+                "month_number": month_number,
+                "event_name": event_name,
+                "store_category": store_category,
+            }
             if analysis == "summary":
-                clauses: list[str] = []
-                parameters: list[Any] = []
-                if store_id is not None:
-                    clauses.append("store_id = ?")
-                    parameters.append(store_id)
-                if month_number is not None:
-                    clauses.append("month_number = ?")
-                    parameters.append(month_number)
-                where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
                 row = connection.execute(
                     f"""
                     SELECT count(*) AS count,
@@ -103,12 +115,49 @@ class AnalyticsService:
                 return {
                     "analysis": analysis,
                     "metric": metric,
-                    "filters": {"store_id": store_id, "month_number": month_number},
+                    "filters": filters,
                     "count": int(row[0]),
                     "mean": float(row[1]),
                     "median": float(row[2]),
                     "minimum": float(row[3]),
                     "maximum": float(row[4]),
+                    "evidence": evidence,
+                }
+            if analysis == "dimension_breakdown":
+                dimensions = {
+                    "store": ("store_id", "store_name"),
+                    "month": ("month_number", "month_name"),
+                    "event": ("event_name", "event_name"),
+                    "category": ("store_category", "store_category"),
+                }
+                if group_by not in dimensions:
+                    raise ValueError("Dimension breakdown requires a registered group_by value.")
+                key_column, label_column = dimensions[group_by]
+                rows = connection.execute(
+                    f"""
+                    SELECT {key_column}, {label_column}, count(*) AS count,
+                           avg({column}) AS value
+                    FROM business_metrics{where}
+                    GROUP BY {key_column}, {label_column}
+                    ORDER BY value DESC, {label_column} ASC
+                    """,  # noqa: S608 -- all identifiers come from closed semantic allowlists.
+                    parameters,
+                ).fetchall()
+                members = semantic_layer["dimensions"][group_by].get("members", {})
+                return {
+                    "analysis": analysis,
+                    "metric": metric,
+                    "group_by": group_by,
+                    "filters": filters,
+                    "groups": [
+                        {
+                            "key": row[0],
+                            "label": members.get(str(row[0]), {}).get("label", row[1]),
+                            "count": int(row[2]),
+                            "value": float(row[3]),
+                        }
+                        for row in rows
+                    ],
                     "evidence": evidence,
                 }
             if analysis == "store_ranking":

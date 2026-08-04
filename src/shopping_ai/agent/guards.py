@@ -8,12 +8,16 @@ from typing import Any
 ALLOWED_TERMS = {
     "venda",
     "vendas",
+    "vende",
+    "faturamento",
     "aluguel",
     "fluxo",
     "visitante",
     "visitantes",
     "loja",
     "lojas",
+    "categoria",
+    "segmento",
     "mês",
     "mes",
     "evento",
@@ -46,6 +50,8 @@ ALLOWED_TERMS = {
     "experimento",
     "investimento",
     "campanha",
+    "medir",
+    "decidir",
 }
 NUMBER_PATTERN = re.compile(r"(?<![\w])[-+]?\d+(?:[.,]\d+)*(?![\w])")
 
@@ -60,7 +66,14 @@ def unsupported_data_reason(query: str) -> str | None:
     normalized = query.casefold()
     if any(
         term in normalized
-        for term in ("receita total", "receita absoluta", "gla", "área", "area")
+        for term in (
+            "receita total",
+            "receita absoluta",
+            "faturamento total",
+            "gla",
+            "área",
+            "area",
+        )
     ):
         return (
             "Não é possível calcular receita absoluta: a base contém valores por metro "

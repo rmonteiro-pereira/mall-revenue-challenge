@@ -6,6 +6,7 @@ composition: provider
 temperature: 0
 max_steps: 6
 timeout_seconds: 30
+max_tokens: 350
 tools:
   - query_business_metrics
   - predict_sales

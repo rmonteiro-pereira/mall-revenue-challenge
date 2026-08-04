@@ -40,6 +40,8 @@ async def lifespan(app: FastAPI):
             base_url=str(agent_config["base_url"]),
             model=str(agent_config["model"]),
             api_key=os.getenv(str(agent_config.get("api_key_env", "")), ""),
+            max_tokens=int(agent_config.get("max_tokens", 350)),
+            timeout_seconds=float(agent_config.get("timeout_seconds", 30)),
         )
     app.state.agent = AgentService(
         AgentTools(analytics, predictions),

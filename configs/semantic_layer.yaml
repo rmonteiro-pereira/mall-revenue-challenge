@@ -5,24 +5,62 @@ source:
   format: parquet
   path: data/gold/dashboard_metrics.parquet
   relation: business_metrics
+  primary_key: [store_id, month_number]
 grain:
   keys: [store_id, month_number]
   description: Uma observação por loja e mês no único ciclo anual disponível.
 dimensions:
   store:
+    type: entity
     key: store_id
     label: store_name
+    key_type: string
+    label_type: string
+    resolver: normalized_exact_key_or_label
+    members_from_source: [store_id, store_name]
     synonyms: [loja, operação, unidade]
   month:
+    type: time
     key: month_number
     label: month_name
+    key_type: integer
+    label_type: string
+    resolver: month_name_or_number
+    valid_range: [1, 12]
+    members_from_source: [month_number, month_name]
     synonyms: [mês, mes, período, periodo]
   event:
+    type: categorical
     key: event_name
+    key_type: string
+    resolver: normalized_exact_value
+    members_from_source: [event_name]
     synonyms: [evento, feriado, campanha sazonal]
   category:
+    type: categorical
     key: store_category
+    key_type: string
+    resolver: normalized_exact_value
     synonyms: [categoria, segmento]
+    members:
+      fashion_beauty:
+        label: Moda e beleza
+        aliases: [moda, beleza, fashion, fashion beauty]
+      food:
+        label: Alimentação
+        aliases: [alimentação, alimentacao, gastronomia, comida, food]
+      home_technology:
+        label: Casa e tecnologia
+        aliases: [casa, tecnologia, casa e tecnologia, home technology]
+      leisure_sports:
+        label: Lazer e esportes
+        aliases: [lazer, esporte, esportes, leisure sports]
+functional_dependencies:
+  - determinant: month_number
+    dependent: [month_name, event_name]
+    warning: Há um único ciclo anual; mês e evento não podem ter seus efeitos separados.
+  - determinant: store_id
+    dependent: [store_name, store_category]
 measures:
   sales_per_sqm:
     column: sales_per_sqm
@@ -52,12 +90,16 @@ operations:
     description: Ranking das lojas pela média anual de uma medida.
   period_comparison:
     description: Comparação da média de uma medida entre dois meses.
+  dimension_breakdown:
+    description: Agregação de uma medida por loja, mês, evento ou categoria.
 constraints:
   read_only: true
   arbitrary_sql: false
   joins_allowed: false
   max_rows_returned: 100
   causal_claims_allowed: false
+  allowed_groupings: [store, month, event, category]
+  allowed_filters: [store_id, month_number, event_name, store_category]
 unavailable_concepts:
   absolute_revenue:
     synonyms: [receita total, receita absoluta, faturamento total]

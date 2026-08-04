@@ -8,6 +8,7 @@ import pandas as pd
 from shopping_ai.analytics.eda import run_eda
 from shopping_ai.analytics.features import build_model_features
 from shopping_ai.analytics.pca import run_pca
+from shopping_ai.analytics.service import AnalyticsService
 from shopping_ai.data.pipeline import run_pipeline
 from shopping_ai.settings import Settings
 
@@ -53,3 +54,50 @@ def test_lagged_features_are_chronological_within_store() -> None:
     assert features.loc[[2, 3], ["sales_lag1", "visitor_flow_lag1"]].isna().all().all()
     assert features["visitor_flow_growth_lag1"].isna().all()
     assert set(features["store_category"]) == {"unknown"}
+
+
+def test_duckdb_semantic_query_matches_governed_history() -> None:
+    service = AnalyticsService(Settings(root=REPOSITORY_ROOT))
+
+    result = service.query_business_metrics(
+        analysis="summary",
+        metric="sales_per_sqm",
+        store_id="store_tech_center",
+        month_number=5,
+    )
+    row = service.history(store_id="store_tech_center", month_number=5)[0]
+
+    assert result["count"] == 1
+    assert result["mean"] == row["sales_per_sqm"]
+    assert result["evidence"] == [
+        {"type": "gold_table", "name": "dashboard_metrics.parquet"}
+    ]
+
+
+def test_semantic_ontology_declares_grain_units_and_unavailable_concepts() -> None:
+    service = AnalyticsService(Settings(root=REPOSITORY_ROOT))
+    ontology = service.semantic_layer()
+
+    assert ontology["grain"]["keys"] == ["store_id", "month_number"]
+    assert ontology["measures"]["sales_per_sqm"]["unit"] == "BRL_per_sqm"
+    assert ontology["constraints"]["arbitrary_sql"] is False
+    assert "conversion" in ontology["unavailable_concepts"]
+    assert ontology["dimensions"]["store"]["resolver"] == "normalized_exact_key_or_label"
+    assert ontology["functional_dependencies"][0]["determinant"] == "month_number"
+
+
+def test_duckdb_semantic_query_groups_registered_entities() -> None:
+    service = AnalyticsService(Settings(root=REPOSITORY_ROOT))
+
+    result = service.query_business_metrics(
+        analysis="dimension_breakdown",
+        metric="sales_per_sqm",
+        group_by="category",
+    )
+
+    assert result["group_by"] == "category"
+    assert result["groups"]
+    assert {row["key"] for row in result["groups"]} == {
+        row["store_category"] for row in service.history()
+    }
+    assert "Alimentação" in {row["label"] for row in result["groups"]}

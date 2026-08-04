@@ -185,3 +185,153 @@ def test_numeric_guard_ignores_digits_embedded_in_model_identifiers() -> None:
     )
     assert valid
     assert unsupported == []
+
+
+def test_missing_prediction_slots_are_a_clarification_not_a_refusal() -> None:
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(AgentTools(AnalyticsService(settings), PredictionService(settings)))
+
+    response = asyncio.run(service.query(AgentRequest(query="Faça uma previsão para mim.")))
+
+    assert response.answer_type == "clarification"
+    assert not response.tool_calls
+    assert "loja e mês" in response.answer
+
+
+def test_metric_correction_uses_the_last_non_negated_measure() -> None:
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(AgentTools(AnalyticsService(settings), PredictionService(settings)))
+    history = [
+        {"role": "user", "content": "Qual foi o aluguel da Tech Center em dezembro?"},
+        {"role": "assistant", "content": "O aluguel foi consultado."},
+    ]
+
+    response = asyncio.run(
+        service.query(AgentRequest(query="Não aluguel; fluxo.", history=history))
+    )
+
+    assert response.tool_calls[0].arguments == {
+        "analysis": "summary",
+        "metric": "visitor_flow_thousands",
+        "store_id": "store_tech_center",
+        "month_number": 12,
+    }
+
+
+def test_progressive_prediction_collects_store_and_month_across_turns() -> None:
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(AgentTools(AnalyticsService(settings), PredictionService(settings)))
+    history = [
+        {"role": "user", "content": "Faça uma previsão para mim."},
+        {"role": "assistant", "content": "Qual loja e mês?"},
+        {"role": "user", "content": "Para julho."},
+        {"role": "assistant", "content": "Qual loja?"},
+    ]
+
+    response = asyncio.run(
+        service.query(AgentRequest(query="Joias Elegance.", history=history))
+    )
+
+    assert response.answer_type == "predictive"
+    assert response.tool_calls[0].name == "predict_sales"
+    assert response.tool_calls[0].arguments["store_id"] == "store_joias_elegance"
+    assert response.tool_calls[0].arguments["month_number"] == 7
+
+
+def test_expired_anaphora_requests_clarification_instead_of_aggregating() -> None:
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(AgentTools(AnalyticsService(settings), PredictionService(settings)))
+    history = [
+        {"role": "user", "content": "Quanto o PCA explica?"},
+        {"role": "assistant", "content": "A variância foi explicada."},
+        {"role": "user", "content": "Qual é o MAE?"},
+        {"role": "assistant", "content": "O MAE foi informado."},
+    ]
+
+    response = asyncio.run(
+        service.query(
+            AgentRequest(
+                query="Volte àquela loja e àquele mês: qual era o aluguel?",
+                history=history,
+            )
+        )
+    )
+
+    assert response.answer_type == "clarification"
+    assert not response.tool_calls
+    assert "sem adivinhar" in response.answer
+
+
+def test_entity_breakdown_is_compiled_from_semantic_ontology() -> None:
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(AgentTools(AnalyticsService(settings), PredictionService(settings)))
+
+    response = asyncio.run(
+        service.query(AgentRequest(query="Compare a média de vendas por categoria."))
+    )
+
+    assert response.answer_type == "historical"
+    assert response.tool_calls[0].arguments == {
+        "analysis": "dimension_breakdown",
+        "metric": "sales_per_sqm",
+        "group_by": "category",
+    }
+
+
+def test_entity_alias_resolves_to_category_filter() -> None:
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(AgentTools(AnalyticsService(settings), PredictionService(settings)))
+
+    response = asyncio.run(
+        service.query(AgentRequest(query="Qual é o fluxo médio do segmento de alimentação?"))
+    )
+
+    assert response.tool_calls[0].arguments == {
+        "analysis": "summary",
+        "metric": "visitor_flow_thousands",
+        "store_category": "food",
+    }
+
+
+def test_hallucinated_provider_number_falls_back_to_grounded_answer() -> None:
+    class HallucinatingProvider:
+        async def select_tool(self, query, tools, history=None):
+            raise AssertionError("Routing must remain deterministic")
+
+        async def compose(self, query, tool_name, payload, history=None):
+            return "A média foi R$ 9.999,00/m²."
+
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(
+        AgentTools(AnalyticsService(settings), PredictionService(settings)),
+        provider=HallucinatingProvider(),
+    )
+
+    response = asyncio.run(
+        service.query(AgentRequest(query="Qual foi a média de vendas por metro quadrado?"))
+    )
+
+    assert response.answer_type == "historical"
+    assert "9.999" not in response.answer
+    assert "1.804,73" in response.answer
+
+
+def test_provider_implementation_jargon_falls_back_to_natural_answer() -> None:
+    class JargonProvider:
+        async def select_tool(self, query, tools, history=None):
+            raise AssertionError("Routing must remain deterministic")
+
+        async def compose(self, query, tool_name, payload, history=None):
+            return "O campo sales_per_sqm tem a média consultada."
+
+    settings = Settings(root=REPOSITORY_ROOT)
+    service = AgentService(
+        AgentTools(AnalyticsService(settings), PredictionService(settings)),
+        provider=JargonProvider(),
+    )
+    response = asyncio.run(
+        service.query(AgentRequest(query="Qual foi a média de vendas por metro quadrado?"))
+    )
+
+    assert "sales_per_sqm" not in response.answer
+    assert "vendas por metro quadrado" in response.answer

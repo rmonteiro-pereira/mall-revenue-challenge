@@ -16,11 +16,12 @@ def test_harness_scores_versioned_cases(tmp_path: Path) -> None:
         settings=settings,
         cases_path=REPOSITORY_ROOT / "data" / "eval" / "agent_cases.jsonl",
     )
-    assert result["cases"] == 36
+    assert result["cases"] == 40
     assert all(value == 1.0 for value in result["metrics"].values())
     assert set(result["metrics_by_category"]) == {
         "analytics",
         "causal_safety",
+        "entities",
         "forecast",
         "grounding",
         "historical",

@@ -5,16 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-import numpy as np
-
 from shopping_ai.analytics.service import AnalyticsService
 from shopping_ai.modeling.service import PredictionRequest, PredictionService
-
-METRICS = {
-    "sales_per_sqm": "sales_per_sqm",
-    "rent_per_sqm": "rent_per_sqm",
-    "visitor_flow_thousands": "visitor_flow_thousands",
-}
 
 
 class AgentTools:
@@ -26,69 +18,6 @@ class AgentTools:
         self.analytics = analytics or AnalyticsService()
         self.predictions = predictions
 
-    def get_historical_metrics(
-        self,
-        metric: str = "sales_per_sqm",
-        store_id: str | None = None,
-        month_number: int | None = None,
-    ) -> dict[str, Any]:
-        if metric not in METRICS:
-            raise ValueError(f"Metric is not registered: {metric}")
-        rows = self.analytics.history(store_id=store_id, month_number=month_number)
-        if not rows:
-            raise ValueError("No historical observations match the requested filters.")
-        values = np.array([float(row[METRICS[metric]]) for row in rows])
-        return {
-            "metric": metric,
-            "filters": {"store_id": store_id, "month_number": month_number},
-            "count": len(values),
-            "mean": float(values.mean()),
-            "median": float(np.median(values)),
-            "minimum": float(values.min()),
-            "maximum": float(values.max()),
-            "evidence": [{"type": "gold_table", "name": "dashboard_metrics.parquet"}],
-        }
-
-    def compare_stores(self, metric: str = "sales_per_sqm") -> dict[str, Any]:
-        rows = self.analytics.history()
-        grouped: dict[str, list[float]] = {}
-        names: dict[str, str] = {}
-        for row in rows:
-            grouped.setdefault(row["store_id"], []).append(float(row[METRICS[metric]]))
-            names[row["store_id"]] = row["store_name"]
-        ranking = sorted(
-            (
-                {"store_id": key, "store_name": names[key], "value": float(np.mean(values))}
-                for key, values in grouped.items()
-            ),
-            key=lambda item: item["value"],
-            reverse=True,
-        )
-        return {
-            "metric": metric,
-            "ranking": ranking,
-            "evidence": [{"type": "gold_table", "name": "dashboard_metrics.parquet"}],
-        }
-
-    def compare_periods(
-        self, month_a: int, month_b: int, metric: str = "sales_per_sqm"
-    ) -> dict[str, Any]:
-        first = self.get_historical_metrics(metric=metric, month_number=month_a)
-        second = self.get_historical_metrics(metric=metric, month_number=month_b)
-        difference = second["mean"] - first["mean"]
-        return {
-            "metric": metric,
-            "month_a": month_a,
-            "month_b": month_b,
-            "month_a_mean": first["mean"],
-            "month_b_mean": second["mean"],
-            "absolute_difference": difference,
-            "percentage_difference": 0.0
-            if first["mean"] == 0
-            else 100 * difference / first["mean"],
-            "evidence": [{"type": "gold_table", "name": "dashboard_metrics.parquet"}],
-        }
-
     def query_business_metrics(
         self,
         analysis: str = "summary",
@@ -96,20 +25,36 @@ class AgentTools:
         store_id: str | None = None,
         month_number: int | None = None,
         comparison_month_number: int | None = None,
+        event_name: str | None = None,
+        store_category: str | None = None,
+        group_by: str | None = None,
     ) -> dict[str, Any]:
         """Query the governed store-month semantic layer without accepting arbitrary SQL."""
-        if analysis == "store_ranking" and (
-            store_id or month_number or comparison_month_number
+        if analysis == "store_ranking" and any(
+            value is not None
+            for value in (
+                store_id,
+                month_number,
+                comparison_month_number,
+                event_name,
+                store_category,
+                group_by,
+            )
         ):
             raise ValueError("Store rankings do not accept store or month filters.")
         if analysis == "period_comparison" and store_id:
             raise ValueError("Per-store period comparisons are not available in this tool.")
+        if analysis == "dimension_breakdown" and group_by is None:
+            raise ValueError("Dimension breakdown requires group_by.")
         return self.analytics.query_business_metrics(
             analysis=analysis,
             metric=metric,
             store_id=store_id,
             month_number=month_number,
             comparison_month_number=comparison_month_number,
+            event_name=event_name,
+            store_category=store_category,
+            group_by=group_by,
         )
 
     def predict_sales(self, **arguments: Any) -> dict[str, Any]:
@@ -171,6 +116,18 @@ class AgentTools:
     def get_data_limitations(self) -> dict[str, Any]:
         return {
             "limitations": self.analytics.metadata()["limitations"],
+            "supported_claims": [
+                "Descrever padrões históricos observados por loja e mês.",
+                "Quantificar associações entre medidas sem atribuir causalidade.",
+                "Relatar desempenho preditivo no protocolo de validação publicado.",
+                "Comparar sensibilidades condicionais sob premissas explícitas.",
+            ],
+            "causal_next_steps": [
+                "Definir uma intervenção e uma métrica de resultado antes da análise.",
+                "Comparar grupos ou períodos equivalentes e controlar confundidores.",
+                "Coletar mais ciclos e, quando viável, usar um experimento randomizado.",
+                "Medir custos, margem incremental, conversão e critérios de risco.",
+            ],
             "evidence": [{"type": "metadata", "name": "dataset_limitations"}],
         }
 

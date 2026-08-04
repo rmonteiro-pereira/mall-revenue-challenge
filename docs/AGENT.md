@@ -43,6 +43,17 @@ os relatórios de providers diferentes permanecem isolados.
 
 ## Camada semântica e proveniência
 
+As consultas observadas convergem em `query_business_metrics`. O modelo escolhe uma operação,
+medida, filtros e, quando aplicável, uma dimensão registrada em `configs/semantic_layer.yaml`.
+Essa representação intermediária é compilada para SQL somente leitura no DuckDB sobre o Parquet
+Gold. A ferramenta não aceita SQL livre. Loja, mês, evento e categoria possuem chaves, rótulos,
+tipos, sinônimos e regras de resolução explícitos; dependências funcionais impedem interpretar a
+associação entre mês e evento como efeito causal.
+
+Playbooks reproduzíveis em `docs/agent_skills/` descrevem como combinar a ontologia e as ferramentas
+em análises mês a mês, comparações entre lojas e cenários. Eles orientam o raciocínio sem conter
+respostas do golden ou SQL específico de casos de avaliação.
+
 A decisão bruta do modelo é preservada no relatório. Antes da execução, uma política independente
 do modelo normaliza argumentos nulos e bloqueia conceitos ausentes da base, alegações causais e
 contextos inválidos. Depois da resposta, o verificador aceita notação numérica pt-BR e solicita no

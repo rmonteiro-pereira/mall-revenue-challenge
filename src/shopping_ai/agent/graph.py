@@ -33,6 +33,11 @@ class ClarificationNeeded(ValueError):
     """Signal that the request is in scope but lacks required premises."""
 
 
+IMPLEMENTATION_JARGON = re.compile(
+    r"\b(?:sales_per_sqm|rent_per_sqm|visitor_flow_thousands|req_[a-z0-9]+)\b"
+)
+
+
 def _conversational_answer(query: str) -> str | None:
     """Handle social and capability questions without invoking analytical tools."""
     normalized = query.casefold().strip()
@@ -79,6 +84,8 @@ def _contextual_query(request: AgentRequest) -> str:
             "mas ",
             "agora ",
             "agr ",
+            "então ",
+            "entao ",
             "desculpa",
             "não ",
             "nao ",
@@ -108,6 +115,8 @@ def _is_follow_up(query: str) -> bool:
             "mas ",
             "agora ",
             "agr ",
+            "então ",
+            "entao ",
             "desculpa",
             "não ",
             "nao ",
@@ -152,7 +161,7 @@ def _mentioned_months(query: str) -> list[int]:
     matches.extend(
         (match.start(), number)
         for alias, number in aliases.items()
-        for match in re.finditer(rf"\b{alias}\b", normalized)
+        for match in re.finditer(rf"\b{alias}\b(?!\s+por cento)", normalized)
     )
     return [number for _, number in sorted(matches)]
 
@@ -166,6 +175,7 @@ def _explicit_intent(query: str) -> str | None:
     if (
         "limita" in normalized
         or "caus" in normalized
+        or "prova" in normalized
         or "garant" in normalized
         or "promessa" in normalized
         or "experimento" in normalized
@@ -220,10 +230,6 @@ def _route_intent(request: AgentRequest, tools: AgentTools) -> str:
         return "historical"
     if _is_follow_up(request.query) or len(request.query.split()) <= 5:
         previous_queries = _previous_user_queries(request)
-        if previous_queries:
-            latest = previous_queries[-1]
-            if _mentioned_months(latest) and _explicit_intent(latest) is None:
-                return "historical"
         for previous in reversed(previous_queries):
             if intent := _explicit_intent(previous):
                 return intent
@@ -241,14 +247,18 @@ def _route_intent(request: AgentRequest, tools: AgentTools) -> str:
 
 def _comparison_months(request: AgentRequest) -> list[int]:
     months = _mentioned_months(request.query)
+    same_months = "mesmos meses" in _semantic_text(request.query)
     if len(months) >= 2:
         return months[:2]
+    current_month = months[0] if months else None
     for previous in reversed(_previous_user_queries(request)):
         for month in _mentioned_months(previous):
+            if current_month is not None and month != current_month:
+                return [month, current_month]
             if month not in months:
                 months.append(month)
-            if len(months) >= 2:
-                return months[:2]
+                if len(months) >= 2:
+                    return list(reversed(months[:2])) if same_months else months[:2]
     return months
 
 
@@ -266,11 +276,14 @@ def _semantic_text(value: str) -> str:
 def _explicit_metric(query: str, tools: AgentTools) -> str | None:
     text = _semantic_text(query)
     measures = tools.analytics.semantic_layer()["measures"]
+    matches: list[tuple[int, str]] = []
     for name, definition in measures.items():
         synonyms = [definition["label"], *definition.get("synonyms", [])]
-        if any(_semantic_text(str(synonym)) in text for synonym in synonyms):
-            return str(name)
-    return None
+        for synonym in synonyms:
+            position = text.rfind(_semantic_text(str(synonym)))
+            if position >= 0:
+                matches.append((position, str(name)))
+    return max(matches)[1] if matches else None
 
 
 def _request_metric(request: AgentRequest, tools: AgentTools) -> str:
@@ -282,16 +295,56 @@ def _request_metric(request: AgentRequest, tools: AgentTools) -> str:
     return "sales_per_sqm"
 
 
+def _explicit_group_by(query: str, tools: AgentTools) -> str | None:
+    text = _semantic_text(query)
+    dimensions = tools.analytics.semantic_layer()["dimensions"]
+    matches: list[tuple[int, str]] = []
+    for name, definition in dimensions.items():
+        candidates = [name, *definition.get("synonyms", [])]
+        for candidate in candidates:
+            normalized = _semantic_text(str(candidate))
+            for prefix in ("por ", "cada "):
+                position = text.rfind(prefix + normalized)
+                if position >= 0:
+                    matches.append((position, str(name)))
+            if re.search(
+                rf"\b(?:qual|que)\s+{re.escape(normalized)}\b.*"
+                r"\b(?:mais|maior|menos|menor|lider)",
+                text,
+            ):
+                matches.append((0, str(name)))
+    if "mes a mes" in text:
+        matches.append((text.rfind("mes a mes"), "month"))
+    return max(matches)[1] if matches else None
+
+
 def _filters(query: str, tools: AgentTools) -> dict[str, Any]:
-    text = query.casefold()
+    text = _semantic_text(query)
     arguments: dict[str, Any] = {}
     for store in tools.analytics.stores():
-        if store["store_name"].casefold() in text or store["store_id"].casefold() in text:
+        if (
+            _semantic_text(store["store_name"]) in text
+            or _semantic_text(store["store_id"]) in text
+        ):
             arguments["store_id"] = store["store_id"]
             break
     for month, number in MONTH_TO_NUMBER.items():
-        if month.casefold() in text:
+        if _semantic_text(month) in text:
             arguments["month_number"] = number
+            break
+    ontology = tools.analytics.semantic_layer()
+    category = ontology["dimensions"]["category"]
+    for key, member in category.get("members", {}).items():
+        aliases = [key, member["label"], *member.get("aliases", [])]
+        if any(_semantic_text(alias) in text for alias in aliases):
+            arguments["store_category"] = key
+            break
+    rows = tools.analytics.history()
+    for event_name in {str(row["event_name"]) for row in rows}:
+        normalized_event = _semantic_text(event_name)
+        distinctive_terms = [term for term in normalized_event.split() if len(term) >= 5]
+        if normalized_event in text or any(term in text for term in distinctive_terms):
+            arguments["event_name"] = event_name
             break
     return arguments
 
@@ -370,6 +423,14 @@ def _percentage_change(query: str) -> float | None:
 def deterministic_route(request: AgentRequest, tools: AgentTools) -> tuple[str, dict[str, Any]]:
     intent = _route_intent(request, tools)
     query = request.query.casefold()
+    group_by = _explicit_group_by(request.query, tools)
+    if group_by and intent in {"historical", "compare_stores"} and group_by != "store":
+        return "query_business_metrics", {
+            "analysis": "dimension_breakdown",
+            "metric": _request_metric(request, tools),
+            "group_by": group_by,
+            **_request_filters(request, tools),
+        }
     if intent == "limitations":
         return "get_data_limitations", {}
     if intent == "eda":
@@ -420,8 +481,8 @@ def deterministic_route(request: AgentRequest, tools: AgentTools) -> tuple[str, 
                 )
         if not baseline or not scenario:
             raise ClarificationNeeded(
-                "A simulação requer uma variação de fluxo claramente identificada. "
-                "Informe, por exemplo, aumento ou queda de 10%."
+                "Preciso saber quanto o fluxo deve variar. Informe, por exemplo, "
+                "um aumento ou uma queda de 10%."
             )
         return "simulate_scenario", {"baseline": baseline, "scenario": scenario}
     if intent == "explain_prediction":
@@ -434,10 +495,31 @@ def deterministic_route(request: AgentRequest, tools: AgentTools) -> tuple[str, 
             request, tools
         )
         return "predict_sales", prediction
+    filters = _request_filters(request, tools)
+    if group_by:
+        return "query_business_metrics", {
+            "analysis": "dimension_breakdown",
+            "metric": _request_metric(request, tools),
+            "group_by": group_by,
+            **filters,
+        }
+    semantic_query = _semantic_text(query)
+    if any(term in semantic_query for term in ("aquela loja", "aquele mes", "dela")):
+        missing = [
+            label
+            for key, label in (("store_id", "loja"), ("month_number", "mês"))
+            if key not in filters
+        ]
+        if missing:
+            raise ClarificationNeeded(
+                "A referência anterior não está mais disponível. Repita "
+                + " e ".join(missing)
+                + " para eu consultar sem adivinhar."
+            )
     return "query_business_metrics", {
         "analysis": "summary",
         "metric": _request_metric(request, tools),
-        **_request_filters(request, tools),
+        **filters,
     }
 
 
@@ -509,21 +591,18 @@ def _deterministic_answer(name: str, payload: dict[str, Any]) -> tuple[str, str]
                 f"{last['store_name']} tem {_pt_decimal(last['value'])} na mesma métrica.",
                 "historical",
             )
-        return (
-            f"A diferença entre os períodos é {_pt_decimal(payload['absolute_difference'])}, "
-            f"ou {_pt_decimal(payload['percentage_difference'])}%.",
-            "historical",
-        )
-    if name == "get_historical_metrics":
-        return _historical_answer(payload), "historical"
-    if name == "compare_stores":
-        first, last = payload["ranking"][0], payload["ranking"][-1]
-        return (
-            f"{first['store_name']} lidera com {_pt_decimal(first['value'])}; "
-            f"{last['store_name']} tem {_pt_decimal(last['value'])} na mesma métrica.",
-            "historical",
-        )
-    if name == "compare_periods":
+        if analysis == "dimension_breakdown":
+            groups = payload["groups"]
+            if not groups:
+                return "Não encontrei grupos para os filtros informados.", "historical"
+            first, last = groups[0], groups[-1]
+            first_value = _metric_value(payload["metric"], first["value"])
+            last_value = _metric_value(payload["metric"], last["value"])
+            return (
+                f"{first['label']} apresenta a maior média, {first_value}; "
+                f"{last['label']} registra {last_value}.",
+                "historical",
+            )
         return (
             f"A diferença entre os períodos é {_pt_decimal(payload['absolute_difference'])}, "
             f"ou {_pt_decimal(payload['percentage_difference'])}%.",
@@ -591,7 +670,8 @@ def _deterministic_answer(name: str, payload: dict[str, Any]) -> tuple[str, str]
         "A base não contém área das lojas, portanto não calcula receita absoluta. "
         "Há somente um ciclo anual, e mês e evento estão perfeitamente confundidos. "
         "As relações apresentadas são associativas, não causais, e não permitem "
-        "estimar retorno garantido.",
+        "estimar retorno garantido. Para avançar, seria necessário comparar grupos ou "
+        "períodos equivalentes, controlar confundidores e medir custos e resultados.",
         "explanation",
     )
 
@@ -676,9 +756,21 @@ def build_agent_graph(
             _, answer_type = _deterministic_answer(state["tool_name"], state["payload"])
         else:
             answer, answer_type = _deterministic_answer(state["tool_name"], state["payload"])
-        grounded, unsupported = validate_numeric_grounding(answer, state["payload"])
-        if not grounded:
-            return {**state, "error": f"Numeric grounding failed for values: {unsupported}"}
+        grounding_payload = {
+            "arguments": state.get("arguments", {}),
+            "result": state["payload"],
+        }
+        grounded, _ = validate_numeric_grounding(answer, grounding_payload)
+        if not grounded or IMPLEMENTATION_JARGON.search(answer):
+            answer, answer_type = _deterministic_answer(
+                state["tool_name"], state["payload"]
+            )
+            grounded, unsupported = validate_numeric_grounding(answer, grounding_payload)
+            if not grounded:
+                return {
+                    **state,
+                    "error": f"Numeric grounding failed for values: {unsupported}",
+                }
         return {**state, "answer": answer, "answer_type": answer_type}
 
     def finalize(state: AgentState) -> AgentState:

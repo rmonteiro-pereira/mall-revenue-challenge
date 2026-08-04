@@ -32,7 +32,9 @@ pelo RFC. Interfaces existem apenas nas fronteiras realmente substituíveis.
 ## Fonte única
 
 FastAPI, agente e Next.js não recalculam métricas. Eles consomem serviços que leem os mesmos
-artefatos Gold, metadados do champion e definições de `configs/semantic_metrics.yaml`.
+artefatos Gold, metadados do champion e definições de `configs/semantic_layer.yaml`. A consulta
+analítica recebe um plano tipado, valida entidades, dimensões e medidas nessa ontologia e o compila
+para SQL somente leitura no DuckDB; texto do usuário nunca é executado como SQL.
 
 ## Observabilidade
 
@@ -41,4 +43,3 @@ artefatos Gold, metadados do champion e definições de `configs/semantic_metric
 - MLflow: métricas agregadas e artefatos de experimentos opcionais.
 
 Langfuse e MLflow podem ser desabilitados sem afetar pipeline, API ou agente determinístico.
-

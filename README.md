@@ -72,7 +72,7 @@ flowchart LR
   linha original. O gate de qualidade bloqueia violações críticas, envia lotes inválidos para
   quarentena e mantém outliers estatísticos como alertas, sem removê-los automaticamente.
 - **Camada semântica:** entidades, agregações, unidades e limitações ficam declaradas em
-  `configs/semantic_metrics.yaml`. API, dashboard e agente consomem os mesmos artefatos Gold.
+  `configs/semantic_layer.yaml`. API, dashboard e agente consomem os mesmos artefatos Gold.
 - **Analytics:** a EDA cobre integridade, distribuições, sazonalidade, variação *between/within*,
   diferenças mensais e poder preditivo de lags. O PCA publica Bartlett, KMO, análise paralela, loadings,
   comunalidades, contribuições, scores, reconstrução e estabilidade por bootstrap.
@@ -369,7 +369,7 @@ As portas padrão são `8000` para a API e `3000` para o frontend. Os diretório
 |---|---|
 | `contracts/shopping_performance.odcs.yaml` | Contrato declarativo da fonte |
 | `configs/data.yaml` | Fonte, camadas e cardinalidades esperadas |
-| `configs/semantic_metrics.yaml` | Entidades, métricas, unidades e limitações |
+| `configs/semantic_layer.yaml` | Ontologia, entidades, métricas, granularidade e limitações |
 | `configs/models.yaml` | Features, candidatos e estratégia de validação |
 | `configs/agent.yaml` | Provider, ferramentas e guardrails |
 | `configs/evaluation.yaml` | Golden e scorers determinísticos |
