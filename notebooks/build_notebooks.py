@@ -999,7 +999,7 @@ for limitation in metadata["limitations"]:
 - Rolling origin, transferência com histórico e cold start real respondem perguntas diferentes.
 - `sales_lag1` concentra o maior ganho incremental. O bloco de histórico de fluxo piora o rolling
   origin (−19,3% de RMSE) e só ajuda na transferência para loja inédita e no cold start;
-  `flow_lag1` isolado não melhora a regressão.
+  `flow_lag1`, adicionado à base com `sales_lag1`, não melhora a regressão.
 - A identidade da loja não supera a categoria e piora o cold start. Mês one-hot vence o rolling
   origin, mas nenhuma codificação mensal supera a especificação sem calendário na transferência e
   no cold start; seno/cosseno perde nas três leituras.

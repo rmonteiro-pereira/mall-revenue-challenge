@@ -367,7 +367,7 @@ telemetria de cada chamada e aplica backoff exponencial para limites de taxa; o 
 é reescrito para a forma estrita exigida pelos validadores de *structured output* sem alterar o
 que os scorers comparam.
 
-| Modelo | Composto determinístico | Grammar | Native | TTFT p50 | tokens/s | Tempo por chamada | Custo |
+| Modelo | Composto determinístico | Grammar | Native | TTFT p50 | tokens/s | Tempo total | Custo |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `openai/gpt-5.6-terra` | **92,50%** | 92,50% | 92,50% | **0,882 s** | 60,17 | **24m42s** | US$ 0,88 |
 | `minimax/minimax-m3` | **90,00%** | 92,50% | 87,50% | 1,406 s | 45,03 | 1h19m31s | US$ 0,47 |
@@ -409,10 +409,10 @@ premium: o teto é do conjunto de casos, não da capacidade dos modelos.
 Os relatórios auditáveis estão em
 [`reports/benchmark-openrouter-v3.json`](reports/benchmark-openrouter-v3.json) e
 [`reports/benchmark-openrouter-v3-judged.json`](reports/benchmark-openrouter-v3-judged.json). O
-tempo por chamada soma o tempo de request das execuções válidas de cada modelo; a latência de
+tempo total soma o tempo de request das execuções válidas de cada modelo; a latência de
 nível de run inclui esperas de backoff em quem tomou 429 (na prática, o Sol) e por isso as
 colunas de tempo usam a telemetria por chamada. A coluna de custo aplica os preços de tabela da
-OpenRouter em 4/8/2026, em US$ por milhão de tokens (entrada/saída): MiniMax M3 0,30/1,20 ·
+OpenRouter em 4 de agosto de 2026, em US$ por milhão de tokens (entrada/saída): MiniMax M3 0,30/1,20 ·
 DeepSeek V4 Pro 0,43/0,87 · V4 Flash 0,14/0,28 · GLM 5.2 0,76/2,42 · Terra 1,00/6,00 ·
 Sol 5,00/30,00 · Opus 5 5,00/25,00, sobre os tokens registrados na telemetria de cada chamada.
 
