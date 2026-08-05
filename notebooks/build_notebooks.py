@@ -995,11 +995,12 @@ for limitation in metadata["limitations"]:
   vendas correntes não entram como preditores.
 - A escolha do campeão considera RMSE em origem expansiva e preferência explícita por simplicidade.
 - Rolling origin, transferência com histórico e cold start real respondem perguntas diferentes.
-- `sales_lag1` concentra o maior ganho incremental. O histórico de fluxo acrescenta ganho modesto
-  quando usado como bloco; `flow_lag1` isolado não melhora a regressão.
-- A identidade da loja não supera a categoria e piora o cold start. Nenhuma codificação mensal
-  supera a especificação sem calendário neste único ciclo, embora one-hot seja melhor que
-  seno/cosseno.
+- `sales_lag1` concentra o maior ganho incremental. O bloco de histórico de fluxo piora o rolling
+  origin (−19,3% de RMSE) e só ajuda na transferência para loja inédita e no cold start;
+  `flow_lag1` isolado não melhora a regressão.
+- A identidade da loja não supera a categoria e piora o cold start. Mês one-hot vence o rolling
+  origin, mas nenhuma codificação mensal supera a especificação sem calendário na transferência e
+  no cold start; seno/cosseno perde nas três leituras.
 - Importância por permutação e SHAP explicam comportamento preditivo, não causalidade.
 - Com um único ciclo anual e dez lojas, sazonalidade futura e novas categorias continuam sendo
   extrapolações com evidência limitada.
