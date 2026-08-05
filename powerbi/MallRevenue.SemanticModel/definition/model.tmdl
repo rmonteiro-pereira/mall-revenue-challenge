@@ -7,7 +7,7 @@ model Model
 	discourageImplicitMeasures
 	sourceQueryCulture: en-US
 
-	annotation PBI_QueryOrder = ["PastaDados", "lojas", "meses", "metricas", "previsao", "cenario", "validacao", "modelos", "pca_cargas", "pca_variancia", "pca_diagnostico"]
+	annotation PBI_QueryOrder = ["PastaDados", "lojas", "meses", "metricas", "previsao", "cenario", "validacao", "modelos", "holdout", "pca_cargas", "pca_variancia", "pca_diagnostico"]
 
 ref table lojas
 ref table meses
@@ -16,6 +16,7 @@ ref table previsao
 ref table cenario
 ref table validacao
 ref table modelos
+ref table holdout
 ref table pca_cargas
 ref table pca_variancia
 ref table pca_diagnostico

@@ -188,8 +188,9 @@ def _expected_values(
         f"- Previsão · Jan +1: **{_brl(forecast['valor'].mean())}** "
         f"(IC95 {_brl(forecast['ic_baixo'].mean())}–{_brl(forecast['ic_alto'].mean())})",
         f"- Registros no contexto: **{len(history)}** · {history['store_id'].nunique()} lojas",
-        f"- MAE holdout (out–dez): **{_brl(holdout['mae'])}** · seleção {_brl(champion['mae'])} "
-        f"· modelo {champion['model']}",
+        f"- MAE holdout (out–dez): **{_brl(holdout['mae'])}** · seleção "
+        f"{_brl(float(leaderboard.set_index('model').loc[holdout['modelo'], 'mae']))} "
+        f"· modelo {holdout['modelo']}",
         f"- Melhor loja: **{by_store.index[0]}** ({_brl(by_store.iloc[0])}/m²); "
         f"pior: {by_store.index[-1]} ({_brl(by_store.iloc[-1])}/m²)",
         f"- Índice sazonal de vendas: Dez **{100 * december / annual:.0f}**, "

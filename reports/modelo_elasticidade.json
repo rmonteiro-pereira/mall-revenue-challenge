@@ -8,7 +8,7 @@
     0.8923,
     0.9671
   ],
-  "ic95_metodo": "erro-padrão agrupado por loja (10 clusters)",
+  "ic95_metodo": "erro-padrão agrupado por loja (10 clusters), IC ±1,96·EP",
   "ic95_classico": [
     0.8639,
     0.9955
@@ -46,6 +46,7 @@
   "vif_nota": "Fator de inflação da variância de log(fluxo), 1/(1-R²) da regressão auxiliar contra os demais regressores. Corte usual: 10. É a medida da colinearidade que 'por_que_nao_empilhar' afirma; recomputável rodando este gerador.",
   "validacao": {
     "metodo": "leave-one-store-out",
+    "metodo_ressalva": "o nível da loja reservada (médias de log-vendas e log-fluxo da própria loja) é fornecido no teste; só a inclinação vem das outras nove lojas. O recorte valida a elasticidade transferida, não a previsão de uma loja totalmente desconhecida — essa pergunta é do cold start do notebook 03.",
     "mae_pct": 4.234,
     "janela_expansiva_mae_pct": 6.127,
     "comparacao_gbm": "linear ganha por 0.279 p.p. de MAE (GBM seed 42 sobre a mesma variação within)",

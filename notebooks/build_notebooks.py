@@ -1051,7 +1051,7 @@ for month in range(1, 13):
     lomo_model.fit(train[list(FEATURES)], train.sales_per_sqm)
     lomo_errors.extend(test.sales_per_sqm - lomo_model.predict(test[list(FEATURES)]))
 lomo = pd.Series(lomo_errors, name="erro LOMO")
-champion_mae = float(leaderboard.sort_values("mae").iloc[0]["mae"])
+champion_mae = float(leaderboard.set_index("model").loc[str(metadata["model_name"]), "mae"])
 display(pd.Series({
     "MAE Leave-One-Month-Out (12 folds)": lomo.abs().mean(),
     "RMSE Leave-One-Month-Out (12 folds)": float(np.sqrt((lomo ** 2).mean())),

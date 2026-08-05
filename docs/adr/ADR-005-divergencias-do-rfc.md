@@ -35,10 +35,12 @@ divergência fica registrada aqui, com o que foi feito para satisfazer os dois l
   calculados sobre o próprio futuro são conhecidos, e o número mede interpolação de um
   mês ausente, não forecast. Para um modelo que será usado para prever o mês seguinte,
   rolling origin é o recorte que responde à pergunta operacional.
-- **Resolução:** o LOMO exigido pelo RFC está publicado como leitura complementar no
+- **Resolução parcial:** o LOMO está publicado apenas como leitura complementar no
   notebook `03_model_selection.ipynb` (seção 8), com a ressalva de comparabilidade: ele
   percorre os 12 meses (incluindo janeiro sem lags e os extremos de novembro/dezembro),
-  enquanto a seleção rolling origin corre de abril a setembro.
+  enquanto a seleção rolling origin corre de abril a setembro. Publicá-lo não desfaz a
+  divergência — a validação principal segue sendo rolling origin, decisão aceita e
+  contrária ao texto do RFC.
 
 ### 3. Métrica de seleção: RMSE, com MAE reportado
 
@@ -87,7 +89,9 @@ divergência fica registrada aqui, com o que foi feito para satisfazer os dois l
 
 - O RFC permanece auditável como alvo original; quem comparar especificação e entrega
   encontra as diferenças aqui, não num texto silenciosamente reescrito.
-- As exigências analíticas do RFC (PCA descritivo com vendas, LOMO) estão satisfeitas
-  como análises publicadas, sem contaminar o caminho operacional.
+- As análises que o RFC pede (PCA descritivo com vendas, LOMO) estão publicadas nos
+  notebooks sem contaminar o caminho operacional — mas como leituras complementares: a
+  validação principal continua rolling origin, e essa divergência permanece aceita, não
+  resolvida.
 - Qualquer nova divergência de especificação deve nascer como ADR, nunca como edição do
   RFC.

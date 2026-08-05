@@ -51,10 +51,20 @@ table holdout
 
 	/// Outubro–dezembro nunca entrou na seleção; este é o número honesto de manchete.
 	/// O MAE das janelas de seleção vira nota de rodapé do cartão.
-	measure 'MAE do holdout' = MAX ( holdout[mae] )
+	/// As aspas em 'holdout' são obrigatórias: HOLDOUT é palavra reservada do DAX
+	/// nas engines recentes e sem elas o modelo falha com Missing_References.
+	measure 'MAE do holdout' = MAX ( 'holdout'[mae] )
 		formatString: \R\$ #,##0
 
-	measure 'Nota do holdout' = "Seleção: " & FORMAT ( MIN ( modelos[mae] ), "\R\$ #,##0" ) & " · " & [Campeao]
+	/// O MAE de seleção vem do MESMO modelo avaliado no holdout (holdout[modelo]),
+	/// não do menor MAE do leaderboard — se o campeão mudar, a nota não mistura modelos.
+	measure 'Nota do holdout' =
+			VAR modelo_holdout = MAX ( 'holdout'[modelo] )
+			VAR mae_selecao =
+				CALCULATE ( MIN ( modelos[mae] ), modelos[modelo] = modelo_holdout )
+			RETURN
+				"Seleção: " & FORMAT ( mae_selecao, "\R\$ #,##0" )
+					& " · " & SUBSTITUTE ( modelo_holdout, "_", " " )
 
 	partition holdout = m
 		mode: import

@@ -75,6 +75,7 @@ TABLE_ORDER = [
     "cenario",
     "validacao",
     "modelos",
+    "holdout",
     "pca_cargas",
     "pca_variancia",
     "pca_diagnostico",
@@ -835,16 +836,29 @@ def holdout_tmdl() -> str:
         *_column("cobertura_residual", "double", format_string=THREE_DECIMALS),
         *_measure(
             "MAE do holdout",
-            "MAX ( holdout[mae] )",
+            "MAX ( 'holdout'[mae] )",
             format_string=MONEY,
             doc=[
                 "Outubro–dezembro nunca entrou na seleção; este é o número honesto de manchete.",
                 "O MAE das janelas de seleção vira nota de rodapé do cartão.",
+                "As aspas em 'holdout' são obrigatórias: HOLDOUT é palavra reservada do DAX",
+                "nas engines recentes e sem elas o modelo falha com Missing_References.",
             ],
         ),
         *_measure(
             "Nota do holdout",
-            '"Seleção: " & FORMAT ( MIN ( modelos[mae] ), "\\R\\$ #,##0" ) & " · " & [Campeao]',
+            """
+VAR modelo_holdout = MAX ( 'holdout'[modelo] )
+VAR mae_selecao =
+    CALCULATE ( MIN ( modelos[mae] ), modelos[modelo] = modelo_holdout )
+RETURN
+    "Seleção: " & FORMAT ( mae_selecao, "\\R\\$ #,##0" )
+        & " · " & SUBSTITUTE ( modelo_holdout, "_", " " )
+""".replace("    ", "\t"),
+            doc=[
+                "O MAE de seleção vem do MESMO modelo avaliado no holdout (holdout[modelo]),",
+                "não do menor MAE do leaderboard — se o campeão mudar, a nota não mistura modelos.",
+            ],
         ),
     ]
     return _table(
@@ -996,7 +1010,7 @@ def pca_diagnostico_tmdl() -> str:
 
 
 def tables() -> dict[str, str]:
-    return {
+    emitted = {
         "lojas": lojas_tmdl(),
         "meses": meses_tmdl(),
         "metricas": metricas_tmdl(),
@@ -1009,3 +1023,12 @@ def tables() -> dict[str, str]:
         "pca_variancia": pca_variancia_tmdl(),
         "pca_diagnostico": pca_diagnostico_tmdl(),
     }
+    # Uma tabela emitida mas fora de TABLE_ORDER não entra nos `ref table` do model.tmdl e o
+    # Desktop não a carrega — o visual quebra com "sintaxe incorreta" sem nenhum erro de build.
+    divergentes = set(emitted) ^ set(TABLE_ORDER)
+    if divergentes:
+        raise ValueError(
+            f"tables() e TABLE_ORDER divergem em {sorted(divergentes)}; "
+            "toda tabela nova precisa entrar nos dois."
+        )
+    return emitted

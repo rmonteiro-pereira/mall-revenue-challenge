@@ -123,8 +123,8 @@ export function Dashboard() {
   const [simulationError, setSimulationError] = useState("");
 
   if (history.isPending || models.isPending || pca.isPending) return <Loading />;
-  if (history.error || models.error || pca.error) {
-    return <ErrorState message={(history.error ?? models.error ?? pca.error)?.message ?? "Falha ao carregar."} />;
+  if (history.error || models.error || pca.error || metadata.error) {
+    return <ErrorState message={(history.error ?? models.error ?? pca.error ?? metadata.error)?.message ?? "Falha ao carregar."} />;
   }
 
   const rows = history.data;

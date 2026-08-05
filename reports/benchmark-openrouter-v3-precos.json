@@ -24,12 +24,12 @@
     },
     "deepseek/deepseek-v4-pro": {
       "preco_usd_por_milhao": {
-        "entrada": 0.43,
+        "entrada": 0.435,
         "saida": 0.87
       },
       "tokens_entrada": 649126,
       "tokens_saida": 143411,
-      "custo_estimado_usd": 0.4
+      "custo_estimado_usd": 0.41
     },
     "deepseek/deepseek-v4-flash": {
       "preco_usd_por_milhao": {
@@ -80,6 +80,6 @@
       "observacao": "119/120 execuções do bloco grammar falharam como erro permanente de provider (grammar não suportada na rota Anthropic; Azure/Bedrock sem structured outputs); o custo cobre apenas as chamadas efetivamente respondidas"
     }
   },
-  "custo_total_estimado_usd": 12.13,
+  "custo_total_estimado_usd": 12.14,
   "gasto_apurado_na_execucao_usd": 13.28
 }

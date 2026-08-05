@@ -111,11 +111,13 @@ def modelo_elasticidade(fato: pd.DataFrame) -> dict:
         ),
         "elasticidade": _round(beta),
         "interpretacao": (
-            "+1% de fluxo está associado a +0.93% de vendas/m² na mesma loja. Praticamente "
-            "unitária: o fluxo entra e gasta o de sempre."
+            f"+1% de fluxo está associado a +{beta:.2f}% de vendas/m² na mesma loja. "
+            "Praticamente unitária: o fluxo entra e gasta o de sempre."
         ),
         "ic95": _cluster_ci(fit, "cluster", frame["loja"]),
-        "ic95_metodo": "erro-padrão agrupado por loja (10 clusters)",
+        "ic95_metodo": (
+            f"erro-padrão agrupado por loja ({frame['loja'].nunique()} clusters), IC ±1,96·EP"
+        ),
         "ic95_classico": _cluster_ci(fit, None),
         "ic95_cluster_mes": _cluster_ci(fit, "cluster", frame["mes_num"]),
         "ic95_ressalva": (
@@ -203,6 +205,12 @@ def _validacao_elasticidade(frame: pd.DataFrame) -> dict:
     vencedor = "linear" if diferenca >= 0 else "gbm"
     return {
         "metodo": "leave-one-store-out",
+        "metodo_ressalva": (
+            "o nível da loja reservada (médias de log-vendas e log-fluxo da própria loja) é "
+            "fornecido no teste; só a inclinação vem das outras nove lojas. O recorte valida a "
+            "elasticidade transferida, não a previsão de uma loja totalmente desconhecida — "
+            "essa pergunta é do cold start do notebook 03."
+        ),
         "mae_pct": linear,
         "janela_expansiva_mae_pct": _expansiva_mae_pct(),
         "comparacao_gbm": (
