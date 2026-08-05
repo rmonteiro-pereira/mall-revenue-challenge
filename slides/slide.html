@@ -190,9 +190,9 @@
       <p class="sub">média; faixa 7,2%–10,1% entre lojas (cv 0,14)</p>
     </div>
     <div class="chip">
-      <p class="label">Elasticidade fluxo → vendas</p>
-      <p class="value">0,93</p>
-      <p class="sub">IC95 0,89–0,97 · dentro da mesma loja</p>
+      <p class="label">+10% de fluxo em março</p>
+      <p class="value">+4,3%</p>
+      <p class="sub">de vendas, média por loja · simulador oficial da API</p>
     </div>
     <div class="chip">
       <p class="label">Março vs. média do ano</p>
@@ -202,9 +202,9 @@
 
     <p class="fonte">
       <strong>Procedência:</strong> nenhum número é digitado. Todos saem de
-      <code>reports/</code> (modelo_elasticidade, diagnostico_aluguel, insights),
-      versionados no repositório; a base e seu hash estão declarados em
-      <code>data/processed/_fonte.json</code>, também versionado.
+      <code>reports/</code> (modelo_elasticidade, diagnostico_aluguel, insights), versionados e
+      regenerados por <code>scripts/gera_relatorios_slide.py</code>; a base e seu hash estão
+      declarados em <code>data/processed/_fonte.json</code>, também versionado.
     </p>
   </aside>
 
@@ -213,9 +213,10 @@
     <p class="page-kicker">Insight executivo</p>
     <h1>Mais fluxo, <em>mais aluguel</em></h1>
     <p class="subhead">
-      A receita do shopping é o aluguel, e ele está calibrado nas vendas das lojas, numa razão
-      estável de <b>8,3%</b>. Vendas, por sua vez, seguem o fluxo: elasticidade <b>0,93</b> dentro
-      de cada loja. A alavanca da receita não é subir o preço do m²; é encher o corredor.
+      A receita do shopping é o aluguel, e na amostra ele equivale, em média, a <b>8,3%</b> das
+      vendas das lojas — relação descritiva, sem regra contratual na base. Vendas, por sua vez,
+      seguem o fluxo dentro de cada loja. A alavanca da receita não é subir o preço do m²; é
+      encher o corredor.
     </p>
 
     <div class="charts">
@@ -302,10 +303,10 @@
         <div>
           <h2>Vendas seguem o fluxo</h2>
           <p>
-            Em todas as 10 lojas, r entre <b>0,92</b> e <b>0,97</b>.
-            E os picos vencem por <b>tráfego, não por ticket</b>: vendas por visitante em novembro
-            (<b>0,970</b>) e dezembro (<b>0,962</b>) ficam <em>abaixo</em> da média
-            do ano.
+            Em todas as 10 lojas, r entre <b>0,92</b> e <b>0,97</b>; a elasticidade sazonal
+            fica em <b>≈ 0,93</b> (leitura exploratória, não o simulador). E os picos vencem por
+            <b>tráfego, não por ticket</b>: vendas por visitante em novembro (<b>0,970</b>) e
+            dezembro (<b>0,962</b>) ficam <em>abaixo</em> da média do ano.
           </p>
         </div>
       </div>
@@ -316,8 +317,9 @@
           <h2>Aluguel é consequência, não alavanca</h2>
           <p>
             Subir o m² não faz a loja vender mais: desmediado por loja, r = <b>0,54</b>, e vira
-            <b>0,05</b> descontando também o calendário. O aluguel <em>segue</em> as vendas na
-            razão de <b>8,3%</b>: vendas maiores sustentam aluguel maior na repactuação.
+            <b>0,05</b> descontando também o calendário. O aluguel <em>acompanha</em> as vendas
+            na razão média de <b>8,3%</b> — relação descritiva: a base não contém contratos e
+            nada aqui identifica causalidade.
           </p>
         </div>
       </div>
@@ -328,8 +330,8 @@
           <h2>Março é o alvo</h2>
           <p>
             Único mês sem evento no calendário: <b>−17,1%</b> em vendas com <b>−20,7%</b> de
-            fluxo. É quando as lojas menos sustentam o aluguel, e crescimento ali não disputa
-            espaço com nenhuma data já ocupada.
+            fluxo. É o mês mais fraco do ano, e crescimento ali não disputa espaço com nenhuma
+            data já ocupada.
           </p>
         </div>
       </div>
@@ -340,13 +342,15 @@
       <div>
         <p class="text">
           Campanha de baixa temporada em <b>março</b> mirando fluxo: <b>+10%</b> de visitantes
-          ≈ <b>+9,3%</b> de vendas, ou <b>R$ 138,61 por m²</b> no mês. Na régua de 8,3%, são
-          <b>≈ R$ 11,6/m²</b> a mais de aluguel que as lojas passam a sustentar.
+          ≈ <b>+4,3%</b> de vendas na média das lojas, ou <b>≈ R$ 64,8 por m²</b> no mês —
+          número do simulador oficial, o mesmo servido pela API, pelo dashboard e pelo Power BI.
         </p>
         <p class="caveat">
-          Leitura do modelo condicional, não ROI medido: não há verba de campanha na base. E o
-          aluguel observado só se move no reajuste de julho, então o ganho do shopping vem na
-          repactuação e na saúde do lojista, não no caixa do próprio mês.
+          Cenário condicional associativo, não ROI medido: não há verba de campanha na base. A
+          leitura exploratória por elasticidade sazonal daria mais; os dois estimadores e a
+          divergência estão publicados em reports/insights.json. E se a razão média de 8,3%
+          entre aluguel e vendas se mantiver, mais vendas convivem com mais aluguel — leitura
+          descritiva, não regra contratual.
         </p>
       </div>
     </div>
