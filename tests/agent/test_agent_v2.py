@@ -15,6 +15,11 @@ from shopping_ai.settings import Settings
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 
+def _brl_per_sqm(value: float) -> str:
+    formatted = f"{value:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    return f"R$ {formatted}/m²"
+
+
 def test_historical_answer_has_tool_evidence() -> None:
     settings = Settings(root=REPOSITORY_ROOT)
     service = AgentService(AgentTools(AnalyticsService(settings), PredictionService(settings)))
@@ -81,7 +86,7 @@ def test_follow_up_month_overrides_previous_month() -> None:
     assert response.tool_calls[0].arguments["month_number"] == 3
     assert response.tool_calls[0].result["count"] == 10
     assert "Em março" in response.answer
-    assert "R$ 1.495,95/m²" in response.answer
+    assert _brl_per_sqm(response.tool_calls[0].result["mean"]) in response.answer
 
 
 def test_follow_up_inherits_metric_across_multiple_turns() -> None:
@@ -276,6 +281,11 @@ def test_entity_breakdown_is_compiled_from_semantic_ontology() -> None:
         "metric": "sales_per_sqm",
         "group_by": "category",
     }
+    labels = {
+        group["label"] for group in response.tool_calls[0].result["groups"]
+    }
+    assert labels
+    assert all(label in response.answer for label in labels)
 
 
 def test_entity_alias_resolves_to_category_filter() -> None:
@@ -313,7 +323,7 @@ def test_hallucinated_provider_number_falls_back_to_grounded_answer() -> None:
 
     assert response.answer_type == "historical"
     assert "9.999" not in response.answer
-    assert "1.804,73" in response.answer
+    assert _brl_per_sqm(response.tool_calls[0].result["mean"]) in response.answer
 
 
 def test_provider_implementation_jargon_falls_back_to_natural_answer() -> None:

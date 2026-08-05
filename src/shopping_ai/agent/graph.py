@@ -596,14 +596,11 @@ def _deterministic_answer(name: str, payload: dict[str, Any]) -> tuple[str, Answ
             groups = payload["groups"]
             if not groups:
                 return "Não encontrei grupos para os filtros informados.", "historical"
-            first, last = groups[0], groups[-1]
-            first_value = _metric_value(payload["metric"], first["value"])
-            last_value = _metric_value(payload["metric"], last["value"])
-            return (
-                f"{first['label']} apresenta a maior média, {first_value}; "
-                f"{last['label']} registra {last_value}.",
-                "historical",
+            comparison = "; ".join(
+                f"{group['label']}: {_metric_value(payload['metric'], group['value'])}"
+                for group in groups
             )
+            return f"Médias por grupo, em ordem decrescente: {comparison}.", "historical"
         return (
             f"A diferença entre os períodos é {_pt_decimal(payload['absolute_difference'])}, "
             f"ou {_pt_decimal(payload['percentage_difference'])}%.",
