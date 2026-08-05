@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -99,7 +101,10 @@ def run_eda(settings: Settings | None = None) -> dict[str, Path]:
     _descriptive(frame).to_csv(paths["descriptive"], index=False)
     frame[list(NUMERIC_COLUMNS)].corr(method="pearson").to_csv(paths["pearson"])
     frame[list(NUMERIC_COLUMNS)].corr(method="spearman").to_csv(paths["spearman"])
-    aggregations = {column: ["mean", "median", "std"] for column in NUMERIC_COLUMNS}
+    # pandas-stubs espera list[str | ufunc | Callable]; list é invariante e list[str] não basta.
+    aggregations: dict[str, list[Callable[..., Any] | str | np.ufunc]] = {
+        column: ["mean", "median", "std"] for column in NUMERIC_COLUMNS
+    }
     frame.groupby(["store_id", "store_name"], observed=True).agg(aggregations).to_csv(
         paths["stores"]
     )

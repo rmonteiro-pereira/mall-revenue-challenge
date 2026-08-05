@@ -54,7 +54,7 @@ def run_harness(
     cases_path = cases_path or settings.data_dir / "eval" / "agent_cases.jsonl"
     cases = _read_cases(cases_path)
     rows = asyncio.run(_run(service, cases))
-    report = {
+    report: dict[str, Any] = {
         "evaluation_version": "v2",
         "created_at": datetime.now(UTC).isoformat(),
         "dataset_hash": sha256(cases_path.read_bytes()).hexdigest(),

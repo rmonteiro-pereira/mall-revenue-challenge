@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any, Protocol
 
 from catboost import CatBoostRegressor
 from sklearn.compose import ColumnTransformer
@@ -96,7 +97,15 @@ def build_catboost() -> CatBoostRegressor:
     )
 
 
-PREDICTOR_REGISTRY: dict[str, Callable[[], object]] = {
+class Predictor(Protocol):
+    """Interface mínima compartilhada pelos candidatos (Pipeline sklearn ou CatBoost)."""
+
+    def fit(self, X: Any, y: Any) -> Any: ...
+
+    def predict(self, X: Any) -> Any: ...
+
+
+PREDICTOR_REGISTRY: dict[str, Callable[[], Predictor]] = {
     "dummy": build_dummy,
     "bayesian_ridge": build_bayesian_ridge,
     "gam": build_gam,
@@ -104,7 +113,7 @@ PREDICTOR_REGISTRY: dict[str, Callable[[], object]] = {
 }
 
 
-def create_predictor(name: str) -> object:
+def create_predictor(name: str) -> Predictor:
     try:
         return PREDICTOR_REGISTRY[name]()
     except KeyError as exc:

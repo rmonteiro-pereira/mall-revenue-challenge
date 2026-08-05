@@ -27,7 +27,9 @@ PCA_COLUMNS = (
 
 def bartlett_sphericity(values: np.ndarray) -> tuple[float, float]:
     n_samples, n_features = values.shape
-    determinant = max(float(np.linalg.det(np.corrcoef(values, rowvar=False))), np.finfo(float).eps)
+    determinant = max(
+        float(np.linalg.det(np.corrcoef(values, rowvar=False))), float(np.finfo(float).eps)
+    )
     statistic = -(n_samples - 1 - (2 * n_features + 5) / 6) * np.log(determinant)
     degrees = n_features * (n_features - 1) / 2
     return float(statistic), float(chi2.sf(statistic, degrees))

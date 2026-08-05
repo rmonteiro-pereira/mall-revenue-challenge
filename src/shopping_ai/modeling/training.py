@@ -17,6 +17,7 @@ from shopping_ai.modeling.registry import (
     NOWCAST_FEATURES,
     PREDICTOR_REGISTRY,
     TARGET,
+    build_catboost,
     build_nowcast_bayesian_ridge,
     create_predictor,
 )
@@ -123,7 +124,7 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
         )
     nowcast.fit(frame[list(NOWCAST_FEATURES)], frame[TARGET])
     joblib.dump(nowcast, nowcast_model_path)
-    nowcast_residuals = np.asarray(nowcast_residuals, dtype=float)
+    nowcast_residual_array = np.asarray(nowcast_residuals, dtype=float)
     temporal = validate_temporal(
         frame, champion_name, residual_interval=(interval[0], interval[1])
     )
@@ -154,11 +155,11 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
             "model_version": f"conditional-nowcast-{run_id}",
             "features": list(NOWCAST_FEATURES),
             "oof_validation": "rolling_origin_months_4_to_12",
-            "oof_mae": float(np.abs(nowcast_residuals).mean()),
-            "oof_rmse": float(np.sqrt(np.mean(nowcast_residuals**2))),
+            "oof_mae": float(np.abs(nowcast_residual_array).mean()),
+            "oof_rmse": float(np.sqrt(np.mean(nowcast_residual_array**2))),
             "residual_interval_95": [
-                float(np.quantile(nowcast_residuals, 0.025)),
-                float(np.quantile(nowcast_residuals, 0.975)),
+                float(np.quantile(nowcast_residual_array, 0.025)),
+                float(np.quantile(nowcast_residual_array, 0.975)),
             ],
             "purpose": (
                 "Conditional same-month scenario using observed or assumed contemporaneous flow; "
@@ -200,7 +201,8 @@ def train_models(settings: Settings | None = None) -> dict[str, Path | str]:
     importance_frame.to_csv(importance_path, index=False)
     importance_frame.to_parquet(settings.gold_dir / "explanations.parquet", index=False)
 
-    catboost = create_predictor("catboost")
+    # Fábrica concreta (mesma do registro) porque get_feature_importance é específico do CatBoost.
+    catboost = build_catboost()
     catboost.fit(frame[list(FEATURES)], frame[TARGET])
     shap_values = catboost.get_feature_importance(
         Pool(

@@ -47,20 +47,20 @@ class ValidationResult:
             bootstrap_metrics.append(
                 (np.mean(np.abs(sample_residuals)), np.sqrt(np.mean(np.square(sample_residuals))))
             )
-        bootstrap_metrics = np.asarray(bootstrap_metrics)
+        bootstrap_array = np.asarray(bootstrap_metrics)
         return {
             "model": self.model_name,
             "strategy": self.strategy,
             "mae": pooled_mae,
             "mean_fold_mae": float(metrics["mae"].mean()),
             "mae_std": float(metrics["mae"].std(ddof=1)),
-            "mae_ci_low": float(np.quantile(bootstrap_metrics[:, 0], 0.025)),
-            "mae_ci_high": float(np.quantile(bootstrap_metrics[:, 0], 0.975)),
+            "mae_ci_low": float(np.quantile(bootstrap_array[:, 0], 0.025)),
+            "mae_ci_high": float(np.quantile(bootstrap_array[:, 0], 0.975)),
             "rmse": pooled_rmse,
             "mean_fold_rmse": float(metrics["rmse"].mean()),
             "rmse_std": float(metrics["rmse"].std(ddof=1)),
-            "rmse_ci_low": float(np.quantile(bootstrap_metrics[:, 1], 0.025)),
-            "rmse_ci_high": float(np.quantile(bootstrap_metrics[:, 1], 0.975)),
+            "rmse_ci_low": float(np.quantile(bootstrap_array[:, 1], 0.025)),
+            "rmse_ci_high": float(np.quantile(bootstrap_array[:, 1], 0.975)),
             "r2": float(r2_score(actual, predicted)),
             "smape": float(
                 np.mean(np.where(denominator == 0, 0, 2 * np.abs(predicted - actual) / denominator))
@@ -245,7 +245,7 @@ def paired_rmse_fold_bootstrap(
     merged = champion.predictions[keys + ["residual"]].merge(
         challenger.predictions[keys + ["residual"]], on=keys, suffixes=("_a", "_b")
     )
-    grouped = {fold: part for fold, part in merged.groupby("fold")}
+    grouped = {str(fold): part for fold, part in merged.groupby("fold")}
     folds = np.array(sorted(grouped))
     rng = np.random.default_rng(seed)
     diffs = np.empty(n_boot)

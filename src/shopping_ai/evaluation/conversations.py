@@ -91,7 +91,7 @@ def resolve_judge_model(producer_model: str, judge_model: str | None) -> str | N
         )
     return judge_model
 
-JUDGE_RESPONSE_FORMAT = {
+JUDGE_RESPONSE_FORMAT: dict[str, Any] = {
     "type": "json_schema",
     "json_schema": {
         "name": "conversation_judgment",

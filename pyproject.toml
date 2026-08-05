@@ -42,10 +42,14 @@ notebooks = [
 dev = [
     "jsonschema>=4.23,<5",
     "mypy>=1.14,<2",
+    "pandas-stubs>=2.2,<2.3",
     "playwright>=1.48,<2",
     "pytest>=8.3,<10",
     "pytest-cov>=6,<8",
     "ruff>=0.9,<1",
+    "scipy-stubs>=1.14,<2",
+    "types-jsonschema>=4.23,<5",
+    "types-pyyaml>=6.0,<7",
 ]
 
 [project.scripts]
@@ -83,3 +87,12 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 python_version = "3.12"
 warn_unused_ignores = true
 check_untyped_defs = true
+
+# Bibliotecas sem stubs nem py.typed: ignora só o import, módulo a módulo.
+[[tool.mypy.overrides]]
+module = [
+    "catboost.*",
+    "joblib.*",
+    "sklearn.*",
+]
+ignore_missing_imports = true

@@ -6,6 +6,15 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+AnswerType = Literal[
+    "historical",
+    "predictive",
+    "simulation",
+    "explanation",
+    "clarification",
+    "refusal",
+]
+
 
 class ConversationMessage(BaseModel):
     role: Literal["user", "assistant"]
@@ -26,14 +35,7 @@ class ToolCall(BaseModel):
 
 class AgentResponse(BaseModel):
     answer: str
-    answer_type: Literal[
-        "historical",
-        "predictive",
-        "simulation",
-        "explanation",
-        "clarification",
-        "refusal",
-    ]
+    answer_type: AnswerType
     evidence: list[dict[str, Any]] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
     tool_calls: list[ToolCall] = Field(default_factory=list)

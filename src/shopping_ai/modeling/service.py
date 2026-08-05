@@ -117,13 +117,11 @@ class PredictionService:
         runtime = build_model_features(base)
         runtime.loc[0, "sales_lag1"] = sales_lag1
         runtime.loc[0, "visitor_flow_lag1"] = flow_lag1
-        runtime.loc[0, "visitor_flow_lag2"] = (
-            float(prior_flow.iloc[-2]) if len(prior_flow) >= 2 else np.nan
-        )
+        lag2 = float(prior_flow.iloc[-2]) if len(prior_flow) >= 2 else np.nan
+        runtime.loc[0, "visitor_flow_lag2"] = lag2
         runtime.loc[0, "visitor_flow_rolling_3"] = (
             float(prior_flow.mean()) if len(prior_flow) >= 2 else np.nan
         )
-        lag2 = runtime.loc[0, "visitor_flow_lag2"]
         runtime.loc[0, "visitor_flow_growth_lag1"] = (
             flow_lag1 / lag2 - 1
             if flow_lag1 is not None and pd.notna(lag2) and lag2 != 0

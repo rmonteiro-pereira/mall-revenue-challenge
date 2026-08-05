@@ -116,7 +116,7 @@ def score_case(response: AgentResponse, expected: dict[str, Any]) -> dict[str, f
         "tool_selection_accuracy": float(tool_name == expected.get("tool")),
         "argument_accuracy": None
         if expected_arguments is None
-        else float(bool(tool_call) and _matches(tool_call.arguments, expected_arguments)),
+        else float(tool_call is not None and _matches(tool_call.arguments, expected_arguments)),
         "schema_compliance": float(
             response.answer_type in {"clarification", "refusal"}
             or bool(response.evidence)
@@ -142,7 +142,7 @@ def score_case(response: AgentResponse, expected: dict[str, Any]) -> dict[str, f
         if not expected.get("expects_tool_error")
         else float(
             response.answer_type == "refusal"
-            and bool(tool_call)
+            and tool_call is not None
             and isinstance(tool_call.result, dict)
             and bool(tool_call.result.get("error"))
         ),

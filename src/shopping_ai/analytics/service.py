@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, cast
 
 import duckdb
 import pandas as pd
 import yaml
 
 from shopping_ai.settings import Settings, load_settings
+
+
+def _records(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    """Every frame served here has string column labels; pandas-stubs only knows Hashable."""
+    return cast("list[dict[str, Any]]", frame.to_dict(orient="records"))
 
 
 class AnalyticsService:
@@ -28,11 +33,8 @@ class AnalyticsService:
 
     def stores(self) -> list[dict[str, str]]:
         frame = self._parquet("dashboard_metrics.parquet")
-        return (
-            frame[["store_id", "store_name"]]
-            .drop_duplicates()
-            .sort_values("store_name")
-            .to_dict(orient="records")
+        return _records(
+            frame[["store_id", "store_name"]].drop_duplicates().sort_values("store_name")
         )
 
     def history(
@@ -48,7 +50,7 @@ class AnalyticsService:
             frame = frame[frame["month_number"] == month_number]
         frame = frame.sort_values(["month_number", "store_id"])
         json_safe = frame.astype(object).where(pd.notna(frame), None)
-        return json_safe.to_dict(orient="records")
+        return _records(json_safe)
 
     def query_business_metrics(
         self,
@@ -227,7 +229,7 @@ class AnalyticsService:
 
     def leaderboard(self) -> list[dict[str, Any]]:
         path = self.settings.artifacts_dir / "models" / "model_leaderboard.csv"
-        return pd.read_csv(path).to_dict(orient="records")
+        return _records(pd.read_csv(path))
 
     def validation_predictions(
         self, *, model: str | None = None, store_id: str | None = None
@@ -240,7 +242,7 @@ class AnalyticsService:
         frame = frame[frame["model"] == model]
         if store_id:
             frame = frame[frame["store_id"] == store_id]
-        return frame.sort_values(["month_number", "store_id"]).to_dict(orient="records")
+        return _records(frame.sort_values(["month_number", "store_id"]))
 
     def metadata(self) -> dict[str, Any]:
         model_path = self.settings.artifacts_dir / "models" / "champion_metadata.json"

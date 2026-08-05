@@ -9,7 +9,7 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
-from shopping_ai.agent.contracts import AgentRequest, AgentResponse, ToolCall
+from shopping_ai.agent.contracts import AgentRequest, AgentResponse, AnswerType, ToolCall
 from shopping_ai.agent.guards import in_scope, unsupported_data_reason, validate_numeric_grounding
 from shopping_ai.agent.tools import AgentTools
 from shopping_ai.data.contracts import MONTH_TO_NUMBER
@@ -23,7 +23,7 @@ class AgentState(TypedDict, total=False):
     arguments: dict[str, Any]
     payload: dict[str, Any]
     answer: str
-    answer_type: str
+    answer_type: AnswerType
     error: str
     error_type: str
     response: AgentResponse
@@ -400,6 +400,7 @@ def _provider_history(request: AgentRequest) -> list[dict[str, str]]:
 def _percentage_change(query: str) -> float | None:
     normalized = query.casefold()
     match = re.search(r"([-+]?\d+(?:[.,]\d+)?)\s*%", normalized)
+    value: float | None
     if match:
         value = float(match.group(1).replace(",", "."))
     else:
@@ -579,7 +580,7 @@ def _historical_answer(payload: dict[str, Any]) -> str:
     )
 
 
-def _deterministic_answer(name: str, payload: dict[str, Any]) -> tuple[str, str]:
+def _deterministic_answer(name: str, payload: dict[str, Any]) -> tuple[str, AnswerType]:
     if name == "query_business_metrics":
         analysis = payload["analysis"]
         if analysis == "summary":
@@ -742,7 +743,7 @@ def build_agent_graph(
     async def compose(state: AgentState) -> AgentState:
         if state.get("error"):
             return state
-        answer_type: str
+        answer_type: AnswerType
         if provider:
             try:
                 answer = await provider.compose(

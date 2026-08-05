@@ -42,7 +42,9 @@ def _schema_path(url: str) -> Path:
 def _retrieve(url: str) -> Resource:
     path = _schema_path(url)
     if not path.exists():
-        raise NoSuchResource(ref=url)
+        # Positional: o attrs de `referencing` é embrulhado num decorador próprio e o
+        # mypy não enxerga o __init__ sintetizado (ref é o único campo posicional).
+        raise NoSuchResource(url)
     return Resource.from_contents(json.loads(path.read_text(encoding="utf-8-sig")))
 
 
