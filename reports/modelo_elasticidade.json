@@ -1,6 +1,7 @@
 {
   "tipo": "log(vendas) ~ FE loja + log(fluxo)",
   "formula": "log_vendas ~ C(loja) + log_fluxo",
+  "papel": "análise exploratória do mecanismo sazonal. O número operacional de cenário é o conditional nowcast servido pela API (reports/insights.json, bloco 'nowcast_oficial'); esta elasticidade não alimenta o simulador.",
   "elasticidade": 0.9297,
   "interpretacao": "+1% de fluxo está associado a +0.93% de vendas/m² na mesma loja. Praticamente unitária: o fluxo entra e gasta o de sempre.",
   "ic95": [
@@ -9,14 +10,14 @@
   ],
   "ic95_metodo": "erro-padrão agrupado por loja (10 clusters)",
   "ic95_classico": [
-    0.8631,
-    0.9963
+    0.8639,
+    0.9955
   ],
   "ic95_cluster_mes": [
     0.8268,
     1.0326
   ],
-  "ic95_ressalva": "10 clusters é pouco; a variância agrupada é ela mesma viesada para baixo. Os três intervalos estão aqui de propósito — a conclusão (elasticidade próxima de 1) não muda entre eles. As duas dependências existem, e não são a mesma coisa. A serial dentro da loja está MEDIDA: o teste de Wooldridge rejeita ausência de correlação serial e o DW de painel fica abaixo de 2 (bloco `autocorrelacao` em reports/diagnosticos.json); é ela que o agrupamento por loja absorve. A transversal dentro do mês — o fluxo é sinal do shopping, e num mesmo mês as lojas sobem e descem juntas — está ARGUMENTADA e não testada: nenhum teste de dependência transversal foi rodado nesta base. Agrupando por mês o IC alarga para [0.83, 1.03] e passa a incluir 1,0, o que reforça 'praticamente unitária'; o que não sobrevive é a precisão do IC por loja. O `ic95_classico` supõe ausência das duas, e a serial está medida — ele é estreito demais e está publicado como contraste, não como alternativa ao de manchete.",
+  "ic95_ressalva": "10 clusters é pouco; a variância agrupada é ela mesma viesada para baixo. Os três intervalos estão aqui de propósito — a conclusão (elasticidade próxima de 1) não muda entre eles. As duas dependências existem, e não são a mesma coisa. A serial dentro da loja é a que o agrupamento por loja absorve; a transversal dentro do mês — o fluxo é sinal do shopping, e num mesmo mês as lojas sobem e descem juntas — está ARGUMENTADA e não testada nesta base. Agrupando por mês o IC alarga e passa a incluir 1,0, o que reforça 'praticamente unitária'; o que não sobrevive é a precisão do IC por loja. O 'ic95_classico' supõe ausência das duas dependências — ele é estreito demais e está publicado como contraste, não como alternativa ao de manchete.",
   "r2": 0.9675,
   "n_obs": 120,
   "corr_por_loja": {
@@ -39,16 +40,16 @@
   "aviso": "não incluir FE de mês junto com log(fluxo): são colineares e a elasticidade infla para ~1.36",
   "elasticidade_com_fe_mes": 1.3552,
   "elasticidade_com_fe_mes_r2": 0.994,
-  "por_que_nao_empilhar": "O fluxo é sinal sazonal do shopping — correlação mínima entre lojas 0.876. FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o coeficiente do fluxo passa a absorver desvio idiossincrático e vai para 1.3552. O modelo saturado ajusta melhor e informa pior.",
+  "por_que_nao_empilhar": "O fluxo é sinal sazonal do shopping — as lojas sobem e descem juntas. FE de mês e log(fluxo) medem quase a mesma coisa; com os dois no modelo o coeficiente do fluxo passa a absorver desvio idiossincrático. O modelo saturado ajusta melhor e informa pior.",
   "vif_log_fluxo": 2.7028,
   "vif_log_fluxo_com_fe_mes": 42.8592,
-  "vif_nota": "Fator de inflação da variância de log(fluxo). Sozinho no modelo condicional ele é 2.70; acrescentando FE de mês vai para 42.86 — 15.9x, e o erro-padrão do coeficiente é multiplicado por 4.0. Corte usual: 10. É a medida da colinearidade que `por_que_nao_empilhar` afirma. Diagnóstico completo em reports/diagnosticos.json.",
+  "vif_nota": "Fator de inflação da variância de log(fluxo), 1/(1-R²) da regressão auxiliar contra os demais regressores. Corte usual: 10. É a medida da colinearidade que 'por_que_nao_empilhar' afirma; recomputável rodando este gerador.",
   "validacao": {
     "metodo": "leave-one-store-out",
     "mae_pct": 4.234,
     "janela_expansiva_mae_pct": 6.127,
-    "comparacao_gbm": "linear ganha por 0,142 p.p. de MAE",
-    "detalhe": "reports/validacao.json"
+    "comparacao_gbm": "linear ganha por 0.279 p.p. de MAE (GBM seed 42 sobre a mesma variação within)",
+    "detalhe": "recomputável por scripts/gera_relatorios_slide.py"
   },
   "fonte_dos_dados": {
     "rotulo": "empregador",
@@ -61,6 +62,7 @@
     "descricao": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos.",
     "descricao_por": "fundação, campo 'nota'",
     "linhas_conferidas": 120,
-    "aviso_reproducao": "uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos"
+    "aviso_reproducao": "uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos",
+    "gerado_por": "scripts/gera_relatorios_slide.py"
   }
 }

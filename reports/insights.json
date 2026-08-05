@@ -175,54 +175,108 @@
   "cenario_marco": {
     "cenario": "campanha de baixa temporada em março",
     "por_que_marco": "único mês sem evento no calendário e o mais fraco do ano junto com janeiro: vendas -17.1% e fluxo -20.7% contra a média anual. É o buraco que a operação pode atacar sem competir com um evento já existente.",
-    "elasticidade_usada": 0.9297,
-    "base_marco": {
-      "vendas_m2_media": 1495.95,
-      "fluxo_mil_medio": 6.181
-    },
-    "grade": [
-      {
-        "lift_fluxo_pct": 5.0,
-        "ganho_vendas_pct": 4.64,
-        "vendas_m2_projetada": 1565.37,
-        "ganho_r$_por_m2": 69.42
-      },
-      {
-        "lift_fluxo_pct": 10.0,
-        "ganho_vendas_pct": 9.27,
-        "vendas_m2_projetada": 1634.56,
-        "ganho_r$_por_m2": 138.61
-      },
-      {
-        "lift_fluxo_pct": 15.0,
-        "ganho_vendas_pct": 13.88,
-        "vendas_m2_projetada": 1703.52,
-        "ganho_r$_por_m2": 207.57
-      },
-      {
-        "lift_fluxo_pct": 20.0,
-        "ganho_vendas_pct": 18.47,
-        "vendas_m2_projetada": 1772.28,
-        "ganho_r$_por_m2": 276.33
+    "nowcast_oficial": {
+      "estimador": "PredictionService.simulate — o conditional nowcast servido em /simulations pela API, consumido pelo dashboard web e exportado para o Power BI em powerbi/dados_apoio/cenario_fluxo.csv. Mesmo código, mesmo número nas quatro superfícies.",
+      "cenario": "fluxo de março +10%, aluguel e categoria observados",
+      "ganho_vendas_pct_media_das_lojas": 4.34,
+      "ganho_vendas_pct_mediana": 4.35,
+      "ganho_vendas_pct_agregado": 4.09,
+      "ganho_r$_por_m2_medio": 64.81,
+      "por_loja": {
+        "Beleza Pura": {
+          "diferenca_pct": 3.98,
+          "diferenca_r$_por_m2": 67.84
+        },
+        "Brinquedo Mania": {
+          "diferenca_pct": 4.94,
+          "diferenca_r$_por_m2": 58.72
+        },
+        "Calçados Prime": {
+          "diferenca_pct": 4.34,
+          "diferenca_r$_por_m2": 62.5
+        },
+        "Casa & Estilo": {
+          "diferenca_pct": 5.36,
+          "diferenca_r$_por_m2": 59.14
+        },
+        "Esporte Total": {
+          "diferenca_pct": 4.28,
+          "diferenca_r$_por_m2": 67.53
+        },
+        "Joias Elegance": {
+          "diferenca_pct": 2.02,
+          "diferenca_r$_por_m2": 45.3
+        },
+        "Livraria Horizonte": {
+          "diferenca_pct": 5.89,
+          "diferenca_r$_por_m2": 48.34
+        },
+        "Moda Viva": {
+          "diferenca_pct": 4.35,
+          "diferenca_r$_por_m2": 72.67
+        },
+        "Sabor Gourmet": {
+          "diferenca_pct": 4.68,
+          "diferenca_r$_por_m2": 84.83
+        },
+        "Tech Center": {
+          "diferenca_pct": 3.56,
+          "diferenca_r$_por_m2": 81.27
+        }
       }
-    ],
-    "manchete": "+10% de fluxo em março ≈ +9.3% de vendas, ou +R$ 138.61 por m² no mês, contra uma base de R$ 1495.95/m².",
-    "ganho_r$_por_m2_por_loja_lift10": {
-      "Beleza Pura": 146.94,
-      "Brinquedo Mania": 109.91,
-      "Calçados Prime": 121.81,
-      "Casa & Estilo": 111.75,
-      "Esporte Total": 130.25,
-      "Joias Elegance": 203.55,
-      "Livraria Horizonte": 85.85,
-      "Moda Viva": 136.29,
-      "Sabor Gourmet": 159.96,
-      "Tech Center": 179.74
     },
+    "manchete": "+10% de fluxo em março ≈ +4.3% de vendas na média das lojas (mediana +4.3%), ou +R$ 64.81 por m² no mês — número do conditional nowcast, o mesmo servido pela API, pelo dashboard e pelo Power BI.",
+    "leitura_exploratoria_elasticidade": {
+      "papel": "análise exploratória: elasticidade log-log com FE de loja sobre variação sazonal. NÃO é o simulador operacional e produz ganho maior que o nowcast; a divergência está declarada em 'divergencia_dos_estimadores'.",
+      "elasticidade_usada": 0.9297,
+      "base_marco": {
+        "vendas_m2_media": 1495.95,
+        "fluxo_mil_medio": 6.181
+      },
+      "grade": [
+        {
+          "lift_fluxo_pct": 5.0,
+          "ganho_vendas_pct": 4.64,
+          "vendas_m2_projetada": 1565.37,
+          "ganho_r$_por_m2": 69.42
+        },
+        {
+          "lift_fluxo_pct": 10.0,
+          "ganho_vendas_pct": 9.27,
+          "vendas_m2_projetada": 1634.56,
+          "ganho_r$_por_m2": 138.61
+        },
+        {
+          "lift_fluxo_pct": 15.0,
+          "ganho_vendas_pct": 13.88,
+          "vendas_m2_projetada": 1703.52,
+          "ganho_r$_por_m2": 207.57
+        },
+        {
+          "lift_fluxo_pct": 20.0,
+          "ganho_vendas_pct": 18.47,
+          "vendas_m2_projetada": 1772.28,
+          "ganho_r$_por_m2": 276.33
+        }
+      ],
+      "ganho_r$_por_m2_por_loja_lift10": {
+        "Beleza Pura": 146.94,
+        "Brinquedo Mania": 109.91,
+        "Calçados Prime": 121.81,
+        "Casa & Estilo": 111.76,
+        "Esporte Total": 130.25,
+        "Joias Elegance": 203.55,
+        "Livraria Horizonte": 85.85,
+        "Moda Viva": 136.3,
+        "Sabor Gourmet": 159.96,
+        "Tech Center": 179.74
+      }
+    },
+    "divergencia_dos_estimadores": "a elasticidade sazonal (≈0,93) responde 'como vendas e fluxo covariam ao longo do ano dentro da loja'; o nowcast condicional responde 'o que o modelo publicado prevê se o fluxo de março subir 10%, tudo o mais constante'. O segundo é o número operacional e o que o simulador entrega; o primeiro explica o mecanismo e tende a superestimar campanha, porque variação sazonal de fluxo carrega calendário junto.",
     "ressalvas": [
       "é uma leitura do modelo condicional, não um efeito de campanha medido — não há verba de campanha nos dados, então nada aqui estima ROI",
       "converter R$/m² em R$ totais exige a área (GLA) de cada loja, que não está na base; por isso GLA encabeça a lista de dados que eu pediria",
-      "a elasticidade vem de variação sazonal do fluxo; supor que fluxo induzido por campanha gasta como fluxo sazonal é uma extrapolação, e o achado 'eventos trazem gente, não ticket' sugere que o ticket induzido tende a ser igual ou menor"
+      "supor que fluxo induzido por campanha gasta como fluxo observado é uma extrapolação, e o achado 'eventos trazem gente, não ticket' sugere que o ticket induzido tende a ser igual ou menor"
     ]
   },
   "extremos_do_ano": {
@@ -260,6 +314,7 @@
     "descricao": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos.",
     "descricao_por": "fundação, campo 'nota'",
     "linhas_conferidas": 120,
-    "aviso_reproducao": "uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos"
+    "aviso_reproducao": "uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos",
+    "gerado_por": "scripts/gera_relatorios_slide.py"
   }
 }

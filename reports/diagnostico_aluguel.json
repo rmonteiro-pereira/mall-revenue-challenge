@@ -12,7 +12,7 @@
       "leitura": "o aluguel varia 9.9x mais entre lojas do que dentro da loja. É um atributo de loja: identifica qual loja é, não o que ela poderia fazer diferente. A correlação agrupada com vendas mede 'lojas caras vendem mais', que é seleção, não efeito."
     },
     {
-      "motivo": "causalidade inversa (aluguel percentual)",
+      "motivo": "razão aluguel/vendas estreita (compatível com aluguel percentual)",
       "aluguel_pct_vendas_por_loja": {
         "Joias Elegance": 7.2456,
         "Tech Center": 7.3323,
@@ -31,12 +31,12 @@
       ],
       "media_simples_das_lojas_pct": 8.3422,
       "agregado_soma_aluguel_sobre_soma_vendas_pct": 8.1625,
-      "estimador_nota": "'media_simples_das_lojas_pct' é a média das 10 razões por loja, cada loja pesando igual. 'agregado' soma R$/m² de aluguel e de vendas antes de dividir, o que pesa cada loja pelo seu volume por m² — e, sem a área (GLA), nenhum dos dois é a fração de aluguel do shopping em R$. Cite sempre a faixa 7.25%–10.10% com o estimador ao lado.",
+      "estimador_nota": "'media_simples_das_lojas_pct' é a média das 10 razões por loja, cada loja pesando igual. 'agregado' soma R$/m² de aluguel e de vendas antes de dividir, o que pesa cada loja pelo seu volume por m² — e, sem a área (GLA), nenhum dos dois é a fração de aluguel do shopping em R$. Cite sempre a faixa com o estimador ao lado.",
       "cv_medio_da_razao_dentro_da_loja": 0.142,
-      "leitura": "o aluguel roda entre 7.25% e 10.10% das vendas — é aluguel percentual. O aluguel segue as vendas por contrato, então 'aluguel alto causa vendas altas' inverte a seta. Regredir vendas em aluguel aqui é regredir vendas em uma fração das próprias vendas."
+      "leitura": "a razão aluguel/vendas roda numa faixa estreita por loja — padrão compatível com contrato de aluguel percentual, hipótese que a base não permite verificar: não há cláusulas contratuais nos dados. Se valer, 'aluguel alto causa vendas altas' inverte a seta; no mínimo, regredir vendas em aluguel aqui é regredir vendas em algo que acompanha as próprias vendas."
     },
     {
-      "motivo": "artefato de calendário (reajuste contratual em julho)",
+      "motivo": "artefato de calendário (degrau único em julho)",
       "indice_aluguel_por_mes": {
         "1": 0.9841,
         "2": 0.9813,
@@ -56,7 +56,7 @@
       "degrau_pct": 3.4344,
       "corr_within_demeanado": 0.5427,
       "corr_within_removendo_o_semestre": 0.0535,
-      "leitura": "o aluguel dá um degrau único de +3.43% em julho e fica plano dos dois lados — é reajuste contratual, não resposta a nada. Como o segundo semestre também é o mais forte em vendas, o degrau produz correlação sozinho. Tirando a média por loja E por semestre, a correlação within cai de 0.543 para 0.053: o que restava era o calendário."
+      "leitura": "o aluguel dá um degrau único de +3.43% em julho e fica plano dos dois lados — padrão de reajuste em data fixa, não resposta a desempenho. Como o segundo semestre também é o mais forte em vendas, o degrau produz correlação sozinho. Tirando a média por loja E por semestre, a correlação within cai de 0.543 para 0.053: o que restava era o calendário."
     }
   ],
   "correlacoes": {
@@ -72,7 +72,7 @@
     },
     "estimadores": "'within_media_das_correlacoes_por_loja' calcula uma correlação por loja e tira a média das 10 — cada loja pesa igual. 'within_demeanado' subtrai a média da loja de cada série e correlaciona tudo junto — lojas com mais variação pesam mais. Mesma conclusão, números diferentes; os dois estão aqui para que quem recomputar encontre o seu."
   },
-  "conclusao": "Os três motivos são independentes: mesmo que um caísse, os outros dois seguem de pé. O aluguel entra no PC1 agrupado porque marca qualidade de loja; ele não é um botão que a operação possa girar para vender mais. O botão que existe nesses dados é o fluxo.",
+  "conclusao": "Os três motivos são independentes: mesmo que um caísse, os outros dois seguem de pé. O aluguel entra no PC1 agrupado porque marca qualidade de loja; nada aqui mostra que ele seja um botão que a operação possa girar para vender mais. O botão que existe nesses dados é o fluxo.",
   "fonte_dos_dados": {
     "rotulo": "empregador",
     "arquivo_lido": "data/processed/fato_loja_mes.csv",
@@ -84,6 +84,7 @@
     "descricao": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos.",
     "descricao_por": "fundação, campo 'nota'",
     "linhas_conferidas": 120,
-    "aviso_reproducao": "uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos"
+    "aviso_reproducao": "uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos",
+    "gerado_por": "scripts/gera_relatorios_slide.py"
   }
 }
