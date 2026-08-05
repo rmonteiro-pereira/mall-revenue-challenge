@@ -41,14 +41,16 @@ números:
 
 O resumo de uma lâmina pedido pelo desafio fica em [`slides/slide.html`](slides/slide.html),
 em 16:9 no formato do PowerPoint, com [PDF](slides/slide.pdf) pronto para apresentação. Ele usa a
-paleta e os componentes dos dois dashboards, e todo número vem de `reports/*.json`; nenhum é
-digitado. Para regerar o PNG e o PDF a partir do HTML: `node apps/web/scripts/render-slide.mjs`.
+paleta e os componentes dos dois dashboards, e cada número exibido é verificado automaticamente
+contra `reports/*.json` por `tests/test_slide_sync.py`; os artefatos são regenerados por
+`scripts/gera_relatorios_slide.py`. Para regerar o PNG e o PDF a partir do HTML:
+`node apps/web/scripts/render-slide.mjs`.
 
 ![Slide de insights: Mais fluxo, mais aluguel](slides/slide.png)
 
 ### Demo gravada
 
-[▶ Assistir à demonstração completa (MP4, 2min11s)](reports/demo/shopping-intelligence-demo.mp4)
+[▶ Assistir à demonstração completa (MP4, 2min10s)](reports/demo/shopping-intelligence-demo.mp4)
 
 A gravação percorre a interface real em 1920×1080: cross-filter, filtros combinados,
 drill-through, Analytics, PCA, comparação de modelos, simulador, conversa multi-turno com o agente
@@ -115,13 +117,14 @@ drill-through por loja, páginas analíticas, simulador conectado à API e assis
 - 36 casos determinísticos de agente, 92 turnos conversacionais (regressão + adversarial) e
   LLM-as-judge offline com política anti-autoavaliação calibrada.
 - Benchmark multi-LLM com telemetria de streaming (TTFT, tokens/s): 5 modelos locais via Ollama e
-  7 modelos de API via OpenRouter — 2.880 execuções, todas julgadas offline, e leaderboard
-  unificado local × API.
+  7 modelos de API via OpenRouter — 2.880 execuções no total; o judge offline agrega os 2.760
+  registros com resposta (1.200 locais + 1.560 remotos, fora o bloco grammar do Opus) num
+  leaderboard unificado local × API.
 - Checkpoint com resume seletivo (reexecuta só falhas transientes) e backoff para limites de taxa.
 
 **Comunicação e operação**
 
-- Demo gravada (2min11s), slide executivo de uma lâmina na linguagem visual dos dashboards e
+- Demo gravada (2min10s), slide executivo de uma lâmina na linguagem visual dos dashboards e
   relatório técnico; todo número rastreável a `reports/` e `data/processed/`.
 - CLI única (`shopping`), Docker Compose, logs estruturados, MLflow e Langfuse opcionais.
 
@@ -198,7 +201,7 @@ flowchart LR
 - **API:** endpoints tipados para histórico, metadados, EDA, PCA, leaderboard, previsões,
   simulações, explicações e consultas ao agente. Cada resposta HTTP recebe um `X-Request-ID`.
 - **Dashboard web:** visão executiva responsiva com filtros por loja, mês, trimestre e evento,
-  filtragem por elementos dos gráficos, drill-down por loja, páginas de analytics, PCA, modelos,
+  filtragem por elementos dos gráficos, drill-through por loja, páginas de analytics, PCA, modelos,
   simulador e assistente preditivo.
 - **Agente:** grafo de escopo, seleção de ferramenta, execução, composição e validação. O LLM não
   calcula métricas; ele escolhe entre ferramentas validadas e redige respostas a partir do payload.
@@ -366,7 +369,7 @@ demais custos do runner.
 ### Bateria remota OpenRouter — v3, modelos de API
 
 Executada em 4 de agosto de 2026 sobre os mesmos 40 casos, dois modos e três repetições da bateria
-local: **1.680 execuções** contra sete modelos de API, custo estimado de **US$ 12,13** pelos
+local: **1.680 execuções** contra sete modelos de API, custo estimado de **US$ 12,14** pelos
 tokens persistidos na telemetria (o gasto apurado no momento da execução, incluindo tentativas
 repetidas e sondagens pré-bateria, foi US$ 13,28). O transporte remove por modelo apenas os parâmetros que o catálogo da
 OpenRouter não declara (`seed` no Opus 5, `temperature` nos GPT-5.6), registra o descarte na
@@ -380,7 +383,7 @@ que os scorers comparam.
 | `minimax/minimax-m3` | **90,00%** | 92,50% | 87,50% | 1,406 s | 45,03 | 1h19m31s | US$ 0,37 |
 | `anthropic/claude-opus-5` | **90,00%** | n/d¹ | 90,00% | 2,407 s | **90,70** | 42m18s | US$ 4,96 |
 | `deepseek/deepseek-v4-flash` | **89,58%** | 91,67% | 87,50% | 1,361 s | 64,23 | 47m14s | **US$ 0,13** |
-| `deepseek/deepseek-v4-pro` | **87,08%** | 87,50% | 86,67% | 2,416 s | 50,56 | 1h25m21s | US$ 0,40 |
+| `deepseek/deepseek-v4-pro` | **87,08%** | 87,50% | 86,67% | 2,416 s | 50,56 | 1h25m21s | US$ 0,41 |
 | `openai/gpt-5.6-sol` | **85,83%** | 85,83% | 85,83% | 1,483 s | 58,46 | 34m50s | US$ 4,42 |
 | `z-ai/glm-5.2` | **78,75%** | 80,83% | 76,67% | 0,958 s | 53,69 | 1h19m59s | US$ 0,99 |
 

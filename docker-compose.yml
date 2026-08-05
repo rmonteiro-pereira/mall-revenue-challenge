@@ -10,11 +10,15 @@ services:
       - ./data:/app/data
       - ./artifacts:/app/artifacts
   web:
-    build: ./apps/web
+    build:
+      context: ./apps/web
+      args:
+        # Incorporado no build (NEXT_PUBLIC_*); aponta para a porta publicada da API,
+        # que é o endereço que o NAVEGADOR alcança — http://api:8000 só existe na rede
+        # interna do Compose e nunca funcionaria no cliente.
+        NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
     ports:
       - "3000:3000"
-    environment:
-      NEXT_PUBLIC_API_URL: http://api:8000
     depends_on:
       - api
 

@@ -201,10 +201,11 @@
     </div>
 
     <p class="fonte">
-      <strong>Procedência:</strong> nenhum número é digitado. Todos saem de
-      <code>reports/</code> (modelo_elasticidade, diagnostico_aluguel, insights), versionados e
-      regenerados por <code>scripts/gera_relatorios_slide.py</code>; a base e seu hash estão
-      declarados em <code>data/processed/_fonte.json</code>, também versionado.
+      <strong>Procedência:</strong> cada número deste slide é verificado automaticamente
+      contra <code>reports/</code> (modelo_elasticidade, diagnostico_aluguel, insights) por
+      <code>tests/test_slide_sync.py</code>; os artefatos são regenerados por
+      <code>scripts/gera_relatorios_slide.py</code> e a base e seu hash estão declarados em
+      <code>data/processed/_fonte.json</code>, todos versionados.
     </p>
   </aside>
 
@@ -213,10 +214,10 @@
     <p class="page-kicker">Insight executivo</p>
     <h1>Mais fluxo, <em>mais aluguel</em></h1>
     <p class="subhead">
-      A receita do shopping é o aluguel, e na amostra ele equivale, em média, a <b>8,3%</b> das
-      vendas das lojas — relação descritiva, sem regra contratual na base. Vendas, por sua vez,
-      seguem o fluxo dentro de cada loja. A alavanca da receita não é subir o preço do m²; é
-      encher o corredor.
+      Na base, a receita do shopping aparece como o aluguel das lojas — em média <b>8,3%</b> das
+      vendas por m², relação descritiva, sem regra contratual nos dados. Vendas, por sua vez,
+      acompanham o fluxo dentro de cada loja. A alavanca que os dados apontam não é subir o
+      preço do m²; é encher o corredor.
     </p>
 
     <div class="charts">
@@ -273,26 +274,26 @@
       <div class="card">
         <p class="chart-title">A mesma correlação, dois estimadores</p>
         <p class="chart-sub">As duas leituras trocam de lugar</p>
-        <svg viewBox="0 0 430 234" width="100%" role="img" aria-label="Correlação com as vendas sob dois estimadores. Vendas × aluguel: 0,856 agrupado contra 0,533 dentro da loja; Vendas × fluxo: 0,506 agrupado contra 0,945 dentro da loja. As duas leituras trocam de lugar." xmlns="http://www.w3.org/2000/svg">
+        <svg viewBox="0 0 430 234" width="100%" role="img" aria-label="Correlação com as vendas sob dois estimadores. Vendas × aluguel: 0,856 agrupado contra 0,543 desmediado por loja; Vendas × fluxo: 0,506 agrupado contra 0,907 desmediado por loja. As duas leituras trocam de lugar." xmlns="http://www.w3.org/2000/svg">
 <rect width="430" height="234" fill="var(--viz-surf, #fcfcfb)"/>
 <line x1="12" y1="178.0" x2="418" y2="178.0" stroke="var(--viz-grid, #e1e0d9)" stroke-width="1"/>
 <line x1="12" y1="101.0" x2="418" y2="101.0" stroke="var(--viz-grid, #e1e0d9)" stroke-width="1"/>
 <line x1="12" y1="24.0" x2="418" y2="24.0" stroke="var(--viz-grid, #e1e0d9)" stroke-width="1"/>
 <path d="M50.5,178.0 L50.5,50.1 Q50.5,46.1 54.5,46.1 L108.5,46.1 Q112.5,46.1 112.5,50.1 L112.5,178.0 Z" fill="var(--viz-cinza, #a8a69f)"/>
 <text x="81.5" y="37.1" text-anchor="middle" font-size="17" font-weight="700" fill="var(--viz-ink, #0b0b0b)" style="font-variant-numeric:tabular-nums">0,86</text>
-<path d="M114.5,178.0 L114.5,99.9 Q114.5,95.9 118.5,95.9 L172.5,95.9 Q176.5,95.9 176.5,99.9 L176.5,178.0 Z" fill="var(--viz-serie-2, #eb6834)"/>
-<text x="145.5" y="86.9" text-anchor="middle" font-size="17" font-weight="700" fill="var(--viz-ink, #0b0b0b)" style="font-variant-numeric:tabular-nums">0,53</text>
+<path d="M114.5,178.0 L114.5,98.4 Q114.5,94.4 118.5,94.4 L172.5,94.4 Q176.5,94.4 176.5,98.4 L176.5,178.0 Z" fill="var(--viz-serie-2, #eb6834)"/>
+<text x="145.5" y="85.4" text-anchor="middle" font-size="17" font-weight="700" fill="var(--viz-ink, #0b0b0b)" style="font-variant-numeric:tabular-nums">0,54</text>
 <text x="113.5" y="200.0" text-anchor="middle" font-size="13" font-weight="600" fill="var(--viz-ink, #0b0b0b)">Vendas × aluguel</text>
 <path d="M253.5,178.0 L253.5,104.1 Q253.5,100.1 257.5,100.1 L311.5,100.1 Q315.5,100.1 315.5,104.1 L315.5,178.0 Z" fill="var(--viz-cinza, #a8a69f)"/>
 <text x="284.5" y="91.1" text-anchor="middle" font-size="17" font-weight="700" fill="var(--viz-ink, #0b0b0b)" style="font-variant-numeric:tabular-nums">0,51</text>
-<path d="M317.5,178.0 L317.5,36.4 Q317.5,32.4 321.5,32.4 L375.5,32.4 Q379.5,32.4 379.5,36.4 L379.5,178.0 Z" fill="var(--viz-serie-2, #eb6834)"/>
-<text x="348.5" y="23.4" text-anchor="middle" font-size="17" font-weight="700" fill="var(--viz-ink, #0b0b0b)" style="font-variant-numeric:tabular-nums">0,95</text>
+<path d="M317.5,178.0 L317.5,42.3 Q317.5,38.3 321.5,38.3 L375.5,38.3 Q379.5,38.3 379.5,42.3 L379.5,178.0 Z" fill="var(--viz-serie-2, #eb6834)"/>
+<text x="348.5" y="29.3" text-anchor="middle" font-size="17" font-weight="700" fill="var(--viz-ink, #0b0b0b)" style="font-variant-numeric:tabular-nums">0,91</text>
 <text x="316.5" y="200.0" text-anchor="middle" font-size="13" font-weight="600" fill="var(--viz-ink, #0b0b0b)">Vendas × fluxo</text>
 <line x1="12" y1="178" x2="418" y2="178" stroke="var(--viz-eixo, #c3c2b7)" stroke-width="1"/>
 <rect x="12" y="215" width="11" height="11" rx="2.5" fill="var(--viz-cinza, #a8a69f)"/>
 <text x="29" y="224" font-size="12.5" fill="var(--viz-ink-2, #52514e)">entre lojas (agrupado)</text>
 <rect x="208" y="215" width="11" height="11" rx="2.5" fill="var(--viz-serie-2, #eb6834)"/>
-<text x="225" y="224" font-size="12.5" fill="var(--viz-ink-2, #52514e)">dentro de cada loja</text>
+<text x="225" y="224" font-size="12.5" fill="var(--viz-ink-2, #52514e)">desmediado por loja</text>
 </svg>
       </div>
     </div>
@@ -314,7 +315,7 @@
       <div class="beat card">
         <div class="num">2</div>
         <div>
-          <h2>Aluguel é consequência, não alavanca</h2>
+          <h2>Aluguel não é a alavanca de vendas</h2>
           <p>
             Subir o m² não faz a loja vender mais: desmediado por loja, r = <b>0,54</b>, e vira
             <b>0,05</b> descontando também o calendário. O aluguel <em>acompanha</em> as vendas
