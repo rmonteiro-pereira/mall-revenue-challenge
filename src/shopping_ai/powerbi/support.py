@@ -26,6 +26,7 @@ SUPPORT_DIRECTORY = "dados_apoio"
 FORECAST_FILE = "previsao_proximo_mes.csv"
 SCENARIO_FILE = "cenario_fluxo.csv"
 PCA_FILE = "pca_diagnosticos.csv"
+HOLDOUT_FILE = "holdout_final.csv"
 
 #: The web slider runs from -20% to +30%. A slicer holds discrete values, and the conditional
 #: nowcast is linear in flow, so five-point steps describe the same line with eleven rows.
@@ -81,15 +82,16 @@ def _scenarios(service: PredictionService, history: pd.DataFrame) -> pd.DataFram
     """Every (store, month, flow variation) the simulation panel can display."""
     rows = []
     for record in history.to_dict(orient="records"):
+        observed_flow = float(record["visitor_flow_thousands"])
         baseline = PredictionRequest(
             store_id=str(record["store_id"]),
             month_number=int(record["month_number"]),
             rent_per_sqm=float(record["rent_per_sqm"]),
-            visitor_flow_thousands=float(record["visitor_flow_thousands"]),
+            visitor_flow_thousands=observed_flow,
             event_name=str(record["event_name"]),
         )
         for variation in FLOW_VARIATIONS:
-            scaled = baseline.visitor_flow_thousands * (1 + variation / 100)
+            scaled = observed_flow * (1 + variation / 100)
             scenario = baseline.model_copy(update={"visitor_flow_thousands": scaled})
             result = service.simulate(baseline, scenario)
             rows.append(
@@ -105,6 +107,32 @@ def _scenarios(service: PredictionService, history: pd.DataFrame) -> pd.DataFram
                 }
             )
     return pd.DataFrame(rows)
+
+
+def _holdout(settings: Settings) -> pd.DataFrame:
+    """One row: the champion's final-holdout metrics, straight from the published metadata.
+
+    The holdout MAE is the honest headline (selection windows are easier), so the executive card
+    reads from here and the selection MAE becomes the footnote — same hierarchy as the web.
+    """
+    metadata = json.loads(
+        (settings.artifacts_dir / "models" / "champion_metadata.json").read_text(encoding="utf-8")
+    )
+    holdout = metadata["final_holdout"]
+    return pd.DataFrame(
+        [
+            {
+                "modelo": metadata["model_name"],
+                "estrategia": holdout["strategy"],
+                "mae": round(holdout["mae"], 2),
+                "rmse": round(holdout["rmse"], 2),
+                "r2": round(holdout["r2"], 4),
+                "smape": round(holdout["smape"], 4),
+                "vies": round(holdout["bias"], 2),
+                "cobertura_residual": round(holdout["residual_band_coverage"], 4),
+            }
+        ]
+    )
 
 
 def _pca_diagnostics(settings: Settings) -> pd.DataFrame:
@@ -138,6 +166,7 @@ def _expected_values(
     """
     leaderboard = pd.read_csv(settings.artifacts_dir / "models" / "model_leaderboard.csv")
     champion = leaderboard.sort_values("mae").iloc[0]
+    holdout = _holdout(settings).iloc[0]
     by_store = history.groupby("store_name")["sales_per_sqm"].mean().sort_values(ascending=False)
     december = history[history["month_number"] == 12]["sales_per_sqm"].mean()
     march = history[history["month_number"] == 3]["sales_per_sqm"].mean()
@@ -159,7 +188,8 @@ def _expected_values(
         f"- Previsão · Jan +1: **{_brl(forecast['valor'].mean())}** "
         f"(IC95 {_brl(forecast['ic_baixo'].mean())}–{_brl(forecast['ic_alto'].mean())})",
         f"- Registros no contexto: **{len(history)}** · {history['store_id'].nunique()} lojas",
-        f"- MAE de validação: **{_brl(champion['mae'])}** · modelo {champion['model']}",
+        f"- MAE holdout (out–dez): **{_brl(holdout['mae'])}** · seleção {_brl(champion['mae'])} "
+        f"· modelo {champion['model']}",
         f"- Melhor loja: **{by_store.index[0]}** ({_brl(by_store.iloc[0])}/m²); "
         f"pior: {by_store.index[-1]} ({_brl(by_store.iloc[-1])}/m²)",
         f"- Índice sazonal de vendas: Dez **{100 * december / annual:.0f}**, "
@@ -183,8 +213,10 @@ def _expected_values(
         "## 3 · Modelo e cenário",
         "",
         f"- Leaderboard ordenado por MAE: {', '.join(leaderboard.sort_values('mae')['model'])}",
-        f"- MAE do campeão: **{champion['mae']:.2f}** "
+        f"- MAE do campeão na seleção: **{champion['mae']:.2f}** "
         f"(IC {champion['mae_ci_low']:.0f}–{champion['mae_ci_high']:.0f})",
+        f"- MAE do campeão no holdout final: **{holdout['mae']:.2f}** "
+        f"(estratégia {holdout['estrategia']})",
         "- O simulador fica em branco até UMA variação ser escolhida no slicer — igual à web,",
         "  onde nenhum impacto aparece antes de consultar a API.",
         "",
@@ -205,6 +237,7 @@ def export_support_data(settings: Settings | None = None) -> dict[str, str]:
         (FORECAST_FILE, forecast),
         (SCENARIO_FILE, scenarios),
         (PCA_FILE, _pca_diagnostics(settings)),
+        (HOLDOUT_FILE, _holdout(settings)),
     ):
         path = directory / name
         frame.to_csv(path, index=False, encoding="utf-8", lineterminator="\n")

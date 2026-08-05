@@ -19,14 +19,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "modelos"
+                      "Entity": "holdout"
                     }
                   },
-                  "Property": "MAE do campeao"
+                  "Property": "MAE do holdout"
                 }
               },
-              "queryRef": "modelos.MAE do campeao",
-              "nativeQueryRef": "MAE do campeao"
+              "queryRef": "holdout.MAE do holdout",
+              "nativeQueryRef": "MAE do holdout"
             }
           ]
         }
@@ -92,7 +92,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'MAE de validação'"
+                  "Value": "'MAE holdout (out–dez)'"
                 }
               }
             },

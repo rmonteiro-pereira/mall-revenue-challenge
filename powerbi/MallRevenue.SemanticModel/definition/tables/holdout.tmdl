@@ -1,0 +1,77 @@
+/// Uma linha: métricas do campeão no holdout final (out–dez), extraídas de
+/// artifacts/models/champion_metadata.json por shopping powerbi export — o número
+/// exibido nunca é digitado.
+table holdout
+
+	column modelo
+		dataType: string
+		summarizeBy: none
+		sourceColumn: modelo
+
+	column estrategia
+		dataType: string
+		summarizeBy: none
+		sourceColumn: estrategia
+
+	column mae
+		dataType: double
+		summarizeBy: none
+		sourceColumn: mae
+		formatString: \R\$ #,##0.00
+
+	column rmse
+		dataType: double
+		summarizeBy: none
+		sourceColumn: rmse
+		formatString: \R\$ #,##0.00
+
+	column r2
+		dataType: double
+		summarizeBy: none
+		sourceColumn: r2
+		formatString: #,##0.000
+
+	column smape
+		dataType: double
+		summarizeBy: none
+		sourceColumn: smape
+		formatString: #,##0.000
+
+	column vies
+		dataType: double
+		summarizeBy: none
+		sourceColumn: vies
+		formatString: \R\$ #,##0.00
+
+	column cobertura_residual
+		dataType: double
+		summarizeBy: none
+		sourceColumn: cobertura_residual
+		formatString: #,##0.000
+
+	/// Outubro–dezembro nunca entrou na seleção; este é o número honesto de manchete.
+	/// O MAE das janelas de seleção vira nota de rodapé do cartão.
+	measure 'MAE do holdout' = MAX ( holdout[mae] )
+		formatString: \R\$ #,##0
+
+	measure 'Nota do holdout' = "Seleção: " & FORMAT ( MIN ( modelos[mae] ), "\R\$ #,##0" ) & " · " & [Campeao]
+
+	partition holdout = m
+		mode: import
+		source =
+			let
+				Caminho = PastaDados & "\powerbi\dados_apoio\holdout_final.csv",
+				Fonte = Csv.Document(
+					File.Contents(Caminho),
+					[Delimiter = ",", Columns = 8, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				),
+				Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+				// O "en-US" fixa a cultura da conversão. Sem ele, num Windows pt-BR o ponto decimal vira
+				// separador de milhar e a coluna inteira erra por 100×, sem erro e sem aviso. NÃO REMOVER.
+				Tipado = Table.TransformColumnTypes(
+					Cabecalho,
+					{{"modelo", type text}, {"estrategia", type text}, {"mae", type number}, {"rmse", type number}, {"r2", type number}, {"smape", type number}, {"vies", type number}, {"cobertura_residual", type number}},
+					"en-US"
+				)
+			in
+				Tipado

@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p3CardResiduo",
   "position": {
-    "x": 1256,
+    "x": 1320,
     "y": 84,
-    "width": 318,
+    "width": 254,
     "height": 84,
-    "z": 9
+    "z": 10
   },
   "visual": {
     "visualType": "card",

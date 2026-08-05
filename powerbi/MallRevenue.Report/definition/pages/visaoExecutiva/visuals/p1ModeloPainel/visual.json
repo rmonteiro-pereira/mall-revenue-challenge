@@ -34,6 +34,21 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
+                      "Entity": "holdout"
+                    }
+                  },
+                  "Property": "MAE do holdout"
+                }
+              },
+              "queryRef": "holdout.MAE do holdout",
+              "nativeQueryRef": "MAE do holdout",
+              "displayName": "MAE holdout (out–dez)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
                       "Entity": "modelos"
                     }
                   },
@@ -42,7 +57,7 @@
               },
               "queryRef": "modelos.MAE do campeao",
               "nativeQueryRef": "MAE do campeao",
-              "displayName": "MAE de validação"
+              "displayName": "MAE de seleção"
             },
             {
               "field": {

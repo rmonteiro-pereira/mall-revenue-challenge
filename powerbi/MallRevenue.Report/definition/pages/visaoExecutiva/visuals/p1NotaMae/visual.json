@@ -19,14 +19,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "modelos"
+                      "Entity": "holdout"
                     }
                   },
-                  "Property": "Nota do campeao"
+                  "Property": "Nota do holdout"
                 }
               },
-              "queryRef": "modelos.Nota do campeao",
-              "nativeQueryRef": "Nota do campeao"
+              "queryRef": "holdout.Nota do holdout",
+              "nativeQueryRef": "Nota do holdout"
             }
           ]
         }

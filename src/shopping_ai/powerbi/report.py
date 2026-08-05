@@ -562,7 +562,7 @@ def _visao_executiva() -> _Page:
         ("p1CardFluxo", "metricas", "Fluxo registrado (mil)", "Fluxo registrado (mil)", "Nota de fluxo", "metricas"),
         ("p1CardPrevisao", "previsao", "Previsao proximo mes", "Previsão · Jan +1", "Previsao IC95", "previsao"),
         ("p1CardRegistros", "metricas", "Registros no contexto", "Registros no contexto", "Nota registros", "metricas"),
-        ("p1CardMae", "modelos", "MAE do campeao", "MAE de validação", "Nota do campeao", "modelos"),
+        ("p1CardMae", "holdout", "MAE do holdout", "MAE holdout (out–dez)", "Nota do holdout", "holdout"),
     ]
     for index, (name, table, measure, label, note, note_table) in enumerate(kpis):
         x = 248 + index * 224
@@ -726,7 +726,10 @@ def _visao_executiva() -> _Page:
             "Values": [
                 _projection(_measure("modelos", "Campeao"), "modelos", "Campeao", "Modelo publicado"),
                 _projection(
-                    _measure("modelos", "MAE do campeao"), "modelos", "MAE do campeao", "MAE de validação"
+                    _measure("holdout", "MAE do holdout"), "holdout", "MAE do holdout", "MAE holdout (out–dez)"
+                ),
+                _projection(
+                    _measure("modelos", "MAE do campeao"), "modelos", "MAE do campeao", "MAE de seleção"
                 ),
                 _projection(
                     _measure("modelos", "Intervalo do MAE"), "modelos", "Intervalo do MAE", "Incerteza"
@@ -1101,12 +1104,13 @@ def _modelo_cenario() -> _Page:
     )
     cards = [
         ("p3CardCampeao", "modelos", "Campeao", "Modelo campeão", 16),
-        ("p3CardMae", "modelos", "MAE do campeao", "MAE de validação", 18),
+        ("p3CardHoldout", "holdout", "MAE do holdout", "MAE holdout (out–dez)", 18),
+        ("p3CardMae", "modelos", "MAE do campeao", "MAE de seleção", 18),
         ("p3CardIntervalo", "modelos", "Intervalo do MAE", "Incerteza (IC exploratório)", 11),
         ("p3CardResiduo", "validacao", "Residuo absoluto medio (campeao)", "Resíduo absoluto médio", 18),
     ]
     for index, (name, table, measure, label, size) in enumerate(cards):
-        page.card(name, 248 + index * 336, 84, 318, 84, table, measure, title=label, size=size, wrap=True)
+        page.card(name, 248 + index * 268, 84, 254, 84, table, measure, title=label, size=size, wrap=True)
 
     page.add(
         "p3Leaderboard",

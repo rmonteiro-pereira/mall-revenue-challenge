@@ -21,7 +21,7 @@ def test_verify_passes_and_covers_every_gate() -> None:
     assert result["schema_validated_files"] >= 80
     assert result["field_references"] >= 90
     assert result["name_references"] >= 6
-    assert result["tmdl_files"] == 14
+    assert result["tmdl_files"] == 15
 
 
 def test_build_reemits_exactly_what_is_committed(tmp_path: Path) -> None:
@@ -55,7 +55,7 @@ def test_every_vendored_schema_sits_under_its_own_url_path() -> None:
         assert schema["$id"] == f"{SCHEMA_URL_PREFIX}{relative}", relative
 
 
-def test_model_fields_reads_all_ten_tables() -> None:
+def test_model_fields_reads_all_eleven_tables() -> None:
     fields = model_fields(POWERBI / "MallRevenue.SemanticModel")
     assert set(fields) == {
         "lojas",
@@ -65,12 +65,14 @@ def test_model_fields_reads_all_ten_tables() -> None:
         "cenario",
         "validacao",
         "modelos",
+        "holdout",
         "pca_cargas",
         "pca_variancia",
         "pca_diagnostico",
     }
     assert "Vendas por m2 media" in fields["metricas"]
     assert "Linha previsao" in fields["previsao"]
+    assert "MAE do holdout" in fields["holdout"]
 
 
 def test_field_reference_gate_bites_on_a_renamed_measure(tmp_path: Path) -> None:

@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
   "name": "p3CardIntervalo",
   "position": {
-    "x": 920,
+    "x": 1052,
     "y": 84,
-    "width": 318,
+    "width": 254,
     "height": 84,
-    "z": 8
+    "z": 9
   },
   "visual": {
     "visualType": "card",

@@ -70,6 +70,7 @@ export function Dashboard() {
   const filters = useDashboardFilters();
   const history = useQuery({ queryKey: ["history"], queryFn: () => api<HistoryRow[]>("/metrics/history") });
   const models = useQuery({ queryKey: ["models"], queryFn: () => api<LeaderboardRow[]>("/models/leaderboard") });
+  const metadata = useQuery({ queryKey: ["metadata"], queryFn: () => api<{ model?: { final_holdout?: { mae: number } } }>("/metadata") });
   const pca = useQuery({ queryKey: ["pca"], queryFn: () => api<PcaPayload>("/analytics/pca") });
   const prediction = useQuery({
     queryKey: ["future-dashboard-prediction", filters.storeId],
@@ -244,7 +245,7 @@ export function Dashboard() {
         <Metric icon={Users} label="Fluxo registrado" value={`${decimal(totalFlow)} mil`} note={flowTrend} />
         <Metric testId="forecast-kpi" icon={ChartNoAxesCombined} label={`Previsão · ${prediction.data?.points[0].month ?? "próximo mês"}`} value={prediction.data ? `${money(prediction.data.value)}/m²` : "Calculando…"} note={prediction.data ? `Faixa residual 95% ${money(prediction.data.interval[0])}–${money(prediction.data.interval[1])}${prediction.data.outOfDistribution ? " · fora do domínio" : ""}` : "Aluguel informado e histórico até o mês anterior"} />
         <Metric icon={Database} label="Registros no contexto" value={String(metricRows.length)} note={`${storeCount} loja(s) distinta(s) após os filtros`} />
-        <Metric icon={BrainCircuit} label="MAE de validação" value={moneyOneDecimal(champion.mae)} note={`Modelo: ${champion.model.replaceAll("_", " ")}`} />
+        <Metric icon={BrainCircuit} label="MAE holdout (out–dez)" value={metadata.data?.model?.final_holdout ? moneyOneDecimal(metadata.data.model.final_holdout.mae) : "—"} note={`Seleção: ${moneyOneDecimal(champion.mae)} · ${champion.model.replaceAll("_", " ")}`} />
       </section>
 
       <section className="grid gap-2 xl:h-[448px] xl:grid-cols-[1.55fr_1.05fr_.78fr] xl:grid-rows-[244px_196px]">
@@ -358,8 +359,8 @@ export function Dashboard() {
         <Panel title="Modelo e Assistente" icon={Bot} className="h-[202px] xl:h-full">
           <div className="mt-2 rounded-lg bg-gradient-to-r from-[#e7f7f7] to-[#d5eef1] px-4 py-3 text-[11px] leading-5 text-slate-800">
             <p><strong>{champion.model.replaceAll("_", " ")}</strong> é o modelo publicado.</p>
-            <p>MAE de validação: <strong>{moneyOneDecimal(champion.mae)}</strong></p>
-            <p>Intervalo do MAE: {moneyOneDecimal(champion.mae_ci_low)}–{moneyOneDecimal(champion.mae_ci_high)}</p>
+            <p>MAE no holdout final (out–dez): <strong>{metadata.data?.model?.final_holdout ? moneyOneDecimal(metadata.data.model.final_holdout.mae) : "—"}</strong></p>
+            <p>MAE nas janelas de seleção: {moneyOneDecimal(champion.mae)} ({moneyOneDecimal(champion.mae_ci_low)}–{moneyOneDecimal(champion.mae_ci_high)})</p>
           </div>
           <Link href="/agent" className="mt-3 flex items-center justify-center gap-2 rounded-md border border-teal px-3 py-2 text-[10px] font-semibold text-teal hover:bg-teal/5"><Bot size={13} />Abrir assistente com dados da API</Link>
         </Panel>

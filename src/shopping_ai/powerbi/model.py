@@ -809,6 +809,56 @@ RETURN
     )
 
 
+def holdout_tmdl() -> str:
+    partition = _csv_partition(
+        "powerbi\\dados_apoio\\holdout_final.csv",
+        8,
+        [
+            ("modelo", "type text"),
+            ("estrategia", "type text"),
+            ("mae", "type number"),
+            ("rmse", "type number"),
+            ("r2", "type number"),
+            ("smape", "type number"),
+            ("vies", "type number"),
+            ("cobertura_residual", "type number"),
+        ],
+    )
+    body = [
+        *_column("modelo", "string"),
+        *_column("estrategia", "string"),
+        *_column("mae", "double", format_string=MONEY_CENTS),
+        *_column("rmse", "double", format_string=MONEY_CENTS),
+        *_column("r2", "double", format_string=THREE_DECIMALS),
+        *_column("smape", "double", format_string=THREE_DECIMALS),
+        *_column("vies", "double", format_string=MONEY_CENTS),
+        *_column("cobertura_residual", "double", format_string=THREE_DECIMALS),
+        *_measure(
+            "MAE do holdout",
+            "MAX ( holdout[mae] )",
+            format_string=MONEY,
+            doc=[
+                "Outubro–dezembro nunca entrou na seleção; este é o número honesto de manchete.",
+                "O MAE das janelas de seleção vira nota de rodapé do cartão.",
+            ],
+        ),
+        *_measure(
+            "Nota do holdout",
+            '"Seleção: " & FORMAT ( MIN ( modelos[mae] ), "\\R\\$ #,##0" ) & " · " & [Campeao]',
+        ),
+    ]
+    return _table(
+        "holdout",
+        [
+            "Uma linha: métricas do campeão no holdout final (out–dez), extraídas de",
+            "artifacts/models/champion_metadata.json por shopping powerbi export — o número",
+            "exibido nunca é digitado.",
+        ],
+        body,
+        partition,
+    )
+
+
 def pca_cargas_tmdl() -> str:
     rotulo = _m_if_chain("[variable]", PCA_LABELS, "[variable]")
     partition = f"""
@@ -954,6 +1004,7 @@ def tables() -> dict[str, str]:
         "cenario": cenario_tmdl(),
         "validacao": validacao_tmdl(),
         "modelos": modelos_tmdl(),
+        "holdout": holdout_tmdl(),
         "pca_cargas": pca_cargas_tmdl(),
         "pca_variancia": pca_variancia_tmdl(),
         "pca_diagnostico": pca_diagnostico_tmdl(),
