@@ -1,0 +1,265 @@
+{
+  "perfil_mensal": {
+    "1": {
+      "mes_nome": "Janeiro",
+      "evento": "Férias de verão",
+      "vendas_m2_media": 1496.27,
+      "fluxo_mil_medio": 7.232,
+      "indice_vendas": 0.8291,
+      "indice_fluxo": 0.9276,
+      "indice_vendas_por_visitante": 0.8921,
+      "indice_vendas_por_visitante_razao_das_medias": 0.8918
+    },
+    "2": {
+      "mes_nome": "Fevereiro",
+      "evento": "Carnaval",
+      "vendas_m2_media": 1573.83,
+      "fluxo_mil_medio": 7.111,
+      "indice_vendas": 0.8721,
+      "indice_fluxo": 0.9121,
+      "indice_vendas_por_visitante": 0.9549,
+      "indice_vendas_por_visitante_razao_das_medias": 0.9539
+    },
+    "3": {
+      "mes_nome": "Março",
+      "evento": "Sem evento especial",
+      "vendas_m2_media": 1495.95,
+      "fluxo_mil_medio": 6.181,
+      "indice_vendas": 0.8289,
+      "indice_fluxo": 0.7928,
+      "indice_vendas_por_visitante": 1.0427,
+      "indice_vendas_por_visitante_razao_das_medias": 1.0432
+    },
+    "4": {
+      "mes_nome": "Abril",
+      "evento": "Páscoa",
+      "vendas_m2_media": 1684.88,
+      "fluxo_mil_medio": 7.129,
+      "indice_vendas": 0.9336,
+      "indice_fluxo": 0.9144,
+      "indice_vendas_por_visitante": 1.0169,
+      "indice_vendas_por_visitante_razao_das_medias": 1.0187
+    },
+    "5": {
+      "mes_nome": "Maio",
+      "evento": "Dia das Mães",
+      "vendas_m2_media": 1851.7,
+      "fluxo_mil_medio": 7.698,
+      "indice_vendas": 1.026,
+      "indice_fluxo": 0.9873,
+      "indice_vendas_por_visitante": 1.0344,
+      "indice_vendas_por_visitante_razao_das_medias": 1.0368
+    },
+    "6": {
+      "mes_nome": "Junho",
+      "evento": "Dia dos Namorados / Festas Juninas",
+      "vendas_m2_media": 1773.96,
+      "fluxo_mil_medio": 7.413,
+      "indice_vendas": 0.983,
+      "indice_fluxo": 0.9508,
+      "indice_vendas_por_visitante": 1.0312,
+      "indice_vendas_por_visitante_razao_das_medias": 1.0314
+    },
+    "7": {
+      "mes_nome": "Julho",
+      "evento": "Desconto de inverno",
+      "vendas_m2_media": 1675.86,
+      "fluxo_mil_medio": 7.109,
+      "indice_vendas": 0.9286,
+      "indice_fluxo": 0.9118,
+      "indice_vendas_por_visitante": 1.0107,
+      "indice_vendas_por_visitante_razao_das_medias": 1.0161
+    },
+    "8": {
+      "mes_nome": "Agosto",
+      "evento": "Dia dos Pais",
+      "vendas_m2_media": 1694.75,
+      "fluxo_mil_medio": 7.075,
+      "indice_vendas": 0.9391,
+      "indice_fluxo": 0.9074,
+      "indice_vendas_por_visitante": 1.0341,
+      "indice_vendas_por_visitante_razao_das_medias": 1.0325
+    },
+    "9": {
+      "mes_nome": "Setembro",
+      "evento": "Setembro de compras",
+      "vendas_m2_media": 1971.72,
+      "fluxo_mil_medio": 8.023,
+      "indice_vendas": 1.0925,
+      "indice_fluxo": 1.029,
+      "indice_vendas_por_visitante": 1.0633,
+      "indice_vendas_por_visitante_razao_das_medias": 1.0593
+    },
+    "10": {
+      "mes_nome": "Outubro",
+      "evento": "Dia das Crianças",
+      "vendas_m2_media": 1792.28,
+      "fluxo_mil_medio": 7.832,
+      "indice_vendas": 0.9931,
+      "indice_fluxo": 1.0045,
+      "indice_vendas_por_visitante": 0.9879,
+      "indice_vendas_por_visitante_razao_das_medias": 0.9864
+    },
+    "11": {
+      "mes_nome": "Novembro",
+      "evento": "Black Friday",
+      "vendas_m2_media": 2211.65,
+      "fluxo_mil_medio": 9.809,
+      "indice_vendas": 1.2255,
+      "indice_fluxo": 1.2581,
+      "indice_vendas_por_visitante": 0.9698,
+      "indice_vendas_por_visitante_razao_das_medias": 0.9718
+    },
+    "12": {
+      "mes_nome": "Dezembro",
+      "evento": "Natal",
+      "vendas_m2_media": 2433.85,
+      "fluxo_mil_medio": 10.948,
+      "indice_vendas": 1.3486,
+      "indice_fluxo": 1.4042,
+      "indice_vendas_por_visitante": 0.962,
+      "indice_vendas_por_visitante_razao_das_medias": 0.9582
+    }
+  },
+  "eventos_trazem_gente_nao_ticket": {
+    "achado": "eventos trazem gente, não ticket",
+    "evidencia": {
+      "9": {
+        "mes_nome": "Setembro",
+        "evento": "Setembro de compras",
+        "indice_vendas": 1.0925,
+        "indice_fluxo": 1.029,
+        "indice_vendas_por_visitante": 1.0633
+      },
+      "3": {
+        "mes_nome": "Março",
+        "evento": "Sem evento especial",
+        "indice_vendas": 0.8289,
+        "indice_fluxo": 0.7928,
+        "indice_vendas_por_visitante": 1.0427
+      },
+      "11": {
+        "mes_nome": "Novembro",
+        "evento": "Black Friday",
+        "indice_vendas": 1.2255,
+        "indice_fluxo": 1.2581,
+        "indice_vendas_por_visitante": 0.9698
+      },
+      "12": {
+        "mes_nome": "Dezembro",
+        "evento": "Natal",
+        "indice_vendas": 1.3486,
+        "indice_fluxo": 1.4042,
+        "indice_vendas_por_visitante": 0.962
+      },
+      "1": {
+        "mes_nome": "Janeiro",
+        "evento": "Férias de verão",
+        "indice_vendas": 0.8291,
+        "indice_fluxo": 0.9276,
+        "indice_vendas_por_visitante": 0.8921
+      }
+    },
+    "picos_abaixo_da_media": {
+      "11": 0.9698,
+      "12": 0.962
+    },
+    "leitura": "Novembro e Dezembro são os dois maiores meses de vendas do ano (+22.55% e +34.86%) e mesmo assim têm vendas por visitante ABAIXO da média anual (0.970 e 0.962). O pico vem do fluxo, não do ticket. Campanha de evento é máquina de tráfego; quem quiser ticket precisa de outra alavanca.",
+    "menor_vendas_por_visitante": {
+      "mes": "Janeiro",
+      "indice": 0.8921
+    },
+    "por_que_isso_e_identificavel": "É razão de duas colunas observadas, sem suposição de identificação. Já 'impacto do Natal' não é identificável: os 12 eventos ocupam 12 meses distintos, então o efeito do Natal e o efeito de dezembro são o mesmo número e nenhum método os separa.",
+    "estimador": "índice pela média das razões vendas/visitante por loja (cada loja pesa igual); a razão das médias está em perfil_mensal e muda só a 3ª casa"
+  },
+  "cenario_marco": {
+    "cenario": "campanha de baixa temporada em março",
+    "por_que_marco": "único mês sem evento no calendário e o mais fraco do ano junto com janeiro: vendas -17.1% e fluxo -20.7% contra a média anual. É o buraco que a operação pode atacar sem competir com um evento já existente.",
+    "elasticidade_usada": 0.9297,
+    "base_marco": {
+      "vendas_m2_media": 1495.95,
+      "fluxo_mil_medio": 6.181
+    },
+    "grade": [
+      {
+        "lift_fluxo_pct": 5.0,
+        "ganho_vendas_pct": 4.64,
+        "vendas_m2_projetada": 1565.37,
+        "ganho_r$_por_m2": 69.42
+      },
+      {
+        "lift_fluxo_pct": 10.0,
+        "ganho_vendas_pct": 9.27,
+        "vendas_m2_projetada": 1634.56,
+        "ganho_r$_por_m2": 138.61
+      },
+      {
+        "lift_fluxo_pct": 15.0,
+        "ganho_vendas_pct": 13.88,
+        "vendas_m2_projetada": 1703.52,
+        "ganho_r$_por_m2": 207.57
+      },
+      {
+        "lift_fluxo_pct": 20.0,
+        "ganho_vendas_pct": 18.47,
+        "vendas_m2_projetada": 1772.28,
+        "ganho_r$_por_m2": 276.33
+      }
+    ],
+    "manchete": "+10% de fluxo em março ≈ +9.3% de vendas, ou +R$ 138.61 por m² no mês, contra uma base de R$ 1495.95/m².",
+    "ganho_r$_por_m2_por_loja_lift10": {
+      "Beleza Pura": 146.94,
+      "Brinquedo Mania": 109.91,
+      "Calçados Prime": 121.81,
+      "Casa & Estilo": 111.75,
+      "Esporte Total": 130.25,
+      "Joias Elegance": 203.55,
+      "Livraria Horizonte": 85.85,
+      "Moda Viva": 136.29,
+      "Sabor Gourmet": 159.96,
+      "Tech Center": 179.74
+    },
+    "ressalvas": [
+      "é uma leitura do modelo condicional, não um efeito de campanha medido — não há verba de campanha nos dados, então nada aqui estima ROI",
+      "converter R$/m² em R$ totais exige a área (GLA) de cada loja, que não está na base; por isso GLA encabeça a lista de dados que eu pediria",
+      "a elasticidade vem de variação sazonal do fluxo; supor que fluxo induzido por campanha gasta como fluxo sazonal é uma extrapolação, e o achado 'eventos trazem gente, não ticket' sugere que o ticket induzido tende a ser igual ou menor"
+    ]
+  },
+  "extremos_do_ano": {
+    "maior_vendas": {
+      "mes": "Dezembro",
+      "evento": "Natal",
+      "indice_vendas": 1.3486
+    },
+    "segundo_maior_vendas": {
+      "mes": "Novembro",
+      "evento": "Black Friday",
+      "indice_vendas": 1.2255
+    },
+    "menor_vendas": {
+      "mes": "Março",
+      "evento": "Sem evento especial",
+      "indice_vendas": 0.8289,
+      "indice_fluxo": 0.7928
+    }
+  },
+  "fluxo_e_sinal_do_shopping": {
+    "corr_minima_entre_lojas": 0.8757,
+    "corr_mediana_entre_lojas": 0.9329,
+    "n_pares": 45,
+    "leitura": "as 10 lojas sobem e descem juntas no fluxo — correlação mínima 0.876 entre qualquer par. O fluxo é um sinal do shopping, não de cada loja. Consequência operacional: a alavanca de tráfego é do shopping, e é ela que sustenta o cenário de março. Consequência estatística: fluxo e mês são quase a mesma variável, e é por isso que os dois modelos ficam separados."
+  },
+  "fonte_dos_dados": {
+    "rotulo": "empregador",
+    "arquivo_lido": "data/processed/fato_loja_mes.csv",
+    "hash_tabela_analitica": "sha256:a0f1ba6701076b10a07b5fceb9bb6a489865918a7da5155460de9c6251c5da8c",
+    "hash_nota": "sha256 do arquivo que esta camada leu. Distingue execuções mesmo sem o rótulo: base do empregador e substituto sintético geram tabelas diferentes, logo hashes diferentes.",
+    "declarado_por": "data/processed/_fonte.json (fundação), chave 'rotulo'",
+    "origem": "data/raw/base_shopping.csv",
+    "hash_origem": "b6510f5c69c45976dca5c1b682d5be51c9a28d42eb2ffeda01cf136f9460cc1e",
+    "descricao": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos.",
+    "descricao_por": "fundação, campo 'nota'",
+    "linhas_conferidas": 120,
+    "aviso_reproducao": "uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos"
+  }
+}

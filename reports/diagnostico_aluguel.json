@@ -1,0 +1,89 @@
+{
+  "pergunta": "o aluguel pode ser usado como alavanca para aumentar as vendas?",
+  "resposta": "não, e por três motivos independentes",
+  "motivos": [
+    {
+      "motivo": "proxy de qualidade de loja",
+      "sigma_entre_lojas": 26.5664,
+      "sigma_dentro_da_loja": 2.6738,
+      "razao": 9.94,
+      "share_variancia_entre_lojas": 0.9894,
+      "share_variancia_nota": "SS_entre / SS_total, decomposição soma de quadrados",
+      "leitura": "o aluguel varia 9.9x mais entre lojas do que dentro da loja. É um atributo de loja: identifica qual loja é, não o que ela poderia fazer diferente. A correlação agrupada com vendas mede 'lojas caras vendem mais', que é seleção, não efeito."
+    },
+    {
+      "motivo": "causalidade inversa (aluguel percentual)",
+      "aluguel_pct_vendas_por_loja": {
+        "Joias Elegance": 7.2456,
+        "Tech Center": 7.3323,
+        "Sabor Gourmet": 8.0566,
+        "Beleza Pura": 8.168,
+        "Esporte Total": 8.248,
+        "Moda Viva": 8.3489,
+        "Casa & Estilo": 8.6278,
+        "Calçados Prime": 8.6422,
+        "Brinquedo Mania": 8.6491,
+        "Livraria Horizonte": 10.1036
+      },
+      "faixa_pct": [
+        7.2456,
+        10.1036
+      ],
+      "media_simples_das_lojas_pct": 8.3422,
+      "agregado_soma_aluguel_sobre_soma_vendas_pct": 8.1625,
+      "estimador_nota": "'media_simples_das_lojas_pct' é a média das 10 razões por loja, cada loja pesando igual. 'agregado' soma R$/m² de aluguel e de vendas antes de dividir, o que pesa cada loja pelo seu volume por m² — e, sem a área (GLA), nenhum dos dois é a fração de aluguel do shopping em R$. Cite sempre a faixa 7.25%–10.10% com o estimador ao lado.",
+      "cv_medio_da_razao_dentro_da_loja": 0.142,
+      "leitura": "o aluguel roda entre 7.25% e 10.10% das vendas — é aluguel percentual. O aluguel segue as vendas por contrato, então 'aluguel alto causa vendas altas' inverte a seta. Regredir vendas em aluguel aqui é regredir vendas em uma fração das próprias vendas."
+    },
+    {
+      "motivo": "artefato de calendário (reajuste contratual em julho)",
+      "indice_aluguel_por_mes": {
+        "1": 0.9841,
+        "2": 0.9813,
+        "3": 0.9822,
+        "4": 0.9836,
+        "5": 0.9836,
+        "6": 0.9839,
+        "7": 1.0168,
+        "8": 1.0159,
+        "9": 1.0187,
+        "10": 1.0176,
+        "11": 1.0148,
+        "12": 1.0175
+      },
+      "h1_indice": 0.9831,
+      "h2_indice": 1.0169,
+      "degrau_pct": 3.4344,
+      "corr_within_demeanado": 0.5427,
+      "corr_within_removendo_o_semestre": 0.0535,
+      "leitura": "o aluguel dá um degrau único de +3.43% em julho e fica plano dos dois lados — é reajuste contratual, não resposta a nada. Como o segundo semestre também é o mais forte em vendas, o degrau produz correlação sozinho. Tirando a média por loja E por semestre, a correlação within cai de 0.543 para 0.053: o que restava era o calendário."
+    }
+  ],
+  "correlacoes": {
+    "vendas_m2~aluguel_m2": {
+      "agrupada": 0.8562,
+      "within_media_das_correlacoes_por_loja": 0.5331,
+      "within_demeanado": 0.5427
+    },
+    "vendas_m2~fluxo_mil": {
+      "agrupada": 0.5057,
+      "within_media_das_correlacoes_por_loja": 0.9454,
+      "within_demeanado": 0.9066
+    },
+    "estimadores": "'within_media_das_correlacoes_por_loja' calcula uma correlação por loja e tira a média das 10 — cada loja pesa igual. 'within_demeanado' subtrai a média da loja de cada série e correlaciona tudo junto — lojas com mais variação pesam mais. Mesma conclusão, números diferentes; os dois estão aqui para que quem recomputar encontre o seu."
+  },
+  "conclusao": "Os três motivos são independentes: mesmo que um caísse, os outros dois seguem de pé. O aluguel entra no PC1 agrupado porque marca qualidade de loja; ele não é um botão que a operação possa girar para vender mais. O botão que existe nesses dados é o fluxo.",
+  "fonte_dos_dados": {
+    "rotulo": "empregador",
+    "arquivo_lido": "data/processed/fato_loja_mes.csv",
+    "hash_tabela_analitica": "sha256:a0f1ba6701076b10a07b5fceb9bb6a489865918a7da5155460de9c6251c5da8c",
+    "hash_nota": "sha256 do arquivo que esta camada leu. Distingue execuções mesmo sem o rótulo: base do empregador e substituto sintético geram tabelas diferentes, logo hashes diferentes.",
+    "declarado_por": "data/processed/_fonte.json (fundação), chave 'rotulo'",
+    "origem": "data/raw/base_shopping.csv",
+    "hash_origem": "b6510f5c69c45976dca5c1b682d5be51c9a28d42eb2ffeda01cf136f9460cc1e",
+    "descricao": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos.",
+    "descricao_por": "fundação, campo 'nota'",
+    "linhas_conferidas": 120,
+    "aviso_reproducao": "uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos"
+  }
+}

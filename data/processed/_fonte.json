@@ -1,0 +1,10 @@
+{
+  "rotulo": "empregador",
+  "nota": "Apurado sobre a base fornecida pelo empregador. Uma reprodução pública roda sobre o substituto sintético e produz valores próximos, não idênticos.",
+  "caminho": "data/raw/base_shopping.csv",
+  "sha256": "b6510f5c69c45976dca5c1b682d5be51c9a28d42eb2ffeda01cf136f9460cc1e",
+  "linhas": 120,
+  "lojas": 10,
+  "gerado_em": "2026-08-02T23:22:55+00:00",
+  "aviso": "Nao propague 'gerado_em' para reports/*.json - mudaria a cada execucao. Propague 'rotulo' e imprima 'nota'."
+}
