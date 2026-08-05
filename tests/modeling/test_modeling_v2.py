@@ -13,6 +13,7 @@ from shopping_ai.modeling.validation import ValidationResult
 from shopping_ai.settings import Settings
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+SOURCE_FILE = Settings(root=REPOSITORY_ROOT).raw_file
 
 
 def test_validation_summary_uses_pooled_errors() -> None:
@@ -35,7 +36,7 @@ def test_validation_summary_uses_pooled_errors() -> None:
 
 def test_models_share_month_folds_and_publish_champion(tmp_path: Path) -> None:
     settings = Settings(root=tmp_path)
-    run_pipeline(REPOSITORY_ROOT / "data" / "raw" / "base_shopping.csv", settings)
+    run_pipeline(SOURCE_FILE, settings)
     result = train_models(settings)
 
     leaderboard = pd.read_csv(result["leaderboard"])
@@ -62,7 +63,7 @@ def test_models_share_month_folds_and_publish_champion(tmp_path: Path) -> None:
 
 def test_prediction_service_returns_version_evidence_and_interval(tmp_path: Path) -> None:
     settings = Settings(root=tmp_path)
-    run_pipeline(REPOSITORY_ROOT / "data" / "raw" / "base_shopping.csv", settings)
+    run_pipeline(SOURCE_FILE, settings)
     # The full candidate matrix is covered above. Reuse the repository model here
     # to exercise only the runtime contract.
     repository_model_dir = REPOSITORY_ROOT / "artifacts" / "models"
@@ -115,7 +116,7 @@ def test_prediction_service_returns_version_evidence_and_interval(tmp_path: Path
 
 def test_one_step_january_forecast_uses_december_history(tmp_path: Path) -> None:
     settings = Settings(root=tmp_path)
-    run_pipeline(REPOSITORY_ROOT / "data" / "raw" / "base_shopping.csv", settings)
+    run_pipeline(SOURCE_FILE, settings)
     repository_model_dir = REPOSITORY_ROOT / "artifacts" / "models"
     if not (repository_model_dir / "conditional_nowcast_model.joblib").exists():
         train_models(Settings(root=REPOSITORY_ROOT))

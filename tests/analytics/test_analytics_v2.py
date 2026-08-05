@@ -13,11 +13,12 @@ from shopping_ai.data.pipeline import run_pipeline
 from shopping_ai.settings import Settings
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+SOURCE_FILE = Settings(root=REPOSITORY_ROOT).raw_file
 
 
 def test_eda_and_pca_publish_reproducible_artifacts(tmp_path: Path) -> None:
     settings = Settings(root=tmp_path)
-    run_pipeline(REPOSITORY_ROOT / "data" / "raw" / "base_shopping.csv", settings)
+    run_pipeline(SOURCE_FILE, settings)
 
     eda = run_eda(settings)
     pca = run_pca(settings)

@@ -10,10 +10,11 @@ from shopping_ai.data.quality import DataQualityError, evaluate_quality
 from shopping_ai.settings import Settings
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+SOURCE_FILE = Settings(root=REPOSITORY_ROOT).raw_file
 
 
 def test_pipeline_publishes_medallion_layers(tmp_path: Path) -> None:
-    source = REPOSITORY_ROOT / "data" / "raw" / "base_shopping.csv"
+    source = SOURCE_FILE
     result = run_pipeline(source=source, settings=Settings(root=tmp_path))
 
     assert result.bronze_file.exists()
@@ -31,7 +32,7 @@ def test_pipeline_publishes_medallion_layers(tmp_path: Path) -> None:
 
 
 def test_quality_gate_identifies_missing_store_month() -> None:
-    source = REPOSITORY_ROOT / "data" / "raw" / "base_shopping.csv"
+    source = SOURCE_FILE
     raw = pd.read_csv(source, sep=";", encoding="utf-8-sig")
     bronze = raw.assign(
         source_file=source.name,
@@ -48,7 +49,7 @@ def test_quality_gate_identifies_missing_store_month() -> None:
 
 
 def test_pipeline_fails_before_silver_on_critical_quality_error(tmp_path: Path) -> None:
-    source = REPOSITORY_ROOT / "data" / "raw" / "base_shopping.csv"
+    source = SOURCE_FILE
     broken = tmp_path / "broken.csv"
     frame = pd.read_csv(source, sep=";", encoding="utf-8-sig").iloc[:-1]
     frame.to_csv(broken, sep=";", index=False, encoding="utf-8")
