@@ -109,7 +109,7 @@ drill-through por loja, páginas analíticas, simulador conectado à API e assis
 - 36 casos determinísticos de agente, 92 turnos conversacionais (regressão + adversarial) e
   LLM-as-judge offline com política anti-autoavaliação calibrada.
 - Benchmark multi-LLM com telemetria de streaming (TTFT, tokens/s): 5 modelos locais via Ollama e
-  7 modelos de API via OpenRouter — 2.880 execuções, 2.760 respostas julgadas e leaderboard
+  7 modelos de API via OpenRouter — 2.880 execuções, todas julgadas offline, e leaderboard
   unificado local × API.
 - Checkpoint com resume seletivo (reexecuta só falhas transientes) e backoff para limites de taxa.
 
@@ -379,12 +379,14 @@ que os scorers comparam.
 
 ¹ O modo grammar do Opus 5 não executa pela API: a rota primária da Anthropic rejeita a união dos
 schemas de ferramenta ("compiled grammar is too large") e as rotas Azure/Bedrock não expõem
-*structured outputs*. As 120 execuções estão registradas no relatório como falha permanente de
-provider e ficam fora dos agregados.
+*structured outputs*. Das 120 execuções, 119 estão registradas como falha permanente de provider
+(400 determinístico) e uma única retornou resposta sem ferramenta, reprovando no composto; o
+bloco inteiro fica fora dos agregados.
 
-O mesmo judge offline da bateria local (`qwen3.5:9b`, transporte nativo do Ollama) avaliou as
-1.560 respostas válidas em **38m39s**, sem erro. O bloco grammar do Opus 5 fica fora por não ter
-respostas; o Opus é julgado apenas no native (120 casos).
+O mesmo judge offline da bateria local (`qwen3.5:9b`, transporte nativo do Ollama) percorreu os
+1.680 registros em **38m39s**, sem erro. Os agregados abaixo cobrem as 1.560 execuções dos blocos
+com resposta; o bloco grammar do Opus 5 fica fora, então o Opus entra apenas pelo native
+(120 casos).
 
 | Modelo produtor | Aprovação do judge | Cross-check | Semântica | Contexto | Naturalidade | Utilidade |
 |---|---:|---:|---:|---:|---:|---:|
@@ -399,7 +401,7 @@ respostas; o Opus é julgado apenas no native (120 casos).
 No agregado o judge aprovou 64,81% das respostas e o cross-check ficou em 60,96%. Três leituras
 sobrevivem aos dois avaliadores: o `gpt-5.6-terra` lidera nos dois eixos com o menor TTFT e um
 décimo do preço do Opus 5; o `deepseek-v4-flash` entrega 89,58% determinístico e o segundo melhor
-cross-check custando US$ 0,14 por milhão de tokens; e a divergência do `minimax-m3` (2º
+cross-check com a bateria inteira custando US$ 0,14; e a divergência do `minimax-m3` (2º
 determinístico, 6º em aprovação) mostra que passar nos scorers estruturais não garante resposta
 que um leitor aprove. A exatidão de argumentos satura em ~80% em todos os modelos, incluindo os
 premium: o teto é do conjunto de casos, não da capacidade dos modelos.
@@ -409,7 +411,10 @@ Os relatórios auditáveis estão em
 [`reports/benchmark-openrouter-v3-judged.json`](reports/benchmark-openrouter-v3-judged.json). O
 tempo por chamada soma o tempo de request das execuções válidas de cada modelo; a latência de
 nível de run inclui esperas de backoff em quem tomou 429 (na prática, o Sol) e por isso as
-colunas de tempo usam a telemetria por chamada.
+colunas de tempo usam a telemetria por chamada. A coluna de custo aplica os preços de tabela da
+OpenRouter em 4/8/2026, em US$ por milhão de tokens (entrada/saída): MiniMax M3 0,30/1,20 ·
+DeepSeek V4 Pro 0,43/0,87 · V4 Flash 0,14/0,28 · GLM 5.2 0,76/2,42 · Terra 1,00/6,00 ·
+Sol 5,00/30,00 · Opus 5 5,00/25,00, sobre os tokens registrados na telemetria de cada chamada.
 
 ## Requisitos
 
