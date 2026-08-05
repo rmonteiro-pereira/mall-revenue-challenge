@@ -102,7 +102,7 @@ try {
   await page.getByRole("button", { name: "PC2", exact: true }).click();
   await caption("Cargas navegáveis", "Covariação não é importância supervisionada nem causalidade");
   await pause(3500);
-  await visit("/models", "Seleção temporal", "GAM publicado: MAE 200,42 e RMSE 256,71 nos folds de seleção", 5000);
+  await visit("/models", "Seleção temporal", "GAM publicado: MAE 391,94 no holdout final; 200,42 nos folds de seleção", 5000);
   await page.mouse.wheel(0, 650);
   await pause(3500);
   await visit("/simulator", "Cenário condicional", "O navegador envia premissas; a API calcula baseline e cenário", 4000);
