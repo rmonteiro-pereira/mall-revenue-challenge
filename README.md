@@ -22,7 +22,13 @@ essencial em sistemas analíticos: **toda métrica exibida, previsão produzida 
 
 Links técnicos: [arquitetura](docs/ARCHITECTURE.md) · [dados](docs/DATA.md) ·
 [agente](docs/AGENT.md) · [Power BI](docs/POWERBI.md) ·
-[RFC arquitetural](RFC-001-shopping-intelligence.md)
+[RFC arquitetural](RFC-001-shopping-intelligence.md) ·
+[divergências da implementação (ADR-005)](docs/adr/ADR-005-divergencias-do-rfc.md)
+
+O RFC está versionado como foi escrito — é a especificação-alvo. Onde a implementação
+divergiu (validação principal, matriz do PCA, métrica de seleção), a divergência está
+documentada no ADR-005, e as análises exigidas pelo RFC (PCA descritivo com vendas,
+Leave-One-Month-Out) estão publicadas nos notebooks como leituras complementares.
 
 A mesma visão executiva existe em duas superfícies, com a mesma linguagem visual e os mesmos
 números:
@@ -42,7 +48,7 @@ digitado. Para regerar o PNG e o PDF a partir do HTML: `node apps/web/scripts/re
 
 ### Demo gravada
 
-[▶ Assistir à demonstração completa (MP4, 2min14s)](reports/demo/shopping-intelligence-demo.mp4)
+[▶ Assistir à demonstração completa (MP4, 2min11s)](reports/demo/shopping-intelligence-demo.mp4)
 
 A gravação percorre a interface real em 1920×1080: cross-filter, filtros combinados,
 drill-through, Analytics, PCA, comparação de modelos, simulador, conversa multi-turno com o agente
@@ -115,7 +121,7 @@ drill-through por loja, páginas analíticas, simulador conectado à API e assis
 
 **Comunicação e operação**
 
-- Demo gravada (2min14s), slide executivo de uma lâmina na linguagem visual dos dashboards e
+- Demo gravada (2min11s), slide executivo de uma lâmina na linguagem visual dos dashboards e
   relatório técnico; todo número rastreável a `reports/` e `data/processed/`.
 - CLI única (`shopping`), Docker Compose, logs estruturados, MLflow e Langfuse opcionais.
 
@@ -360,22 +366,23 @@ demais custos do runner.
 ### Bateria remota OpenRouter — v3, modelos de API
 
 Executada em 4 de agosto de 2026 sobre os mesmos 40 casos, dois modos e três repetições da bateria
-local: **1.680 execuções** contra sete modelos de API, custo total de **US$ 13,28** medido pela
-telemetria de tokens. O transporte remove por modelo apenas os parâmetros que o catálogo da
+local: **1.680 execuções** contra sete modelos de API, custo estimado de **US$ 12,13** pelos
+tokens persistidos na telemetria (o gasto apurado no momento da execução, incluindo tentativas
+repetidas e sondagens pré-bateria, foi US$ 13,28). O transporte remove por modelo apenas os parâmetros que o catálogo da
 OpenRouter não declara (`seed` no Opus 5, `temperature` nos GPT-5.6), registra o descarte na
 telemetria de cada chamada e aplica backoff exponencial para limites de taxa; o schema de decisão
 é reescrito para a forma estrita exigida pelos validadores de *structured output* sem alterar o
 que os scorers comparam.
 
-| Modelo | Composto determinístico | Grammar | Native | TTFT p50 | tokens/s | Tempo total | Custo |
+| Modelo | Composto determinístico | Grammar | Native | TTFT p50 | tokens/s | Tempo total | Custo estimado |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `openai/gpt-5.6-terra` | **92,50%** | 92,50% | 92,50% | **0,882 s** | 60,17 | **24m42s** | US$ 0,88 |
-| `minimax/minimax-m3` | **90,00%** | 92,50% | 87,50% | 1,406 s | 45,03 | 1h19m31s | US$ 0,47 |
-| `anthropic/claude-opus-5` | **90,00%** | n/d¹ | 90,00% | 2,407 s | **90,70** | 42m18s | US$ 5,83 |
-| `deepseek/deepseek-v4-flash` | **89,58%** | 91,67% | 87,50% | 1,361 s | 64,23 | 47m14s | **US$ 0,14** |
-| `deepseek/deepseek-v4-pro` | **87,08%** | 87,50% | 86,67% | 2,416 s | 50,56 | 1h25m21s | US$ 0,43 |
-| `openai/gpt-5.6-sol` | **85,83%** | 85,83% | 85,83% | 1,483 s | 58,46 | 34m50s | US$ 4,52 |
-| `z-ai/glm-5.2` | **78,75%** | 80,83% | 76,67% | 0,958 s | 53,69 | 1h19m59s | US$ 1,01 |
+| `openai/gpt-5.6-terra` | **92,50%** | 92,50% | 92,50% | **0,882 s** | 60,17 | **24m42s** | US$ 0,86 |
+| `minimax/minimax-m3` | **90,00%** | 92,50% | 87,50% | 1,406 s | 45,03 | 1h19m31s | US$ 0,37 |
+| `anthropic/claude-opus-5` | **90,00%** | n/d¹ | 90,00% | 2,407 s | **90,70** | 42m18s | US$ 4,96 |
+| `deepseek/deepseek-v4-flash` | **89,58%** | 91,67% | 87,50% | 1,361 s | 64,23 | 47m14s | **US$ 0,13** |
+| `deepseek/deepseek-v4-pro` | **87,08%** | 87,50% | 86,67% | 2,416 s | 50,56 | 1h25m21s | US$ 0,40 |
+| `openai/gpt-5.6-sol` | **85,83%** | 85,83% | 85,83% | 1,483 s | 58,46 | 34m50s | US$ 4,42 |
+| `z-ai/glm-5.2` | **78,75%** | 80,83% | 76,67% | 0,958 s | 53,69 | 1h19m59s | US$ 0,99 |
 
 ¹ O modo grammar do Opus 5 não executa pela API: a rota primária da Anthropic rejeita a união dos
 schemas de ferramenta ("compiled grammar is too large") e as rotas Azure/Bedrock não expõem
@@ -411,10 +418,13 @@ Os relatórios auditáveis estão em
 [`reports/benchmark-openrouter-v3-judged.json`](reports/benchmark-openrouter-v3-judged.json). O
 tempo total soma o tempo de request das execuções válidas de cada modelo; a latência de
 nível de run inclui esperas de backoff em quem tomou 429 (na prática, o Sol) e por isso as
-colunas de tempo usam a telemetria por chamada. A coluna de custo aplica os preços de tabela da
-OpenRouter em 4 de agosto de 2026, em US$ por milhão de tokens (entrada/saída): MiniMax M3 0,30/1,20 ·
-DeepSeek V4 Pro 0,43/0,87 · V4 Flash 0,14/0,28 · GLM 5.2 0,76/2,42 · Terra 1,00/6,00 ·
-Sol 5,00/30,00 · Opus 5 5,00/25,00, sobre os tokens registrados na telemetria de cada chamada.
+colunas de tempo usam a telemetria por chamada. A coluna de custo estimado aplica os preços de
+tabela da OpenRouter vigentes na execução, versionados com data, unidade e ressalvas em
+[`reports/benchmark-openrouter-v3-precos.json`](reports/benchmark-openrouter-v3-precos.json),
+sobre os tokens persistidos por chamada — recomputável a partir dos dois arquivos. Preços
+públicos flutuam (na captura, a Terra exibia 50% de desconto e o V4 Flash preço promocional);
+descontos, cache de prompt e a rota/provider efetiva de cada request não são observáveis pela
+API, então a coluna é estimativa, não fatura.
 
 ## Requisitos
 

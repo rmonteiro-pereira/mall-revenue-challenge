@@ -660,10 +660,46 @@ plt.xticks(rotation=20, ha="right"); plt.tight_layout(); plt.show()
         (
             "md",
             """
+## 5. PCA descritivo com vendas, como pede o RFC
+
+O RFC-001 especifica uma matriz descritiva que inclui `sales_per_sqm` ao lado de aluguel, fluxo
+contemporâneo e calendário cíclico, para analisar a covariação do alvo com os demais indicadores.
+Essa matriz é exploratória por construção: nada dela entra no modelo preditivo, que usa apenas
+informação defasada — a separação entre as duas matrizes está documentada no ADR-005.
+""",
+        ),
+        (
+            "code",
+            """
+descritivo = silver.assign(
+    month_sin=np.sin(2 * np.pi * silver.month_number / 12),
+    month_cos=np.cos(2 * np.pi * silver.month_number / 12),
+)
+DESCRIPTIVE_COLUMNS = ["sales_per_sqm", "rent_per_sqm", "visitor_flow_thousands",
+                       "month_sin", "month_cos"]
+z_descritivo = StandardScaler().fit_transform(descritivo[DESCRIPTIVE_COLUMNS])
+pca_descritivo = PCA(n_components=len(DESCRIPTIVE_COLUMNS)).fit(z_descritivo)
+descriptive_var = pca_descritivo.explained_variance_ratio_
+descriptive_load = pca_descritivo.components_.T * np.sqrt(pca_descritivo.explained_variance_)
+descriptive_frame = pd.DataFrame(descriptive_load[:, :2],
+                                 index=DESCRIPTIVE_COLUMNS, columns=["PC1", "PC2"])
+display(descriptive_frame.reindex(
+    descriptive_frame.PC1.abs().sort_values(ascending=False).index).style.format(precision=3))
+print(f"Variância explicada — PC1: {descriptive_var[0]:.1%} | PC2: {descriptive_var[1]:.1%}")
+nivel = descriptive_frame.loc[["sales_per_sqm", "rent_per_sqm",
+                               "visitor_flow_thousands"], "PC1"]
+print("Vendas, aluguel e fluxo com o mesmo sinal no PC1:",
+      bool((np.sign(nivel) == np.sign(nivel.iloc[0])).all()))
+""",
+        ),
+        (
+            "md",
+            """
 ## Síntese
 
-- O PCA foi ajustado exclusivamente sobre preditores padronizados e disponíveis antes do
-  fechamento mensal; vendas correntes não participam da construção dos componentes.
+- Duas matrizes com papéis distintos: a preditiva usa apenas preditores disponíveis antes do
+  fechamento mensal; a descritiva do RFC inclui `sales_per_sqm` para leitura de covariação e
+  não alimenta modelo algum.
 - PC1 e PC2 concentram 65,1% da variância, e a análise paralela retém esses dois componentes.
 - O KMO geral de 0,553 indica adequação apenas moderada; a redução é útil como síntese exploratória,
   mas não substitui as variáveis originais sem validação preditiva.
@@ -991,12 +1027,49 @@ for limitation in metadata["limitations"]:
         (
             "md",
             """
+## 8. Leave-One-Month-Out — a validação complementar do RFC
+
+O RFC-001 define Leave-One-Month-Out como validação principal. A seleção operacional usa rolling
+origin, e o ADR-005 documenta a divergência: no LOMO o treino contém meses posteriores ao mês de
+teste, então lags calculados sobre o próprio futuro são conhecidos e o resultado mede a
+interpolação de um mês ausente, não forecast. Os recortes tampouco cobrem os mesmos meses: o LOMO
+percorre os 12, incluindo janeiro sem lags e os extremos de novembro e dezembro, enquanto a
+seleção rolling origin corre de abril a setembro — por isso os números não são diretamente
+comparáveis e o LOMO fica publicado como leitura complementar.
+""",
+        ),
+        (
+            "code",
+            """
+from shopping_ai.modeling.registry import FEATURES, create_predictor
+
+lomo_errors = []
+for month in range(1, 13):
+    train = features[features.month_number != month]
+    test = features[features.month_number == month]
+    lomo_model = create_predictor(str(metadata["model_name"]))
+    lomo_model.fit(train[list(FEATURES)], train.sales_per_sqm)
+    lomo_errors.extend(test.sales_per_sqm - lomo_model.predict(test[list(FEATURES)]))
+lomo = pd.Series(lomo_errors, name="erro LOMO")
+champion_mae = float(leaderboard.sort_values("mae").iloc[0]["mae"])
+display(pd.Series({
+    "MAE Leave-One-Month-Out (12 folds)": lomo.abs().mean(),
+    "RMSE Leave-One-Month-Out (12 folds)": float(np.sqrt((lomo ** 2).mean())),
+    "MAE rolling origin (seleção)": champion_mae,
+    "MAE holdout final (out–dez)": float(metadata["final_holdout"]["mae"]),
+}, name="comparação de recortes").to_frame())
+""",
+        ),
+        (
+            "md",
+            """
 ## Síntese
 
 - O forecast usa somente informações disponíveis antes do fechamento do mês; fluxo corrente e
   vendas correntes não entram como preditores.
 - A escolha do campeão considera RMSE em origem expansiva e preferência explícita por simplicidade.
-- Rolling origin, transferência com histórico e cold start real respondem perguntas diferentes.
+- Rolling origin, transferência com histórico e cold start real respondem perguntas diferentes;
+  o Leave-One-Month-Out do RFC fica publicado como leitura complementar de interpolação.
 - `sales_lag1` concentra o maior ganho incremental. O bloco de histórico de fluxo piora o rolling
   origin (−19,3% de RMSE) e só ajuda na transferência para loja inédita e no cold start;
   `flow_lag1`, adicionado à base com `sales_lag1`, não melhora a regressão.
