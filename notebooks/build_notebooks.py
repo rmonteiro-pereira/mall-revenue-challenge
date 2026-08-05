@@ -55,7 +55,6 @@ plt.rcParams.update({
 })
 settings = load_settings()
 silver = pd.read_parquet(settings.silver_dir / "shopping_clean.parquet")
-features = pd.read_parquet(settings.gold_dir / "model_features.parquet")
 print(f"Base Silver: {silver.shape[0]} linhas × {silver.shape[1]} colunas")
 print(f"Período: {silver.month_name.iloc[0]}–{silver.month_name.iloc[-1]} | "
       f"{silver.store_id.nunique()} lojas | {silver.month_number.nunique()} meses")
@@ -633,6 +632,7 @@ tempo.
 from sklearn.decomposition import PCA
 from sklearn.preprocessing import StandardScaler
 
+features = pd.read_parquet(settings.gold_dir / "model_features.parquet")
 pca_frame = features.dropna(subset=list(PCA_COLUMNS)).copy()
 within_frame = (pca_frame[list(PCA_COLUMNS)]
                 - pca_frame.groupby("store_id")[list(PCA_COLUMNS)].transform("mean"))
@@ -812,6 +812,8 @@ from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+features = pd.read_parquet(settings.gold_dir / "model_features.parquet")
 
 def ridge_pipeline(numeric_columns, categorical_columns):
     numeric = Pipeline([("impute", SimpleImputer(strategy="median")),
