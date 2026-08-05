@@ -93,6 +93,8 @@ check_untyped_defs = true
 module = [
     "catboost.*",
     "joblib.*",
+    "langfuse.*",
+    "mlflow.*",
     "sklearn.*",
 ]
 ignore_missing_imports = true
